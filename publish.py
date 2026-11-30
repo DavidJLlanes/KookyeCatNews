@@ -10,9 +10,9 @@ CSS = r"""
 @font-face{font-family:"JetBrains Mono";font-weight:400;font-display:swap;src:url(/assets/fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"JetBrains Mono";font-weight:700;font-display:swap;src:url(/assets/fonts/jetbrains-mono-latin-700-normal.woff2) format("woff2")}
 :root{--bg:#000;--panel:#090b10;--line:#182034;--fg:#eef2fb;--mut:#98a4bc;--blue:#0a6cff;--blue-d:#003a99;--cyan:#2fd0ff;--warn:#ffb020;--max:1120px;
- --hi:#fff;--deep:#05070b;--dek:#cfd8ea;--dim:#445;--faint:#6d7893;--headbg:rgba(0,0,0,.96);
+ --hi:#fff;--deep:#05070b;--dek:#cfd8ea;--dim:#445;--faint:#6d7893;--headbg:#000;
  --head:"Archivo",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;--body:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-[data-theme=light]{--bg:#f3f5fa;--panel:#fff;--line:#d6dcea;--fg:#12182b;--mut:#56627f;--blue-d:#a9c9ff;--cyan:#0a5fd6;--hi:#0a0f1c;--deep:#e8ecf5;--dek:#34405c;--dim:#a2acc2;--faint:#6b7691;--headbg:rgba(255,255,255,.97)}
+[data-theme=light]{--bg:#f3f5fa;--panel:#fff;--line:#d6dcea;--fg:#12182b;--mut:#56627f;--blue-d:#a9c9ff;--cyan:#0a5fd6;--hi:#0a0f1c;--deep:#e8ecf5;--dek:#34405c;--dim:#a2acc2;--faint:#6b7691;--headbg:#fff}
 *{box-sizing:border-box}html{color-scheme:dark;scroll-behavior:smooth}[data-theme=light]{color-scheme:light}
 body{margin:0;background:var(--bg);color:var(--fg);font:400 17px/1.75 var(--body);-webkit-font-smoothing:antialiased}
 img,video{max-width:100%}a{color:var(--cyan)}a:hover{color:var(--hi)}
