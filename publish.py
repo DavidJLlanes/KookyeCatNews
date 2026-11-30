@@ -26,7 +26,7 @@ img,video{max-width:100%}a{color:var(--cyan)}a:hover{color:var(--hi)}
 .brand img{height:42px;width:auto;display:block}.brand b{color:var(--blue)}
 .nav{margin-left:auto;display:flex;gap:1.2rem;font:700 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08em}
 .nav a{color:var(--mut);text-decoration:none}.nav a:hover{color:var(--hi)}
-@media(max-width:520px){.nav .opt{display:none}.brand{font-size:1.05rem}}
+@media(max-width:520px){.nav .opt{display:none}.brand{font-size:1.05rem;gap:.5rem}.brand img{height:36px}.site-head .wrap{gap:.6rem}}
 /* hero */
 .hero{position:relative;isolation:isolate;overflow:hidden;background:var(--bg);border-bottom:1px solid var(--line);padding:clamp(1.8rem,6vw,4rem) 0 clamp(1.6rem,5vw,3.2rem);text-align:center}
 .hero::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(60% 70% at 50% 0%,rgba(10,108,255,.42),rgba(0,58,153,.12) 55%,transparent 80%),radial-gradient(40% 50% at 85% 100%,rgba(47,208,255,.14),transparent 70%)}
@@ -155,7 +155,7 @@ a.chip.p-nintendo{border-left-color:#c9363e}a.chip.p-playstation{border-left-col
 .nav .ico{background:none;border:0;padding:0;color:var(--mut);font:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer}
 .nav .ico:hover{color:var(--hi)}
 #theme::before{content:"☾ Oscuro"}[data-theme=light] #theme::before{content:"☀ Claro"}
-@media(max-width:520px){#theme::before{content:"☾"}[data-theme=light] #theme::before{content:"☀"}.nav{gap:.9rem}}
+@media(max-width:520px){#theme::before{content:"☾"}[data-theme=light] #theme::before{content:"☀"}#theme{font-size:1.25rem;line-height:1;padding:.2rem .1rem}.nav{gap:1rem;align-items:center}}
 .sform{display:flex;gap:.6rem;margin:1.4rem 0 .6rem}
 .sform input{flex:1;min-width:0;background:var(--panel);color:var(--fg);border:1px solid var(--line);padding:.8rem 1rem;font:400 1rem var(--body)}
 .sform input:focus{border-color:var(--blue);outline:none}
@@ -232,7 +232,7 @@ def head(cfg, title, desc, canonical, og_type="website", extra="", image=None, r
 <header class="site-head"><div class="wrap"><a class="brand" href="/" aria-label="{e(cfg['site_name'])}: inicio">
 <img src="/assets/img/logo.webp" srcset="/assets/img/logo.webp 1x,/assets/img/logo-2x.webp 2x" width="29" height="42" alt="">
 <span>Kookye Cat <b>News</b></span></a>
-<nav class="nav" aria-label="Principal"><a href="/">Noticias</a><a href="/buscar/">Buscar</a><a class="opt" href="/sobre-el-sitio/">Cómo funciona</a><button type="button" id="theme" class="ico" aria-label="Cambiar entre tema oscuro y claro"></button></nav></div></header>
+<nav class="nav" aria-label="Principal"><a class="opt" href="/">Noticias</a><a href="/buscar/">Buscar</a><a class="opt" href="/sobre-el-sitio/">Cómo funciona</a><button type="button" id="theme" class="ico" aria-label="Cambiar entre tema oscuro y claro"></button></nav></div></header>
 """
 
 SITE_JS_V = "0"
