@@ -9,7 +9,7 @@ apt-get update -qq && apt-get install -y -qq goaccess sqlite3 openssl >/dev/null
 # clave de las estadísticas (solo la primera vez)
 if [ ! -f /etc/nginx/kookyecat-stats.htpasswd ]; then
   PASS=$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-16)
-  printf 'kookye:%s\n' "$(openssl passwd -apr1 "$PASS")" > /etc/nginx/kookyecat-stats.htpasswd
+  printf 'kookye:%s\n' "$(openssl passwd -6 "$PASS")" > /etc/nginx/kookyecat-stats.htpasswd
   chmod 640 /etc/nginx/kookyecat-stats.htpasswd; chgrp www-data /etc/nginx/kookyecat-stats.htpasswd 2>/dev/null || true
   echo "=== Estadísticas: https://kookyecat.es/_stats/  usuario: kookye  clave: $PASS  (guárdala; no se vuelve a mostrar)"
 fi
