@@ -45,3 +45,8 @@ Sin esos secretos el workflow no hace nada.
 
 ## Horas punta de la API
 Con `avoid_peak: true`, la redacción se pospone en las horas punta de DeepSeek (lun-vie, 01:00-04:00 y 06:00-10:00 UTC; `peak_hours_utc` en config.json). La ingesta y la agrupación siguen funcionando y las historias esperan en cola (ventana de 48 h). Los festivos chinos se tratan como días punta por seguridad.
+
+## Alternativa sin GitHub Actions (el VPS tira del repo)
+En el VPS, como `deploy`, con el repo clonado en `/var/www/kookyecat.es`, añade al cron:
+`*/5 * * * * /var/www/kookyecat.es/deploy/update.sh >> /var/www/kookyecat.es/update.log 2>&1`
+Cada push a `main` llega al sitio en menos de 5 minutos, sin claves SSH ni secretos de GitHub.
