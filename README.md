@@ -53,3 +53,6 @@ Cada push a `main` llega al sitio en menos de 5 minutos, sin claves SSH ni secre
 
 ## Duplicados
 Antes y después de redactar se compara cada historia con las publicadas en las últimas `dedupe_hours` (72 h) por palabras de titulares y de la noticia. Si coincide, el cluster queda como `duplicate` y no se publica (`run.py list` muestra con cuál coincide).
+
+## Verificación estricta
+El verificador debe copiar, para cada afirmación del texto (titular incluido), el fragmento literal de las fuentes que la respalda; el código comprueba que ese fragmento existe de verdad. Si falla, se reescribe hasta 2 veces indicando las afirmaciones sin respaldo y, si persiste, se rechaza. El redactor tiene prohibido usar comillas con traducciones e intensificadores que no estén en las fuentes. `run.py redo SLUG|all` rehace noticias antiguas con estas reglas.

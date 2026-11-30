@@ -3,6 +3,7 @@
   python3 run.py                 # ingesta -> agrupar -> redactar -> publicar
   python3 run.py list            # últimas noticias, rechazadas y retenidas
   python3 run.py show SLUG       # texto completo y fuentes de una noticia (basta el principio del slug)
+  python3 run.py redo SLUG|all   # retira y vuelve a redactar con las reglas actuales
   python3 run.py requeue         # devuelve a la cola los clusters rechazados
   python3 run.py unpublish SLUG  # retira una noticia y regenera el sitio
 Pausa de emergencia: crea un archivo llamado PAUSE en esta carpeta."""
@@ -32,6 +33,14 @@ def main():
         print(r["title"], "\n", r["dek"], "\n\n", r["body"], "\n\nFuentes:")
         for x in _j.loads(r["sources"]): print(" -", x["name"], x["url"])
         return
+    if args[:1] == ["redo"] and len(args) == 2:
+        rows = con.execute("SELECT slug,cluster_id FROM stories WHERE status='published'" +
+                           ("" if args[1] == "all" else " AND slug=?"), () if args[1] == "all" else (args[1],)).fetchall()
+        for r in rows:
+            con.execute("DELETE FROM stories WHERE slug=?", (r["slug"],))
+            con.execute("UPDATE clusters SET status='new', reason=NULL WHERE id=?", (r["cluster_id"],))
+        con.commit(); publish.build(cfg)
+        print(f"{len(rows)} noticias retiradas; se volverán a redactar en las próximas ejecuciones"); return
     if args[:1] == ["unpublish"] and len(args) == 2:
         con.execute("UPDATE stories SET status='unpublished' WHERE slug=?", (args[1],))
         con.commit(); publish.build(cfg); return

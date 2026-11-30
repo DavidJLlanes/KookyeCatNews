@@ -12,13 +12,20 @@ Reglas estrictas:
 - No copies frases ni estructura de ninguna fuente: redacta con tus propias palabras.
 - Si la información es un rumor o filtración, dilo claramente en el texto y marca rumor=true.
 - Extensión: 100-220 palabras en 2-4 párrafos. Tono informativo, neutro, sin clickbait.
+- NO uses comillas para citar: no pongas entre comillas traducciones; solo puedes citar literalmente si el texto de la fuente está en español y lo copias idéntico.
+- NO uses intensificadores ni valoraciones (notable, histórico, masivo, espectacular, polémico...) salvo que aparezcan en las fuentes. Tampoco cifras, fechas ni plataformas que no estén en ellas.
+- El titular no puede afirmar más que las fuentes: si algo es rumor, opinión o estimación de una persona, el titular debe atribuirlo (p. ej. «según X», «habría»).
 - No menciones que eres una IA ni hables de 'las fuentes' en abstracto; sí puedes citar al medio ('según Eurogamer').
 Responde SOLO con JSON: {"title": str, "dek": str (1 frase), "paragraphs": [str], "rumor": bool}"""
 
-VERIFIER_SYSTEM = """Eres un VERIFICADOR de hechos. Recibes unas FUENTES y un ARTÍCULO.
-Comprueba que CADA afirmación factual del artículo (nombres, fechas, cifras, plataformas, atribuciones)
-está respaldada por las fuentes. Marca como no respaldada cualquier cosa que no aparezca en ellas.
-Responde SOLO con JSON: {"supported": bool, "unsupported_claims": [str]}"""
+VERIFIER_SYSTEM = """Eres un VERIFICADOR de hechos, estricto. Recibes unas FUENTES y un ARTÍCULO (titular incluido).
+Descompón el artículo en afirmaciones factuales (nombres, fechas, cifras, plataformas, atribuciones, causas, valoraciones).
+Para CADA una copia LITERALMENTE de las FUENTES, sin traducir ni resumir (máx. 25 palabras), el fragmento que la respalda.
+Si ninguna fuente la respalda con esas palabras exactas, deja "evidence" vacío.
+Cuenta como NO respaldado: intensificadores o valoraciones que no estén en las fuentes; citas entre comillas que no aparezcan
+literalmente; atribuciones a un medio o persona que no consten; un titular que afirme más que las fuentes (p. ej. dar como hecho
+lo que solo es una estimación o rumor).
+Responde SOLO con JSON: {"claims": [{"claim": str, "evidence": str}], "supported": bool, "unsupported_claims": [str]}"""
 
 def slugify(t):
     s = "-".join(norm(t))[:70].strip("-")
@@ -48,6 +55,24 @@ def draft(cfg, arts, extra=""):
     if not (60 <= wc <= 350):
         raise ValueError(f"longitud fuera de rango ({wc})")
     return art, body, find_copy(body, arts, cfg["max_shared_ngram"])
+
+def verify(cfg, arts, art, body):
+    """Devuelve la lista de problemas (vacía = verificado). La evidencia citada debe existir literalmente en las fuentes."""
+    ver = parse_json(complete(
+        cfg, "verifier", VERIFIER_SYSTEM,
+        f"FUENTES:\n{sources_block(arts)}\n\nARTÍCULO:\n{art['title']}\n{body}"))
+    problems = list(ver.get("unsupported_claims") or [])
+    claims = ver.get("claims") or []
+    if not claims:
+        problems.append("el verificador no devolvió afirmaciones")
+    hay = " " + " ".join(norm(" ".join(a["title"] + " " + a["summary"] for a in arts))) + " "
+    for c in claims:
+        ev = " ".join(norm(c.get("evidence", "")))
+        if not ev or (" " + ev + " ") not in hay:
+            problems.append(f"sin evidencia literal: {c.get('claim', '')[:120]}")
+    if not ver.get("supported", False) and not problems:
+        problems.append("el verificador marcó el texto como no respaldado")
+    return problems
 
 def sources_block(arts):
     out = []
@@ -138,19 +163,24 @@ def run(cfg):
             print(f"[write] cluster {cid} duplicado de {dup}")
             continue
         try:
-            art, body, hit = draft(cfg, arts)
-            if hit:  # un reintento indicando la frase exacta que se copió
-                art, body, hit = draft(cfg, arts, (
-                    f"\n\nATENCIÓN: tu borrador anterior copiaba literalmente de las fuentes, por ejemplo: «{hit}». "
-                    "Reescribe la pieza entera con otra estructura y otro vocabulario, sin repetir secuencias de "
-                    "más de 5 palabras seguidas de las fuentes (los nombres propios, cifras y fechas sí pueden coincidir)."))
+            extra, last = "", "sin intentos"
+            for attempt in range(3):
+                art, body, hit = draft(cfg, arts, extra)
                 if hit:
-                    raise ValueError(f"coincidencia literal con una fuente: «{hit}»")
-            ver = parse_json(complete(
-                cfg, "verifier", VERIFIER_SYSTEM,
-                f"FUENTES:\n{sources_block(arts)}\n\nARTÍCULO:\n{art['title']}\n{body}"))
-            if not ver.get("supported") or ver.get("unsupported_claims"):
-                raise ValueError(f"verificación fallida: {ver.get('unsupported_claims')}")
+                    last = f"coincidencia literal con una fuente: «{hit}»"
+                    extra = (f"\n\nATENCIÓN: tu borrador anterior copiaba literalmente de las fuentes, por ejemplo: «{hit}». "
+                             "Reescribe la pieza entera con otra estructura y otro vocabulario, sin repetir secuencias de "
+                             "más de 5 palabras seguidas de las fuentes (nombres propios, cifras y fechas sí pueden coincidir).")
+                    continue
+                problems = verify(cfg, arts, art, body)
+                if not problems:
+                    break
+                last = "verificación fallida: " + "; ".join(problems)[:250]
+                extra = ("\n\nATENCIÓN: tu borrador anterior contenía afirmaciones SIN respaldo en las fuentes: "
+                         + "; ".join(problems)[:600] + ". Reescribe la pieza eliminándolas o suavizándolas "
+                         "hasta que digan exactamente lo que dicen las fuentes, y sin comillas ni intensificadores.")
+            else:
+                raise ValueError(last)
             dup = is_dup(tokset(art["title"], art.get("dek", "")), sets)
             if dup:
                 con.execute("UPDATE clusters SET status='duplicate', reason=? WHERE id=?", (f"similar a {dup}", cid))
