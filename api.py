@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """API mínima de interacción (reacciones y encuestas). Solo stdlib. Escucha en 127.0.0.1:8787 detrás de Nginx (/api/).
 Sin cookies ni cuentas. Para evitar votos repetidos se guarda un hash de IP+navegador con una sal que rota cada día;
-esos hashes se borran a las 48 h. Los totales se guardan en data/interact.db."""
-import hashlib, json, os, re, secrets, sqlite3, sys, threading, time
+esos hashes se borran a las 48 h. Los totales se guardan en data/interact.db.
+Votación de desarrolladoras (devs.json): un voto de 1 a 10 por IP y desarrolladora; se guarda HMAC-SHA256(IP) con clave secreta propia, sin cookies."""
+import hashlib, hmac, json, os, re, secrets, sqlite3, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 from db import load_config
@@ -21,8 +22,37 @@ def idb():
     con.executescript("""
     CREATE TABLE IF NOT EXISTS counts(slug TEXT, k TEXT, n INTEGER DEFAULT 0, PRIMARY KEY(slug,k));
     CREATE TABLE IF NOT EXISTS daily(day TEXT, slug TEXT, n INTEGER DEFAULT 0, PRIMARY KEY(day,slug));
-    CREATE TABLE IF NOT EXISTS seen(h TEXT, slug TEXT, k TEXT, t INTEGER, PRIMARY KEY(h,slug,k));""")
+    CREATE TABLE IF NOT EXISTS seen(h TEXT, slug TEXT, k TEXT, t INTEGER, PRIMARY KEY(h,slug,k));
+    CREATE TABLE IF NOT EXISTS devvotes(h TEXT, dev TEXT, score INTEGER, t INTEGER, PRIMARY KEY(h,dev));""")
     return con
+
+_devs = {"m": 0, "v": set()}
+def devs():
+    """Slugs válidos de devs.json (se relee si el fichero cambia)."""
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "devs.json")
+    try:
+        m = os.path.getmtime(p)
+        if m != _devs["m"]:
+            _devs.update(m=m, v={d["slug"] for d in json.load(open(p, encoding="utf-8"))["devs"]})
+    except (OSError, ValueError, KeyError):
+        pass
+    return _devs["v"]
+
+def devkey():
+    p = os.path.join(DATA, "api.devkey")
+    try:
+        return bytes.fromhex(open(p).read().strip())
+    except (OSError, ValueError):
+        k = secrets.token_bytes(32)
+        fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(k.hex())
+        return k
+
+def dev_snapshot(con, h):
+    stats = {d: [n, s] for d, n, s in con.execute("SELECT dev, COUNT(*), SUM(score) FROM devvotes GROUP BY dev")}
+    mine = dict(con.execute("SELECT dev, score FROM devvotes WHERE h=?", (h,)).fetchall())
+    return {"stats": stats, "mine": mine}
 
 def salt():
     p = os.path.join(DATA, "api.salt")
@@ -74,6 +104,10 @@ class H(BaseHTTPRequestHandler):
     def who(self):
         ip = self.headers.get("X-Real-IP") if self.client_address[0] == "127.0.0.1" else self.client_address[0]
         return hashlib.sha256(f"{salt()}|{ip}|{self.headers.get('User-Agent','')}".encode()).hexdigest()[:24]
+    def ip(self):
+        return (self.headers.get("X-Real-IP") if self.client_address[0] == "127.0.0.1" else self.client_address[0]) or ""
+    def dev_who(self):
+        return hmac.new(devkey(), self.ip().encode(), hashlib.sha256).hexdigest()[:32]
     def limited(self, h):
         t = time.time(); L = [x for x in _hits.get(h, []) if t - x < 60]; L.append(t); _hits[h] = L
         if len(_hits) > 5000: _hits.clear()
@@ -84,13 +118,46 @@ class H(BaseHTTPRequestHandler):
             return None
         return m.group(1), m.group(2)
     def do_GET(self):
+        if urlparse(self.path).path.rstrip("/") == "/api/devs":
+            with LOCK:
+                con = idb()
+                try: self.send(200, dev_snapshot(con, self.dev_who()))
+                finally: con.close()
+            return
         r = self.route()
         if not r or r[1]: return self.send(404, {"error": "no"})
         with LOCK:
             con = idb()
             try: self.send(200, snapshot(con, r[0]))
             finally: con.close()
+    def dev_vote(self):
+        org = self.headers.get("Origin")
+        if org and urlparse(org).netloc not in HOSTS:
+            return self.send(404, {"error": "no"})
+        h = self.dev_who()
+        if self.limited("d" + h): return self.send(429, {"error": "demasiadas peticiones"})
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > 256: raise ValueError
+            body = json.loads(self.rfile.read(n) or b"{}")
+        except Exception:
+            return self.send(400, {"error": "petición no válida"})
+        dev, score = body.get("dev"), body.get("score")
+        if dev not in devs() or not isinstance(score, int) or isinstance(score, bool) or not 1 <= score <= 10:
+            return self.send(400, {"error": "voto no válido"})
+        with LOCK:
+            con = idb()
+            try:
+                cur = con.execute("INSERT OR IGNORE INTO devvotes VALUES(?,?,?,?)", (h, dev, score, int(time.time())))
+                con.commit()
+                out = dev_snapshot(con, h)
+                out["dup"] = cur.rowcount == 0     # ya había votado a esta desarrolladora desde esta IP
+                self.send(200, out)
+            finally:
+                con.close()
     def do_POST(self):
+        if urlparse(self.path).path.rstrip("/") == "/api/devs/vote":
+            return self.dev_vote()
         r = self.route()
         org = self.headers.get("Origin")
         if not r or not r[1] or (org and urlparse(org).netloc not in HOSTS):

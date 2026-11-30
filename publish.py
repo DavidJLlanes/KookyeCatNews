@@ -223,6 +223,90 @@ a.chip.p-nintendo{border-left-color:#c9363e}a.chip.p-playstation{border-left-col
 .sb.lead .sn::after{content:" · líder";font:700 .68rem var(--mono);color:var(--cyan);letter-spacing:.08em;text-transform:uppercase}
 .sb .sv{font:800 1rem var(--mono);text-align:right;color:var(--hi)}
 @media(max-width:520px){.sb{grid-template-columns:7.6rem 1fr 2.4rem;gap:.5rem}.sb.lead .sn::after{content:" ★"}}
+/* menú hamburguesa */
+.site-head .wrap{position:relative}
+.nav .q{display:inline}
+.menu{margin-left:.9rem}
+.menu summary{list-style:none;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);background:var(--panel);transition:border-color .12s,transform .12s}
+.menu summary::-webkit-details-marker{display:none}
+.menu summary:hover,.menu[open] summary{border-color:var(--blue)}
+.bars{display:grid;gap:5px;width:20px}.bars i{display:block;height:2px;background:var(--hi);transition:transform .2s,opacity .2s}
+.menu[open] .bars i:nth-child(1){transform:translateY(7px) rotate(45deg)}.menu[open] .bars i:nth-child(2){opacity:0}.menu[open] .bars i:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.mpanel{position:absolute;right:1.25rem;top:calc(100% + 8px);width:min(320px,calc(100vw - 2.5rem));background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--blue);box-shadow:8px 8px 0 var(--blue-d);padding:.6rem;display:grid;gap:.15rem;z-index:60;animation:rise .18s ease}
+.mpanel a{display:flex;justify-content:space-between;align-items:center;gap:.6rem;color:var(--fg);text-decoration:none;font:700 .8rem var(--mono);text-transform:uppercase;letter-spacing:.07em;padding:.85rem .8rem;border:1px solid transparent}
+.mpanel a:hover{background:var(--deep);border-color:var(--line);color:var(--hi)}
+.mpanel hr{border:0;border-top:1px solid var(--line);margin:.4rem 0;width:100%}
+.mpanel a.hot{background:linear-gradient(90deg,rgba(10,108,255,.22),transparent);border-color:var(--blue);color:var(--hi)}
+.mpanel em{font:700 .62rem var(--mono);background:var(--warn);color:#000;padding:.1rem .4rem;font-style:normal;letter-spacing:.08em}
+@media(max-width:420px){.nav .q{display:none}}
+/* promo en portada */
+.dpromo{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:1.6rem 0 .4rem;padding:1.1rem 1.3rem;text-decoration:none;color:#fff;border:1px solid var(--blue);background:linear-gradient(110deg,#0a3fb3 0%,#0a6cff 55%,#2fd0ff 130%);box-shadow:6px 6px 0 var(--blue-d);transition:transform .12s,box-shadow .12s}
+.dpromo:hover{transform:translate(-3px,-3px);box-shadow:9px 9px 0 var(--blue-d);color:#fff}
+.dp-t{display:grid;gap:.25rem}.dp-t em{font:700 .66rem var(--mono);background:var(--warn);color:#000;padding:.1rem .45rem;letter-spacing:.1em;text-transform:uppercase;justify-self:start;font-style:normal}
+.dp-t b{font:800 clamp(1.15rem,3vw,1.6rem)/1.15 var(--head)}.dp-t span{font-size:.92rem;opacity:.92;line-height:1.45}
+.dp-go{font:800 .85rem var(--mono);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+@media(max-width:520px){.dpromo{flex-direction:column;align-items:flex-start}}
+/* página de desarrolladoras */
+.dhero{position:relative;isolation:isolate;overflow:hidden;padding:clamp(2.2rem,7vw,4.5rem) 0 clamp(1.6rem,4vw,2.6rem);text-align:center;border-bottom:1px solid var(--line)}
+.dhero::before{content:"";position:absolute;inset:-20%;z-index:-2;background:conic-gradient(from 200deg at 50% 0%,rgba(10,108,255,.5),rgba(47,208,255,.18),rgba(255,176,32,.16),rgba(10,108,255,.5));filter:blur(70px);opacity:.55}
+.dhero::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.45;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:40px 40px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 90%);mask-image:linear-gradient(180deg,#000,transparent 90%)}
+.dhero h1{font:800 clamp(2.4rem,9vw,5.6rem)/.95 var(--head);letter-spacing:-.04em;text-transform:uppercase;margin:.7rem 0 0;color:var(--hi)}
+.dhero h1 span{display:block;background:linear-gradient(90deg,var(--cyan),var(--blue) 50%,#8a5cff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 28px rgba(10,108,255,.45))}
+.dlead{max-width:36rem;margin:1.2rem auto 0;color:var(--mut);font:400 1rem/1.6 var(--mono)}
+.meter{display:flex;align-items:center;justify-content:center;gap:.9rem;flex-wrap:wrap;margin:1.5rem auto 0;font:700 .8rem var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.meter b{color:var(--hi)}.mbar{display:block;width:min(260px,60vw);height:12px;background:var(--deep);border:1px solid var(--line);position:relative}
+.mbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.dfin{margin:1rem 0 0;font:700 .9rem var(--mono);color:var(--hi);animation:rise .4s ease}.dfin a{color:var(--cyan)}
+.podium{display:grid;grid-template-columns:1fr 1.12fr 1fr;gap:clamp(.5rem,2vw,1.2rem);align-items:end;margin:2.2rem 0 .6rem}
+.pod{position:relative;text-align:center;padding:1.3rem .8rem 1.1rem;border:1px solid var(--line);background:linear-gradient(180deg,var(--panel),var(--bg));border-top:4px solid var(--m);transition:transform .15s}
+.pod:hover{transform:translateY(-4px)}
+.pod.p1{--m:#ffd24a;padding-top:1.9rem;box-shadow:0 0 0 1px rgba(255,210,74,.25),0 18px 50px -18px rgba(255,210,74,.45)}.pod.p2{--m:#c9d1e0}.pod.p3{--m:#d98a4e}
+.pod .medal{position:absolute;left:50%;top:-1.05rem;transform:translateX(-50%);background:var(--m);color:#000;font:800 .85rem var(--head);padding:.15rem .7rem;letter-spacing:.04em}
+.pod .emb{margin:0 auto .6rem;width:clamp(48px,9vw,76px);height:clamp(48px,9vw,76px)}
+.pod b{display:block;font:800 clamp(.85rem,2.2vw,1.15rem)/1.2 var(--head);color:var(--hi)}
+.pod .pa{display:block;font:800 clamp(1.5rem,4.5vw,2.4rem)/1.1 var(--head);color:var(--m);margin-top:.3rem}
+.pod small{font:400 .7rem var(--mono);color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.dtools{display:flex;gap:.5rem;flex-wrap:wrap;margin:1.6rem 0 1.2rem}
+.dtools button{background:transparent;border:1px solid var(--line);color:var(--mut);padding:.45rem .9rem;font:700 .74rem var(--mono);text-transform:uppercase;letter-spacing:.06em;cursor:pointer;transition:color .12s,border-color .12s}
+.dtools button:hover{color:var(--hi);border-color:var(--blue)}
+.dtools button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:3px 3px 0 var(--blue-d)}
+.dgrid{display:grid;gap:1.1rem;grid-template-columns:1fr;padding-bottom:1rem}
+@media(min-width:620px){.dgrid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:980px){.dgrid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1180px){.dgrid{grid-template-columns:repeat(4,1fr)}.wrap.dwide{max-width:1240px}}
+.dev{position:relative;display:flex;flex-direction:column;gap:.35rem;padding:1.2rem 1.1rem 1.1rem;background:linear-gradient(170deg,hsl(var(--h) 60% 14% / .55),var(--panel) 42%);border:1px solid var(--line);border-top:3px solid hsl(var(--h) 90% 58%);transition:transform .14s,box-shadow .14s,border-color .14s}
+[data-theme=light] .dev{background:linear-gradient(170deg,hsl(var(--h) 90% 94%),var(--panel) 42%)}
+.dev:hover{transform:translate(-3px,-3px);box-shadow:6px 6px 0 hsl(var(--h) 85% 42%);border-color:hsl(var(--h) 85% 55%)}
+.dev.flash{animation:flash .9s ease}
+@keyframes flash{0%{box-shadow:0 0 0 0 hsl(var(--h) 90% 60% / .9)}100%{box-shadow:0 0 0 22px hsl(var(--h) 90% 60% / 0)}}
+.dev .rk{position:absolute;right:.9rem;top:.8rem;font:800 1.5rem/1 var(--head);color:var(--mut);letter-spacing:-.03em}
+.dev .rk:empty{display:none}
+.dev.r1 .rk{color:#ffd24a}.dev.r2 .rk{color:#c9d1e0}.dev.r3 .rk{color:#d98a4e}
+.emb{display:grid;place-items:center;width:64px;height:64px;flex:none;position:relative}
+.emb.mono{background:linear-gradient(135deg,hsl(var(--h) 88% 58%),hsl(calc(var(--h) + 38) 85% 36%));box-shadow:4px 4px 0 hsl(var(--h) 80% 22%),inset 0 0 0 2px rgba(255,255,255,.18);overflow:hidden}
+.emb.mono::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 4px,transparent 4px 8px),repeating-linear-gradient(90deg,rgba(0,0,0,.08) 0 4px,transparent 4px 8px)}
+.emb.mono b{position:relative;font:800 1.5rem/1 var(--head);color:#fff;letter-spacing:-.03em;text-shadow:0 2px 0 rgba(0,0,0,.28)}
+.emb.logo{background:#fff;padding:8px;box-shadow:4px 4px 0 hsl(var(--h) 80% 30%)}.emb.logo img{width:100%;height:100%;object-fit:contain}
+.dev h3{margin:.7rem 0 0;font:800 1.2rem/1.15 var(--head);color:var(--hi);letter-spacing:-.01em;padding-right:2.2rem}
+.dev .dm{margin:0;font:400 .76rem var(--mono);color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.dev .dk{margin:.1rem 0 .5rem;font:400 .86rem/1.45 var(--body);color:var(--dek);min-height:2.5em}
+.dsc{display:flex;align-items:center;gap:.9rem;margin-top:auto;padding-top:.4rem}
+.ring{--p:0;width:68px;height:68px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(hsl(var(--h) 92% 60%) calc(var(--p) * 1%),var(--deep) 0);transition:background .5s;position:relative}
+.ring::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--panel)}
+.ring b{position:relative;font:800 1.35rem/1 var(--head);color:var(--hi)}
+.dst{font:400 .78rem var(--mono);color:var(--mut);flex:1}.dst .n{font-weight:700;color:var(--hi)}
+.bw{display:block;height:6px;margin-top:.45rem;background:var(--deep);border:1px solid var(--line)}.bw i{display:block;height:100%;width:0;background:hsl(var(--h) 90% 58%);transition:width .6s}
+.rate{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem;margin-top:.7rem}
+.rate button{height:42px;background:var(--deep);border:1px solid var(--line);color:var(--fg);font:800 1rem var(--head);cursor:pointer;transition:transform .1s,background .12s,border-color .12s,color .12s}
+.rate button:hover{border-color:hsl(calc(var(--k) * 12 - 12) 85% 52%);color:var(--hi);transform:translateY(-2px)}
+.rate button[aria-pressed=true]{background:hsl(calc(var(--k) * 12 - 12) 82% 46%);border-color:hsl(calc(var(--k) * 12 - 12) 82% 60%);color:#fff;transform:translateY(-2px) scale(1.06);box-shadow:0 6px 18px -6px hsl(calc(var(--k) * 12 - 12) 90% 50%)}
+.dev .ok{margin-top:.6rem;background:var(--blue);color:#fff;border:0;padding:.75rem;font:800 .8rem var(--mono);text-transform:uppercase;letter-spacing:.06em;cursor:pointer;box-shadow:4px 4px 0 var(--blue-d);animation:rise .2s ease}
+.dev .ok:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--blue-d)}.dev .ok:disabled{opacity:.6;cursor:wait}
+.dev .mine{margin:.7rem 0 0;padding:.55rem .7rem;font:700 .78rem var(--mono);text-transform:uppercase;letter-spacing:.05em;background:var(--deep);border-left:4px solid hsl(var(--h) 90% 58%);color:var(--fg)}
+.dev .mine b{color:hsl(var(--h) 92% 66%)}[data-theme=light] .dev .mine b{color:hsl(var(--h) 80% 38%)}
+.dmeth{margin:1.2rem 0 3rem}
+@media(max-width:620px){.podium{grid-template-columns:1fr 1fr 1fr}.pod{padding:1.2rem .4rem .9rem}.pod small{display:none}}
+@media(prefers-reduced-motion:reduce){.dev.flash{animation:none}.mpanel{animation:none}}
 /* reacciones más visibles */
 .react button{padding:.65rem .95rem;font-size:.9rem;position:relative}
 .react button .e{font-size:1.35rem;transition:transform .15s}.react button:hover .e{transform:scale(1.2) rotate(-6deg)}
@@ -281,10 +365,21 @@ def head(cfg, title, desc, canonical, og_type="website", extra="", image=None, r
 <header class="site-head"><div class="wrap"><a class="brand" href="/" aria-label="{e(cfg['site_name'])}: inicio">
 <img src="/assets/img/logo.webp" srcset="/assets/img/logo.webp 1x,/assets/img/logo-2x.webp 2x" width="29" height="42" alt="">
 <span>Kookye Cat <b>Games</b></span></a>
-<nav class="nav" aria-label="Principal"><a class="opt" href="/">Noticias</a><a href="/buscar/">Buscar</a><a class="opt" href="/sobre-el-sitio/">Cómo funciona</a><button type="button" id="theme" class="ico" aria-label="Cambiar entre tema oscuro y claro"></button></nav></div></header>
+<nav class="nav" aria-label="Principal"><a class="q" href="/buscar/">Buscar</a><button type="button" id="theme" class="ico" aria-label="Cambiar entre tema oscuro y claro"></button></nav>{menu_html()}</div></header>
 """
 
 SITE_JS_V = "0"
+DEVS_JS_V = "0"
+MENU_SECS = []
+MENU_GAMES = False
+
+def menu_html():
+    secs = "".join(f'<a href="/{k}/">{e(SECTIONS[k][0])}</a>' for k in MENU_SECS)
+    games = '<a href="/juegos/">Juegos</a>' if MENU_GAMES else ""
+    return ('<details class="menu" id="menu"><summary aria-label="Abrir menú"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span></summary>'
+            '<nav class="mpanel" aria-label="Menú"><a href="/">Noticias</a><a href="/buscar/">Buscar</a>'
+            '<a class="hot" href="/mejor-desarrolladora/">Mejor desarrolladora <em>Nuevo</em></a>' + secs + games +
+            '<hr><a href="/sobre-el-sitio/">Cómo funciona</a><a href="/correcciones/">Correcciones</a><a href="/contacto/">Contacto</a></nav></details>')
 
 def foot(cfg, secs=()):
     year = time.strftime("%Y")
@@ -292,7 +387,7 @@ def foot(cfg, secs=()):
     return f"""<footer class="site-foot"><div class="wrap"><div class="foot">
 <a href="/" aria-label="Inicio"><img src="/assets/img/logo.webp" srcset="/assets/img/logo.webp 1x,/assets/img/logo-2x.webp 2x" width="38" height="56" alt="Kookye Cat" loading="lazy"></a>
 <nav aria-label="Secciones">{sec}</nav>
-<nav aria-label="Pie"><a href="/sobre-el-sitio/">Cómo funciona</a><a href="/correcciones/">Correcciones</a><a href="/contacto/">Contacto</a><a href="/aviso-legal/">Aviso legal</a><a href="/privacidad/">Privacidad</a><a href="/cookies/">Cookies</a><a href="/feed.xml">RSS</a></nav></div>
+<nav aria-label="Pie"><a href="/sobre-el-sitio/">Cómo funciona</a><a href="/mejor-desarrolladora/">Desarrolladoras</a><a href="/correcciones/">Correcciones</a><a href="/contacto/">Contacto</a><a href="/aviso-legal/">Aviso legal</a><a href="/privacidad/">Privacidad</a><a href="/cookies/">Cookies</a><a href="/feed.xml">RSS</a></nav></div>
 <p class="copy-line">© {year} {e(cfg['site_name'])}. Textos redactados con ayuda de IA a partir de fuentes enlazadas y sin revisión humana previa. Marcas y contenidos de terceros pertenecen a sus titulares.</p>
 </div></footer><script src="/assets/js/site.js?v={SITE_JS_V}" defer></script></body></html>"""
 
@@ -528,6 +623,49 @@ def card(s, i, pics, big=False, eager=False):
         return f'<article class="card feat has" data-secs="{secs}">{thumb}<div class="fb">{text}</div></article>'
     return f'<article class="card{" feat" if big else ""}" data-secs="{secs}">{thumb}{text}</article>'
 
+def dev_emblem(d):
+    for ext in ("svg", "webp", "png", "jpg"):
+        if os.path.exists(os.path.join("assets", "devs", f"{d['slug']}.{ext}")):
+            return (f'<span class="emb logo"><img src="/assets/devs/{d["slug"]}.{ext}" alt="Logo de {e(d["name"])}" width="64" height="64" loading="lazy" decoding="async"></span>')
+    return f'<span class="emb mono" aria-hidden="true"><b>{e(d["mono"])}</b></span>'
+
+def devs_page(cfg, base, css_v, foot_html):
+    devs = json.load(open("devs.json", encoding="utf-8"))["devs"]
+    cards = []
+    for i, d in enumerate(devs):
+        rate = "".join(f'<button type="button" data-s="{k}" style="--k:{k}" aria-pressed="false">{k}</button>' for k in range(1, 11))
+        cards.append(
+            f'<article class="dev" id="d-{d["slug"]}" data-slug="{d["slug"]}" data-name="{e(d["name"])}" data-i="{i}" style="--h:{d["hue"]}">'
+            f'<span class="rk" aria-hidden="true"></span>{dev_emblem(d)}'
+            f'<h3>{e(d["name"])}</h3><p class="dm"><span aria-hidden="true">{d["flag"]}</span> {e(d["country"])}</p>'
+            f'<p class="dk">{e(" · ".join(d["known"]))}</p>'
+            f'<div class="dsc"><div class="ring" style="--p:0"><b class="avg">–</b></div>'
+            f'<div class="dst"><span class="n">0</span> <span class="nl">votos</span><span class="bw"><i></i></span></div></div>'
+            f'<div class="rate" role="group" aria-label="Puntuar a {e(d["name"])} del 1 al 10" hidden>{rate}</div>'
+            f'<button type="button" class="ok" hidden>Confirmar voto</button><p class="mine" hidden></p></article>')
+    url = f"{base}/mejor-desarrolladora/"
+    ld = seo.ld({"@context": "https://schema.org", "@type": "ItemList", "name": "Ranking de la mejor desarrolladora de videojuegos",
+                 "url": url, "numberOfItems": len(devs),
+                 "itemListElement": [{"@type": "ListItem", "position": i, "item": {"@type": "Organization", "name": d["name"]}}
+                                     for i, d in enumerate(devs, 1)]})
+    body = (f'<main id="main" class="devpage"><section class="dhero"><div class="wrap"><span class="eyebrow">Votación abierta · {len(devs)} desarrolladoras</span>'
+            f'<h1>La mejor <span>desarrolladora</span></h1>'
+            f'<p class="dlead">Puntúa del 1 al 10 a las {len(devs)} grandes de los videojuegos. Un voto por IP y desarrolladora, sin registro.</p>'
+            f'<div class="meter" aria-live="polite"><span>Has votado <b id="vcount">0</b> de {len(devs)}</span><span class="mbar"><i id="vbar"></i></span></div>'
+            f'<p class="dfin" id="dfin" hidden>¡Completado! Has puntuado a las {len(devs)}. <a id="dshare" target="_blank" rel="noopener noreferrer" href="#">Compartir en WhatsApp</a></p></div></section>'
+            f'<div class="wrap dwide"><section id="podium" class="podium" aria-label="Podio" hidden></section>'
+            f'<div class="dtools" role="tablist" aria-label="Ordenar"><button type="button" data-sort="rank" aria-pressed="true">Ranking</button>'
+            f'<button type="button" data-sort="az" aria-pressed="false">A–Z</button><button type="button" data-sort="todo" aria-pressed="false">Por votar</button></div>'
+            f'<p class="note" id="devnote" hidden>La votación no está disponible ahora mismo. Vuelve en unos minutos.</p>'
+            f'<div class="dgrid" id="dgrid">{"".join(cards)}</div>'
+            f'<p class="note dmeth">Cómo se ordena: media ponderada de los votos de los lectores, para que un par de notas altas no coloquen a nadie arriba por sí solas. '
+            f'Un voto por IP y desarrolladora; si compartes red con otras personas, el primer voto de esa IP es el que cuenta. '
+            f'Consulta la <a href="/privacidad/">política de privacidad</a>. Las marcas y logotipos pertenecen a sus titulares.</p></div></main>')
+    return (head(cfg, title_tag("Mejor desarrolladora de videojuegos: vota a las 20 grandes", cfg["site_name"]),
+                 "Vota del 1 al 10 a las 20 desarrolladoras de videojuegos más importantes y consulta el ranking de los lectores de Kookye Cat Games.",
+                 url, extra=ld, css_v=css_v)
+            + body + foot_html.replace("</body>", f'<script src="/assets/js/devs.js?v={DEVS_JS_V}" defer></script></body>'))
+
 def pager_html(pg, n, prev, nxt):
     if n <= 1:
         return ""
@@ -547,7 +685,7 @@ def build(cfg):
     base = cfg["base_url"].rstrip("/")
     per_page = min(cfg.get("per_page", 20), 20)   # tope duro: nunca más de 20 noticias por pantalla
     stories = [dict(r) for r in con.execute("SELECT * FROM stories WHERE status='published' ORDER BY published_at DESC").fetchall()]
-    for d in ("noticias", "archivo", "pagina", "juegos") + tuple(SECTIONS):
+    for d in ("noticias", "archivo", "pagina", "juegos", "mejor-desarrolladora") + tuple(SECTIONS):
         shutil.rmtree(os.path.join(out, d), ignore_errors=True)
     os.makedirs(os.path.join(out, "noticias"), exist_ok=True)
     css_v = asset_ver_of(CSS)
@@ -602,6 +740,9 @@ def build(cfg):
     game_ok = {k: v for k, v in game_map.items() if len(v["stories"]) >= seo.MIN_INDEX_GAME}
     by_sec = {k: [s for s in stories if k in s["secs"]] for k in SECTIONS}
     live_secs = [k for k in SECTIONS if by_sec[k]]
+    global MENU_SECS, MENU_GAMES, DEVS_JS_V
+    MENU_SECS, MENU_GAMES = list(live_secs), bool(game_ok)
+    DEVS_JS_V = seo.asset_ver("assets/js/devs.js")
 
     # --- noticias
     for s in stories:
@@ -698,6 +839,8 @@ def build(cfg):
                        for k, v in sorted(pts.items(), key=lambda kv: -kv[1]))
         score_html = (f'<h2 class="sec-title">Marcador de bandos</h2><div class="score"><ol>{rows}</ol>'
                       f'<p class="note">Cada voto y reacción de los lectores suma a la plataforma de la noticia. {tot} puntos en total.</p></div>')
+    promo_html = ('<a class="dpromo" href="/mejor-desarrolladora/"><span class="dp-t"><em>Nuevo</em><b>¿Cuál es la mejor desarrolladora?</b>'
+                  '<span>Puntúa del 1 al 10 a las 20 grandes y mira el ranking de los lectores.</span></span><span class="dp-go">Votar →</span></a>')
     sec_html = ""
     tabs_html = ""
     if live_secs or game_ok:
@@ -706,7 +849,7 @@ def build(cfg):
                      + ('<a class="ml" href="/juegos/">Juegos</a>' if game_ok else "") + "</nav>")
     total_pages = max(1, -(-len(stories) // per_page))
     more = pager_html(1, total_pages, None, f"{base}/pagina/2/" if total_pages > 1 else None)
-    home = (f'<main id="main" data-latest="{stories[0]["published_at"] if stories else 0}">{hero}<div class="wrap">{sec_html}{duel_html}{score_html}{top_html}<h2 class="sec-title" id="noticias">Últimas noticias</h2>{tabs_html}'
+    home = (f'<main id="main" data-latest="{stories[0]["published_at"] if stories else 0}">{hero}<div class="wrap">{sec_html}{duel_html}{promo_html}{score_html}{top_html}<h2 class="sec-title" id="noticias">Últimas noticias</h2>{tabs_html}'
             f'<div class="grid" style="margin-top:1.4rem">{grid}</div><p class="nofilter" hidden>No hay noticias de esta plataforma en la portada. <a id="nofilter-link" href="/">Ver todas</a></p>{more}</div></main>')
     home_desc = "Noticias de videojuegos en español: Nintendo, PlayStation, Xbox y PC. Cada historia contrastada con varias fuentes y con enlace a todas."
     write(out, "", head(cfg, f"{cfg['site_name']}: noticias de videojuegos en español", home_desc, base + "/",
@@ -767,6 +910,7 @@ def build(cfg):
         write(out, slug, head(cfg, title_tag(title, cfg["site_name"]), cut(re.sub(r"<[^>]+>", " ", content), 155), f"{base}/{slug}/", css_v=css_v)
               + f'<main id="main" class="doc"><p class="crumbs"><a href="/">Inicio</a></p><h1>{e(title)}</h1><div class="body">{content}</div></main>'
               + foot(cfg, live_secs))
+    write(out, "mejor-desarrolladora", devs_page(cfg, base, css_v, foot(cfg, live_secs)))
     with open(os.path.join(out, "404.html"), "w", encoding="utf-8") as f:
         f.write(head(cfg, f"Página no encontrada | {cfg['site_name']}", "La página que buscas no existe o ha sido retirada.", base + "/404.html",
                      robots="noindex,follow", css_v=css_v)
@@ -796,7 +940,7 @@ def build(cfg):
     ent += [(f"{base}/{k}/", time.strftime("%Y-%m-%d", time.localtime(by_sec[k][0]["published_at"])), []) for k in indexable_secs]
     ent += [(f"{base}/juegos/", None, [])] if game_ok else []
     ent += [(f"{base}/juegos/{k}/", time.strftime("%Y-%m-%d", time.localtime(v["stories"][0]["published_at"])), []) for k, v in game_ok.items()]
-    ent += [(f"{base}/{sl}/", None, []) for sl in pages]
+    ent += [(f"{base}/{sl}/", None, []) for sl in pages] + [(f"{base}/mejor-desarrolladora/", None, [])]
     ent += [(f"{base}/noticias/{s['slug']}/", time.strftime("%Y-%m-%d", time.localtime(s["published_at"])),
              [f"{base}/media/{p['file']}" for p in s["pics"]]) for s in stories]
     with open(os.path.join(out, "sitemap.xml"), "w", encoding="utf-8") as f:

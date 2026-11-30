@@ -1,0 +1,22 @@
+{"devs": [
+ {"slug": "nintendo", "name": "Nintendo", "country": "Japón", "flag": "🇯🇵", "known": ["The Legend of Zelda", "Super Mario", "Animal Crossing"], "mono": "N", "hue": 355},
+ {"slug": "rockstar-games", "name": "Rockstar Games", "country": "Estados Unidos", "flag": "🇺🇸", "known": ["Grand Theft Auto", "Red Dead Redemption"], "mono": "RS", "hue": 40},
+ {"slug": "cd-projekt-red", "name": "CD Projekt RED", "country": "Polonia", "flag": "🇵🇱", "known": ["The Witcher", "Cyberpunk 2077"], "mono": "CD", "hue": 8},
+ {"slug": "fromsoftware", "name": "FromSoftware", "country": "Japón", "flag": "🇯🇵", "known": ["Dark Souls", "Elden Ring", "Sekiro"], "mono": "FS", "hue": 270},
+ {"slug": "valve", "name": "Valve", "country": "Estados Unidos", "flag": "🇺🇸", "known": ["Half-Life", "Portal", "Steam"], "mono": "V", "hue": 200},
+ {"slug": "naughty-dog", "name": "Naughty Dog", "country": "Estados Unidos", "flag": "🇺🇸", "known": ["The Last of Us", "Uncharted"], "mono": "ND", "hue": 28},
+ {"slug": "capcom", "name": "Capcom", "country": "Japón", "flag": "🇯🇵", "known": ["Resident Evil", "Monster Hunter", "Street Fighter"], "mono": "C", "hue": 222},
+ {"slug": "bethesda-game-studios", "name": "Bethesda Game Studios", "country": "Estados Unidos", "flag": "🇺🇸", "known": ["The Elder Scrolls", "Fallout"], "mono": "BGS", "hue": 160},
+ {"slug": "santa-monica-studio", "name": "Santa Monica Studio", "country": "Estados Unidos", "flag": "🇺🇸", "known": ["God of War"], "mono": "SM", "hue": 345},
+ {"slug": "blizzard-entertainment", "name": "Blizzard Entertainment", "country": "Estados Unidos", "flag": "🇺🇸", "known": ["World of Warcraft", "Diablo", "Overwatch"], "mono": "BZ", "hue": 212},
+ {"slug": "ubisoft", "name": "Ubisoft", "country": "Francia", "flag": "🇫🇷", "known": ["Assassin's Creed", "Far Cry", "Rainbow Six"], "mono": "U", "hue": 238},
+ {"slug": "square-enix", "name": "Square Enix", "country": "Japón", "flag": "🇯🇵", "known": ["Final Fantasy", "Dragon Quest"], "mono": "SE", "hue": 188},
+ {"slug": "sega", "name": "Sega", "country": "Japón", "flag": "🇯🇵", "known": ["Sonic the Hedgehog", "Yakuza"], "mono": "SG", "hue": 218},
+ {"slug": "larian-studios", "name": "Larian Studios", "country": "Bélgica", "flag": "🇧🇪", "known": ["Baldur's Gate 3", "Divinity: Original Sin"], "mono": "LS", "hue": 300},
+ {"slug": "epic-games", "name": "Epic Games", "country": "Estados Unidos", "flag": "🇺🇸", "known": ["Fortnite", "Unreal Engine"], "mono": "EG", "hue": 252},
+ {"slug": "riot-games", "name": "Riot Games", "country": "Estados Unidos", "flag": "🇺🇸", "known": ["League of Legends", "Valorant"], "mono": "RI", "hue": 0},
+ {"slug": "mojang-studios", "name": "Mojang Studios", "country": "Suecia", "flag": "🇸🇪", "known": ["Minecraft"], "mono": "MJ", "hue": 120},
+ {"slug": "insomniac-games", "name": "Insomniac Games", "country": "Estados Unidos", "flag": "🇺🇸", "known": ["Marvel's Spider-Man", "Ratchet & Clank"], "mono": "IG", "hue": 18},
+ {"slug": "konami", "name": "Konami", "country": "Japón", "flag": "🇯🇵", "known": ["Metal Gear", "Silent Hill"], "mono": "K", "hue": 330},
+ {"slug": "game-freak", "name": "Game Freak", "country": "Japón", "flag": "🇯🇵", "known": ["Pokémon"], "mono": "GF", "hue": 84}
+]}

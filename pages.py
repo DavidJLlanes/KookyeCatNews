@@ -112,11 +112,13 @@ Esto es lo que ocurre entre que un medio publica una noticia y aparece aquí:</p
 <li><strong>No hay registro, formularios ni comentarios</strong> en este sitio y no pedimos datos personales.</li>
 <li>Como en cualquier servidor web, el servidor registra de forma automática datos técnicos de cada visita (dirección IP, fecha y hora, página solicitada, navegador).</li>
 <li>Si usas las <strong>reacciones o la encuesta</strong> de una noticia, guardamos solo los totales. Para evitar votos repetidos, el servidor calcula un código irreversible (hash) a partir de tu IP y tu navegador junto con una clave secreta que cambia cada día; ese código se borra a las 48 horas y no se vincula a ninguna identidad.</li>
+<li>Si <strong>votas en el ranking de desarrolladoras</strong>, guardamos tu puntuación (de 1 a 10) junto con un código irreversible (HMAC con clave secreta) calculado solo a partir de tu IP, para permitir un único voto por IP y desarrolladora. Ese código se conserva mientras dure la votación, no se vincula a ninguna identidad y no se muestra públicamente.</li>
 <li>Si nos escribes por correo electrónico, trataremos tu mensaje y tu dirección para responderte.</li>
 </ul>
 <h2>Para qué y con qué base legal</h2>
 <ul>
 <li><strong>Registros del servidor:</strong> seguridad y correcto funcionamiento del sitio. Base: interés legítimo (art. 6.1.f RGPD). Se conservan durante un periodo limitado, con rotación periódica, y se analizan de forma agregada (visitas por página, origen general) con la dirección IP anonimizada, sin cookies ni scripts de seguimiento.</li>
+<li><strong>Votación de desarrolladoras:</strong> garantizar un voto por IP y evitar manipulaciones. Base: interés legítimo (art. 6.1.f RGPD). Puedes pedir que se elimine tu código escribiendo a la dirección de contacto.</li>
 <li><strong>Reacciones y encuestas:</strong> impedir votos duplicados y abusos. Base: interés legítimo (art. 6.1.f RGPD). Los códigos se conservan 48 horas.</li>
 <li><strong>Correos que nos envíes:</strong> atender tu consulta. Base: tu consentimiento al escribirnos y el interés legítimo en responderte. Se conservan el tiempo necesario para atenderla.</li>
 </ul>

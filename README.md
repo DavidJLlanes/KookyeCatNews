@@ -133,3 +133,13 @@ Cada noticia necesita al menos `min_images` (2) imágenes y admite hasta `max_im
 ## Marcador de bandos y predicción de rumores
 - **Marcador de bandos** (portada): cada reacción y voto de los lectores suma a las plataformas de su noticia (Nintendo, PlayStation, Xbox, PC; los rumores no cuentan como plataforma). Se calcula en cada regeneración leyendo `data/interact.db` y solo aparece cuando hay votos.
 - **Predicción del lector:** los rumores nuevos (y los rumores sin encuesta) llevan «¿Se cumplirá este rumor?» con Sí / No / Ya veremos, sin LLM. Cuando se sabe el desenlace: `python3 run.py resolve SLUG si|no` (confirmado / desmentido). La noticia muestra el resultado, resalta la respuesta acertada, cierra el voto y la etiqueta pasa a «Rumor confirmado/desmentido». `python3 run.py rumores` lista los pendientes; `unresolve SLUG` lo deshace. Nueva columna `stories.outcome` (migración automática).
+
+## Mejor desarrolladora (`/mejor-desarrolladora/`)
+
+Votación de 1 a 10 a las 20 desarrolladoras de `devs.json`, accesible desde el menú hamburguesa, la portada y el pie.
+
+- **Un voto por IP y desarrolladora** (se pueden votar las 20). La API guarda `HMAC-SHA256(IP)` con una clave propia (`data/api.devkey`, 0600), nunca la IP; el voto no se puede cambiar. Detrás de Cloudflare habría que leer `CF-Connecting-IP`. Si varias personas comparten IP (CGNAT, oficina) cuenta el primer voto.
+- **Ranking**: media bayesiana (los pocos votos tiran hacia la media global) y podio con las 3 primeras.
+- **Logos**: por defecto son emblemas con monograma generados por CSS. Para usar el logo oficial, copia `assets/devs/<slug>.svg|webp|png|jpg` (slug = el de `devs.json`) y vuelve a publicar; se detecta solo.
+- Añadir/quitar desarrolladoras: editar `devs.json` (la API lo relee sola) y `deploy/update.sh`.
+- Endpoints: `GET /api/devs`, `POST /api/devs/vote {"dev","score"}`.

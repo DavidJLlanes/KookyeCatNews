@@ -17,6 +17,13 @@
   var th = store('kc:theme'), m0 = $('meta[name=theme-color]');
   if (th === 'light' && m0) m0.content = '#f3f5fa';
 
+  /* menú hamburguesa: se cierra con Esc, al pulsar fuera o al elegir un enlace */
+  var menu = $('#menu');
+  if (menu) {
+    d.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && menu.open) { menu.open = false; $('summary', menu).focus(); } });
+    d.addEventListener('click', function (ev) { if (menu.open && !menu.contains(ev.target)) menu.open = false; });
+  }
+
   /* «hace X» en las tarjetas (el HTML estático trae la fecha completa) */
   $$('.card time[datetime]').forEach(function (t) {
     var s = (Date.now() - new Date(t.getAttribute('datetime')).getTime()) / 1000;
