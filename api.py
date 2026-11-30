@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 from db import load_config
 
-KINDS = ("like", "hype", "wow", "meh")
+KINDS = ("like", "hype", "wow", "meh", "angry")
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,140}$")
 LOCK = threading.Lock()
 CFG = load_config(os.environ.get("GAMENEWS_CONFIG", "config.json"))

@@ -183,7 +183,7 @@ def foot(cfg, secs=()):
 <p class="copy-line">© {year} {e(cfg['site_name'])}. Textos redactados con ayuda de IA a partir de fuentes enlazadas y sin revisión humana previa. Marcas y contenidos de terceros pertenecen a sus titulares.</p>
 </div></footer></body></html>"""
 
-REACTS = (("like", "👍", "Me gusta"), ("hype", "🔥", "Hype"), ("wow", "😮", "Sorpresa"), ("meh", "😐", "Meh"))
+REACTS = (("like", "👍", "Me gusta"), ("hype", "🔥", "Hype"), ("wow", "😮", "Sorpresa"), ("meh", "😐", "Meh"), ("angry", "😡", "Enfado"))
 
 def interact_html(cfg, s, url):
     base = cfg["base_url"].rstrip("/")
