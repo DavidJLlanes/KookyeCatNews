@@ -25,7 +25,6 @@ fi
 
 # Cron: generar contenido cada 30 min y traer cambios de GitHub cada 5 min
 GEN="*/30 * * * * cd $SITE && set -a && . /etc/gamenews.env && set +a && venv/bin/python run.py >> run.log 2>&1"
-UPD="*/5 * * * * $SITE/deploy/update.sh >> $SITE/update.log 2>&1"
-( as_user crontab -l 2>/dev/null | grep -v -e 'gamenews.env' -e 'deploy/update.sh' || true ; echo "$GEN"; echo "$UPD" ) | as_user crontab -
+( as_user crontab -l 2>/dev/null | grep -v -e 'gamenews.env' -e 'deploy/update.sh' || true ; echo "$GEN" ) | as_user crontab -
 
 echo "Hecho. Falta: 1) poner la clave en /etc/gamenews.env  2) traer el código con git (ver README)  3) vhost Nginx (deploy/nginx.conf)"

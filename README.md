@@ -48,7 +48,7 @@ Con `avoid_peak: true`, la redacción se pospone en las horas punta de DeepSeek 
 
 ## Alternativa sin GitHub Actions (el VPS tira del repo)
 En el VPS, como root, con el repo clonado en `/var/www/kookyecat.es`, añade al cron:
-`*/5 * * * * /var/www/kookyecat.es/deploy/update.sh >> /var/www/kookyecat.es/update.log 2>&1`
+Las actualizaciones desde GitHub se aplican **a mano**: `cd /var/www/kookyecat.es && deploy/update.sh` (pull, dependencias, regeneración y recarga de Nginx/API si cambiaron). Solo la generación de noticias (`run.py`) está en cron.
 Cada push a `main` llega al sitio en menos de 5 minutos, sin claves SSH ni secretos de GitHub.
 
 ## Duplicados
