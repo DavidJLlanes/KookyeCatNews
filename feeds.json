@@ -42,11 +42,6 @@
       "official": false
     },
     {
-      "name": "3DJuegos",
-      "url": "https://www.3djuegos.com/rss/noticias.xml",
-      "official": false
-    },
-    {
       "name": "Hobby Consolas",
       "url": "https://www.hobbyconsolas.com/rss",
       "official": false
@@ -64,16 +59,6 @@
     {
       "name": "Nintenderos",
       "url": "https://www.nintenderos.com/feed/",
-      "official": false
-    },
-    {
-      "name": "Atomix",
-      "url": "https://atomix.vg/feed/",
-      "official": false
-    },
-    {
-      "name": "LevelUp",
-      "url": "https://www.levelup.com/rss",
       "official": false
     },
     {
