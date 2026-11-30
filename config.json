@@ -24,7 +24,7 @@
   "max_per_day": 30,
   "cluster_jaccard": 0.3,
   "cluster_min_shared": 3,
-  "max_shared_ngram": 7,
+  "max_shared_ngram": 8,
   "hold_keywords": [
     "fallece",
     "muere",

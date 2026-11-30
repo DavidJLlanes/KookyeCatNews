@@ -2,6 +2,8 @@
 """Uso:
   python3 run.py                 # ingesta -> agrupar -> redactar -> publicar
   python3 run.py list            # últimas noticias, rechazadas y retenidas
+  python3 run.py show SLUG       # texto completo y fuentes de una noticia (basta el principio del slug)
+  python3 run.py requeue         # devuelve a la cola los clusters rechazados
   python3 run.py unpublish SLUG  # retira una noticia y regenera el sitio
 Pausa de emergencia: crea un archivo llamado PAUSE en esta carpeta."""
 import os, sys
@@ -19,6 +21,16 @@ def main():
         print("--- no publicados ---")
         for c in con.execute("SELECT id,status,reason FROM clusters WHERE status IN ('held','rejected') ORDER BY id DESC LIMIT 30"):
             print(f"cluster {c['id']:5} {c['status']:9} {c['reason']}")
+        return
+    if args[:1] == ["requeue"]:
+        n = con.execute("UPDATE clusters SET status='new', reason=NULL WHERE status='rejected'").rowcount
+        con.commit(); print(f"{n} clusters rechazados vuelven a la cola"); return
+    if args[:1] == ["show"] and len(args) == 2:
+        r = con.execute("SELECT title,dek,body,sources FROM stories WHERE slug LIKE ?", (args[1] + "%",)).fetchone()
+        if not r: print("no encontrada"); return
+        import json as _j
+        print(r["title"], "\n", r["dek"], "\n\n", r["body"], "\n\nFuentes:")
+        for x in _j.loads(r["sources"]): print(" -", x["name"], x["url"])
         return
     if args[:1] == ["unpublish"] and len(args) == 2:
         con.execute("UPDATE stories SET status='unpublished' WHERE slug=?", (args[1],))

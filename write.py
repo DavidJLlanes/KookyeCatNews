@@ -28,12 +28,26 @@ def shingles(text, n):
     w = norm(text)
     return {" ".join(w[i:i+n]) for i in range(len(w) - n + 1)}
 
-def copies_source(body, articles, n):
+def find_copy(body, articles, n):
+    """Devuelve la primera secuencia de n palabras que el texto comparte con alguna fuente (o None)."""
     mine = shingles(body, n)
     for a in articles:
-        if mine & shingles(a["title"] + " " + a["summary"], n):
-            return True
-    return False
+        common = mine & shingles(a["title"] + " " + a["summary"], n)
+        if common:
+            return sorted(common)[0]
+    return None
+
+def copies_source(body, articles, n):
+    return find_copy(body, articles, n) is not None
+
+def draft(cfg, arts, extra=""):
+    """Pide un borrador al redactor. Devuelve (art, body, frase_copiada|None)."""
+    art = parse_json(complete(cfg, "writer", WRITER_SYSTEM, sources_block(arts) + extra))
+    body = "\n\n".join(art["paragraphs"])
+    wc = len(body.split())
+    if not (60 <= wc <= 350):
+        raise ValueError(f"longitud fuera de rango ({wc})")
+    return art, body, find_copy(body, arts, cfg["max_shared_ngram"])
 
 def sources_block(arts):
     out = []
@@ -99,14 +113,14 @@ def run(cfg):
             print(f"[write] cluster {cid} retenido ({kw})")
             continue
         try:
-            raw = complete(cfg, "writer", WRITER_SYSTEM, sources_block(arts))
-            art = parse_json(raw)
-            body = "\n\n".join(art["paragraphs"])
-            wc = len(body.split())
-            if not (60 <= wc <= 350):
-                raise ValueError(f"longitud fuera de rango ({wc})")
-            if copies_source(body, arts, cfg["max_shared_ngram"]):
-                raise ValueError("coincidencia literal con una fuente")
+            art, body, hit = draft(cfg, arts)
+            if hit:  # un reintento indicando la frase exacta que se copió
+                art, body, hit = draft(cfg, arts, (
+                    f"\n\nATENCIÓN: tu borrador anterior copiaba literalmente de las fuentes, por ejemplo: «{hit}». "
+                    "Reescribe la pieza entera con otra estructura y otro vocabulario, sin repetir secuencias de "
+                    "más de 5 palabras seguidas de las fuentes (los nombres propios, cifras y fechas sí pueden coincidir)."))
+                if hit:
+                    raise ValueError(f"coincidencia literal con una fuente: «{hit}»")
             ver = parse_json(complete(
                 cfg, "verifier", VERIFIER_SYSTEM,
                 f"FUENTES:\n{sources_block(arts)}\n\nARTÍCULO:\n{art['title']}\n{body}"))
