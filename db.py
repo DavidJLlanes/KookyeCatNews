@@ -20,7 +20,7 @@ def connect(cfg):
       title TEXT, dek TEXT, body TEXT, sources TEXT, rumor INTEGER DEFAULT 0,
       status TEXT, created INTEGER, published_at INTEGER);
     """)
-    for tbl, col in (("articles", "image TEXT"), ("stories", "images TEXT"), ("stories", "poll TEXT")):
+    for tbl, col in (("articles", "image TEXT"), ("stories", "images TEXT"), ("stories", "poll TEXT"), ("stories", "games TEXT")):
         try:
             con.execute(f"ALTER TABLE {tbl} ADD COLUMN {col}")
         except sqlite3.OperationalError:

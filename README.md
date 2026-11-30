@@ -84,3 +84,16 @@ Cada noticia necesita al menos `min_images` (2) imágenes y admite hasta `max_im
 - Compartir son enlaces simples (WhatsApp, X, Telegram, Bluesky) y «Copiar enlace». Sin scripts de terceros.
 - Si la API cae, el bloque de reacciones/encuesta se oculta y el resto de la web sigue igual.
 - Instalación en el VPS (una vez, tras `git pull`): `bash /var/www/kookyecat.es/deploy/install-api.sh` (crea el servicio systemd y añade `include .../deploy/nginx-api.conf;` a los server de kookyecat.es, con copia de seguridad y reversión si `nginx -t` falla).
+
+
+## SEO, rendimiento y operación (VPS)
+- **Estructura:** portada paginada (20 noticias por pantalla, tope duro) en `/` y `/pagina/N/`; secciones `/nintendo/ /playstation/ /xbox/ /pc/ /rumores/` (clasificación por palabras clave; con <3 noticias van en `noindex`); páginas de juego `/juegos/<juego>/` (el redactor devuelve `games`, y solo se aceptan nombres que aparezcan literalmente en el texto; con ≥2 noticias son indexables). Las noticias antiguas no tienen juegos asignados.
+- **Marcado:** title/description únicos, canonical, hreflang, robots con `max-image-preview:large`, Open Graph/Twitter con dimensiones, JSON-LD (`Organization`+`WebSite`, `NewsArticle`+`BreadcrumbList`, `CollectionPage`), `sitemap.xml` con imágenes, `news-sitemap.xml` (48 h), RSS con enclosures y 404 propia.
+- **Auditoría:** `python3 tests/seo_check.py public` (h1 único, títulos/descripciones, JSON-LD válido, enlaces rotos, sitemaps).
+- **Search Console / Bing:** pon `google_site_verification` y/o `bing_site_verification` en `config.json` (el código de la etiqueta meta) y envía `https://kookyecat.es/sitemap.xml` y `news-sitemap.xml`.
+- **Nginx:** `deploy/nginx-api.conf` incluye gzip, caché larga para `/media` y CSS versionado, cabeceras de seguridad (incl. CSP y HSTS), 404, la API y `/_stats/`. `update.sh` lo recarga solo si `nginx -t` pasa.
+- **Analítica sin cookies:** `deploy/stats.sh` (GoAccess sobre los logs de Nginx, IP anonimizada) → `https://kookyecat.es/_stats/` con usuario/clave.
+- **Copias:** `deploy/backup.sh` diario (03:30) en `/var/backups/kookyecat`, 14 días.
+- **Vigilancia:** `deploy/healthcheck.sh` cada hora; avisa por `ALERT_EMAIL` o `ALERT_WEBHOOK` (en `/etc/gamenews.env`) si la generación se para, pasan 12 h sin noticias, la API/web caen, el disco supera el 90 % o existe `PAUSE`.
+- **Seguridad:** `deploy/harden-check.sh` informa (sin cambiar nada) de SSH, ufw, fail2ban, actualizaciones, permisos de secretos, cabeceras y redirecciones.
+- **Instalación de todo lo anterior (una vez):** `bash deploy/install-extras.sh`.

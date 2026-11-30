@@ -2,6 +2,8 @@ import html, json, os, shutil, time
 from email.utils import formatdate
 from db import connect, load_config
 from pages import build_pages
+import seo
+from seo import SECTIONS, sections_of, cut, title_tag, asset_ver, ld_home, ld_article, ld_list, iso, iso_colon
 
 CSS = r"""
 @font-face{font-family:"Archivo";font-weight:800;font-display:swap;src:url(/assets/fonts/archivo-latin-800-normal.woff2) format("woff2")}
@@ -69,6 +71,19 @@ figure.pic figcaption a{color:var(--mut)}
 .top .rk{font:800 1.7rem/1 var(--head);color:var(--blue)}.top .tt{font:800 1.05rem/1.25 var(--head)}
 .top .sc{font:700 .72rem var(--mono);color:var(--mut);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
 @media(max-width:520px){.top a{grid-template-columns:2rem 1fr}.top .sc{grid-column:2}}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:0}
+.chip{display:inline-block;border:1px solid var(--line);color:var(--mut);padding:.3rem .7rem;font:700 .72rem var(--mono);text-transform:uppercase;letter-spacing:.06em;text-decoration:none}
+.chip:hover{color:#fff;border-color:var(--blue)}
+.sections{padding:1rem 0 0}
+.pager{display:flex;justify-content:space-between;gap:1rem;padding:0 0 3rem;font:700 .8rem var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.pager a{color:var(--cyan);text-decoration:none}.pager .off{color:#445}
+.more{padding:0 0 3rem}
+.related{margin:2.2rem 0 1rem}.related h2{margin:0 0 .6rem;font:700 .78rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.related ul{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+.related a{display:block;border:1px solid var(--line);background:var(--panel);padding:.7rem 1rem;color:#fff;text-decoration:none;font:800 1rem/1.3 var(--head)}
+.related a:hover{border-color:var(--blue)}
+.intro{max-width:46rem;color:var(--mut);margin:.2rem 0 0}
+.lead-title{font:800 clamp(1.8rem,5vw,2.8rem)/1.1 var(--head);margin:1.6rem 0 .4rem;letter-spacing:-.02em}
 /* interacción */
 .interact{margin:2rem 0 1rem;border-top:1px solid var(--line);padding-top:1.4rem}
 .doc .interact h2{margin:0 0 .7rem;font:700 .78rem/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
@@ -113,28 +128,44 @@ figure.pic figcaption a{color:var(--mut)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 """
 
+
+import hashlib, re
+MIN_INDEX = seo.MIN_INDEX
+
+def asset_ver_of(text):
+    return hashlib.md5(text.encode()).hexdigest()[:8]
+
 def e(s):
     return html.escape(str(s or ""), quote=True)
 
 def fecha(ts):
     return time.strftime("%d/%m/%Y %H:%M", time.localtime(ts))
 
-def head(cfg, title, desc, canonical, og_type="website", extra="", image=None):
+ROBOTS_OK = "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1"
+
+def head(cfg, title, desc, canonical, og_type="website", extra="", image=None, robots=ROBOTS_OK, img_wh=None,
+         prev=None, next_=None, published=None, preload=None, css_v="0"):
     base = cfg["base_url"].rstrip("/")
     og_img = image or f"{base}/assets/img/og-image.png"
-    return f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000">
-<title>{e(title)}</title><meta name="description" content="{e(desc)}">
-<link rel="canonical" href="{e(canonical)}">
+    w, h = img_wh or ((1200, 630) if not image else (None, None))
+    dims = (f'<meta property="og:image:width" content="{w}"><meta property="og:image:height" content="{h}">' if w else "")
+    art = f'<meta property="article:published_time" content="{published}">' if published else ""
+    links = (f'<link rel="prev" href="{e(prev)}">' if prev else "") + (f'<link rel="next" href="{e(next_)}">' if next_ else "")
+    pre = preload or ""
+    verif = "".join(f'<meta name="{n}" content="{e(cfg[k])}">' for k, n in (("google_site_verification", "google-site-verification"), ("bing_site_verification", "msvalidate.01")) if cfg.get(k))
+    return f"""<!doctype html><html lang="es-ES"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000">{verif}
+<title>{e(title)}</title><meta name="description" content="{e(desc)}"><meta name="robots" content="{robots}">
+<link rel="canonical" href="{e(canonical)}"><link rel="alternate" hreflang="es" href="{e(canonical)}"><link rel="alternate" hreflang="x-default" href="{e(canonical)}">{links}
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
 <link rel="alternate" type="application/rss+xml" title="{e(cfg['site_name'])}" href="/feed.xml">
-<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/archivo-latin-800-normal.woff2" crossorigin>
-<link rel="stylesheet" href="/style.css">
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/archivo-latin-800-normal.woff2" crossorigin>{pre}
+<link rel="stylesheet" href="/style.css?v={css_v}">
 <meta property="og:site_name" content="{e(cfg['site_name'])}"><meta property="og:type" content="{og_type}">
 <meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}">
-<meta property="og:url" content="{e(canonical)}"><meta property="og:image" content="{og_img}"><meta property="og:locale" content="es_ES">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{og_img}">{extra}</head><body>
+<meta property="og:url" content="{e(canonical)}"><meta property="og:image" content="{og_img}">{dims}<meta property="og:locale" content="es_ES">{art}
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{e(title)}"><meta name="twitter:description" content="{e(desc)}"><meta name="twitter:image" content="{og_img}">{extra}</head><body>
 <a class="skip" href="#main">Saltar al contenido</a>
 <header class="site-head"><div class="wrap"><a class="brand" href="/" aria-label="{e(cfg['site_name'])}: inicio">
 <img src="/assets/img/logo.webp" srcset="/assets/img/logo.webp 1x,/assets/img/logo-2x.webp 2x" width="29" height="42" alt="">
@@ -142,10 +173,12 @@ def head(cfg, title, desc, canonical, og_type="website", extra="", image=None):
 <nav class="nav" aria-label="Principal"><a href="/">Noticias</a><a class="opt" href="/sobre-el-sitio/">Cómo funciona</a><a class="opt" href="/contacto/">Contacto</a></nav></div></header>
 """
 
-def foot(cfg):
+def foot(cfg, secs=()):
     year = time.strftime("%Y")
+    sec = "".join(f'<a href="/{k}/">{e(SECTIONS[k][0])}</a>' for k in secs)
     return f"""<footer class="site-foot"><div class="wrap"><div class="foot">
 <a href="/" aria-label="Inicio"><img src="/assets/img/logo.webp" srcset="/assets/img/logo.webp 1x,/assets/img/logo-2x.webp 2x" width="38" height="56" alt="Kookye Cat" loading="lazy"></a>
+<nav aria-label="Secciones">{sec}</nav>
 <nav aria-label="Pie"><a href="/sobre-el-sitio/">Cómo funciona</a><a href="/correcciones/">Correcciones</a><a href="/contacto/">Contacto</a><a href="/aviso-legal/">Aviso legal</a><a href="/privacidad/">Privacidad</a><a href="/cookies/">Cookies</a><a href="/feed.xml">RSS</a></nav></div>
 <p class="copy-line">© {year} {e(cfg['site_name'])}. Textos redactados con ayuda de IA a partir de fuentes enlazadas y sin revisión humana previa. Marcas y contenidos de terceros pertenecen a sus titulares.</p>
 </div></footer></body></html>"""
@@ -174,10 +207,13 @@ def interact_html(cfg, s, url):
             f'<div id="live" hidden><h2>¿Qué te ha parecido?</h2><div class="react">{rx}</div>{poll}</div>{share}</section>')
 
 def hero_script():
-    # Respeta «reducir movimiento»: se queda el fotograma de portada y el vídeo no se reproduce.
+    # El póster pinta primero (es el LCP); el vídeo se pide cuando la página ha cargado y se omite con «reducir movimiento»
+    # o «ahorro de datos». Si no hay JS, queda el póster.
     return """<script>(function(){var v=document.getElementById('hv');if(!v)return;
-if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){v.removeAttribute('autoplay');v.pause();}
-else{var p=v.play();if(p&&p.catch)p.catch(function(){});}})();</script>"""
+var c=navigator.connection||{};
+if((window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)||c.saveData||/2g/.test(c.effectiveType||''))return;
+function go(){v.src=v.dataset.src;v.load();var p=v.play();if(p&&p.catch)p.catch(function(){});}
+if(document.readyState==='complete')setTimeout(go,200);else addEventListener('load',function(){setTimeout(go,200);});})();</script>"""
 
 def top_voted(cfg, days=7, limit=3):
     """[(slug, puntos)] de las noticias con más reacciones+votos en los últimos `days` días (lee data/interact.db)."""
@@ -207,13 +243,38 @@ def copy_assets(out):
                 shutil.copy2(s, d)
     shutil.copy2(os.path.join(src, "img", "favicon.ico"), os.path.join(out, "favicon.ico"))
 
+def card(s, i, pics, big=False, eager=False):
+    srcs = json.loads(s["sources"]); n = len(srcs)
+    rumor = ' <span class="tag">Rumor</span>' if s["rumor"] else ""
+    thumb = (f'<a class="thumb" href="/noticias/{e(s["slug"])}/" tabindex="-1" aria-hidden="true"><img src="/media/{e(pics[0]["file"])}" '
+             f'width="{pics[0]["w"]}" height="{pics[0]["h"]}" alt="" loading="{"eager" if eager else "lazy"}" decoding="async"></a>') if pics else ""
+    return (f'<article class="card{" feat" if big else ""}">{thumb}<div class="meta"><time datetime="{iso(s["published_at"])}">{fecha(s["published_at"])}</time>'
+            f'<span>{n} fuente{"s" if n != 1 else ""}</span>{rumor}</div>'
+            f'<h2><a href="/noticias/{e(s["slug"])}/">{e(s["title"])}</a></h2><p>{e(s["dek"])}</p></article>')
+
+def pager_html(pg, n, prev, nxt):
+    if n <= 1:
+        return ""
+    return ('<nav class="pager" aria-label="Paginación">' +
+            (f'<a href="{prev}" rel="prev">← Más recientes</a>' if prev else '<span class="off">← Más recientes</span>') +
+            f'<span class="mut">Página {pg} de {n}</span>' +
+            (f'<a href="{nxt}" rel="next">Más antiguas →</a>' if nxt else '<span class="off">Más antiguas →</span>') + "</nav>")
+
+def write(out, rel, content):
+    d = os.path.join(out, rel); os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
+        f.write(content)
+
 def build(cfg):
     con = connect(cfg)
     out = cfg["output_dir"]
     base = cfg["base_url"].rstrip("/")
-    stories = con.execute("SELECT * FROM stories WHERE status='published' ORDER BY published_at DESC").fetchall()
-    shutil.rmtree(os.path.join(out, "noticias"), ignore_errors=True)
+    per_page = min(cfg.get("per_page", 20), 20)   # tope duro: nunca más de 20 noticias por pantalla
+    stories = [dict(r) for r in con.execute("SELECT * FROM stories WHERE status='published' ORDER BY published_at DESC").fetchall()]
+    for d in ("noticias", "archivo", "pagina", "juegos") + tuple(SECTIONS):
+        shutil.rmtree(os.path.join(out, d), ignore_errors=True)
     os.makedirs(os.path.join(out, "noticias"), exist_ok=True)
+    css_v = asset_ver_of(CSS)
     with open(os.path.join(out, "style.css"), "w", encoding="utf-8") as f:
         f.write(CSS)
     if os.path.isdir("assets"):
@@ -222,60 +283,80 @@ def build(cfg):
     media_dst = os.path.join(out, "media")
     os.makedirs(media_dst, exist_ok=True)
     used = set()
+    js_v = seo.asset_ver("assets/js/interact.js")
 
-    # --- noticias
-    cards = []
-    for i, s in enumerate(stories):
-        url = f"{base}/noticias/{s['slug']}/"
-        srcs = json.loads(s["sources"])
-        pics = json.loads(s["images"] or "[]")
-        for p in pics:
+    # clasificar y preparar
+    for s in stories:
+        s["pics"] = json.loads(s["images"] or "[]")
+        s["secs"] = sections_of(s)
+        for p in s["pics"]:
             used.add(p["file"])
             if os.path.exists(os.path.join(media_src, p["file"])):
                 shutil.copy2(os.path.join(media_src, p["file"]), os.path.join(media_dst, p["file"]))
-        def fig(p, eager=False):
-            return (f'<figure class="pic"><img src="/media/{e(p["file"])}" width="{p["w"]}" height="{p["h"]}" alt="{e(s["title"])}"'
-                    f'{"" if eager else " loading=\"lazy\""}><figcaption>Imagen: <a href="{e(p["url"])}" target="_blank" rel="nofollow noopener noreferrer">{e(p["credit"])}</a></figcaption></figure>')
+    for fn in os.listdir(media_dst):                  # imágenes de noticias retiradas
+        if fn not in used:
+            os.remove(os.path.join(media_dst, fn))
+    game_map = {}
+    for s in stories:
+        s["game_list"] = seo.story_games(s)
+        for g in s["game_list"]:
+            game_map.setdefault(seo.slugify(g), {"names": [], "stories": []})
+            game_map[seo.slugify(g)]["names"].append(g)
+            if s not in game_map[seo.slugify(g)]["stories"]:
+                game_map[seo.slugify(g)]["stories"].append(s)
+    for k, v in game_map.items():
+        v["name"] = max(set(v["names"]), key=v["names"].count)
+    game_ok = {k: v for k, v in game_map.items() if len(v["stories"]) >= seo.MIN_INDEX_GAME}
+    by_sec = {k: [s for s in stories if k in s["secs"]] for k in SECTIONS}
+    live_secs = [k for k in SECTIONS if by_sec[k]]
+
+    # --- noticias
+    for s in stories:
+        url = f"{base}/noticias/{s['slug']}/"
+        srcs = json.loads(s["sources"]); pics = s["pics"]
+        def fig(p, k, eager=False):
+            alt = s["title"] if k == 0 else f"Imagen de {p['credit']} sobre: {cut(s['title'], 90)}"
+            lazy = ' fetchpriority="high" decoding="async"' if eager else ' loading="lazy" decoding="async"'
+            return (f'<figure class="pic"><img src="/media/{e(p["file"])}" width="{p["w"]}" height="{p["h"]}" alt="{e(alt)}"{lazy}>'
+                    f'<figcaption>Imagen: <a href="{e(p["url"])}" target="_blank" rel="nofollow noopener noreferrer">{e(p["credit"])}</a></figcaption></figure>')
         paras = [f"<p>{e(p)}</p>" for p in s["body"].split("\n\n")]
-        inline = pics[1:]
-        for k, p in enumerate(inline):
-            pos = min(2 + 2 * k, len(paras))
-            paras.insert(pos + k, fig(p))
-        body = (fig(pics[0], True) if pics else "") + "".join(paras)
+        for k, p in enumerate(pics[1:], 1):
+            paras.insert(min(2 + 2 * (k - 1), len(paras)) + (k - 1), fig(p, k))
+        body = (fig(pics[0], 0, True) if pics else "") + "".join(paras)
         rumor = ' <span class="tag">Rumor</span>' if s["rumor"] else ""
+        chips = "".join(f'<a class="chip" href="/{k}/">{e(SECTIONS[k][0])}</a>' for k in s["secs"]) + "".join(
+            f'<a class="chip" href="/juegos/{seo.slugify(g)}/">{e(game_ok[seo.slugify(g)]["name"])}</a>' for g in s["game_list"] if seo.slugify(g) in game_ok)
         lis = "".join(f'<li><a href="{e(x["url"])}" target="_blank" rel="nofollow noopener noreferrer">{e(x["name"])}</a>'
                       f' <span class="mut">· {e(x["title"])}</span></li>' for x in srcs)
-        iso = time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(s["published_at"]))
-        ld = json.dumps({
-            "@context": "https://schema.org", "@type": "NewsArticle", "headline": s["title"], "description": s["dek"],
-            "inLanguage": "es", "datePublished": iso, "dateModified": iso, "mainEntityOfPage": url,
-            "image": [f"{base}/media/{p['file']}" for p in pics] or [f"{base}/assets/img/og-image.png"],
-            "publisher": {"@type": "Organization", "name": cfg["site_name"],
-                          "logo": {"@type": "ImageObject", "url": f"{base}/assets/img/icon-512.png"}},
-            "citation": [x["url"] for x in srcs]}, ensure_ascii=False).replace("</", "<\\/")
-        article = (f'<main id="main" class="doc"><p class="crumbs"><a href="/">← Noticias</a></p>'
-                   f'<article><div class="meta"><time datetime="{iso}">{fecha(s["published_at"])}</time>{rumor}</div>'
+        rel = [r for r in stories if r["slug"] != s["slug"] and set(r["secs"]) & set(s["secs"])][:3]
+        if len(rel) < 3:
+            rel += [r for r in stories if r["slug"] != s["slug"] and r not in rel][:3 - len(rel)]
+        related = (f'<nav class="related" aria-label="Más noticias"><h2>Más noticias</h2><ul>' +
+                   "".join(f'<li><a href="/noticias/{e(r["slug"])}/">{e(r["title"])}</a></li>' for r in rel) + "</ul></nav>") if rel else ""
+        article = (f'<main id="main" class="doc"><p class="crumbs"><a href="/">Inicio</a></p>'
+                   f'<article><div class="meta"><time datetime="{iso(s["published_at"])}">{fecha(s["published_at"])}</time>{rumor}</div>'
                    f'<h1>{e(s["title"])}</h1><p class="dek">{e(s["dek"])}</p><div class="body">{body}</div>'
+                   + (f'<p class="chips" style="margin-top:1.2rem">{chips}</p>' if chips else "") +
                    f'{interact_html(cfg, s, url)}<aside class="srcbox"><h2>Fuentes</h2><ul>{lis}</ul></aside>'
                    f'<p class="note">Texto redactado con ayuda de IA a partir de las fuentes enlazadas y verificado automáticamente, sin revisión humana previa. '
-                   f'¿Ves un error? <a href="/correcciones/">Avísanos</a>. <a href="/sobre-el-sitio/">Cómo funciona</a>.</p></article></main>')
-        d = os.path.join(out, "noticias", s["slug"]); os.makedirs(d, exist_ok=True)
-        with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
-            f.write(head(cfg, f"{s['title']} | {cfg['site_name']}", s["dek"], url, "article",
-                         f'<script type="application/ld+json">{ld}</script>', image=(f"{base}/media/{pics[0]['file']}" if pics else None)) + article + '<script src="/assets/js/interact.js" defer></script>' + foot(cfg))
-        n = len(srcs)
-        thumb = f'<a class="thumb" href="/noticias/{e(s["slug"])}/" tabindex="-1" aria-hidden="true"><img src="/media/{e(pics[0]["file"])}" alt="" loading="{"eager" if i == 0 else "lazy"}"></a>' if pics else ""
-        cards.append(f"""<article class="card{' feat' if i == 0 else ''}">{thumb}<div class="meta"><time datetime="{iso}">{fecha(s['published_at'])}</time>
-<span>{n} fuente{'s' if n != 1 else ''}</span>{rumor}</div>
-<h2><a href="/noticias/{e(s['slug'])}/">{e(s['title'])}</a></h2><p>{e(s['dek'])}</p></article>""")
+                   f'¿Ves un error? <a href="/correcciones/">Avísanos</a>. <a href="/sobre-el-sitio/">Cómo funciona</a>.</p></article>{related}</main>')
+        first = pics[0] if pics else None
+        pre = (f'<link rel="preload" as="image" href="/media/{first["file"]}" fetchpriority="high">' if first else "")
+        write(out, f"noticias/{s['slug']}",
+              head(cfg, title_tag(s["title"], cfg["site_name"]), cut(s["dek"], 155), url, "article",
+                   seo.ld_article(cfg, base, s, url, pics, srcs, s["secs"]),
+                   image=(f"{base}/media/{first['file']}" if first else None), img_wh=((first["w"], first["h"]) if first else None),
+                   published=iso_colon(s["published_at"]), preload=pre, css_v=css_v)
+              + article + f'<script src="/assets/js/interact.js?v={js_v}" defer></script>' + foot(cfg, live_secs))
 
     # --- portada
+    home_n = per_page
+    cards = [card(s, i, s["pics"], big=(i == 0), eager=(i == 0)) for i, s in enumerate(stories[:home_n])]
     grid = "".join(cards) or '<p class="empty">Aún no hay noticias. Vuelve en unos minutos.</p>'
     hero = f"""<section class="hero" aria-label="Presentación">
-<video id="hv" class="poster" autoplay muted loop playsinline preload="metadata" poster="/assets/img/hero-poster.webp" aria-hidden="true" tabindex="-1">
-<source src="/assets/video/hero.mp4" type="video/mp4"></video>
+<video id="hv" class="poster" muted loop playsinline preload="none" poster="/assets/img/hero-poster.webp" aria-hidden="true" tabindex="-1" data-src="/assets/video/hero.mp4"></video>
 <div class="wrap" style="width:100%"><div class="copy"><span class="eyebrow">Noticias de videojuegos</span>
-<h1>Lo que pasa en los videojuegos, <b>contado en español</b></h1></div></div></section>
+<h2 class="h1like">Lo que pasa en los videojuegos, <b>contado en español</b></h2></div></div></section>
 <div class="hero-bar"><div class="wrap"><p>Cada historia, contrastada con varias fuentes y enlazada.</p><a class="btn" href="#noticias">Últimas noticias ↓</a></div></div>"""
     by = {s["slug"]: s for s in stories}
     tops = [(by[sl], n) for sl, n in top_voted(cfg) if sl in by][:3]
@@ -284,43 +365,107 @@ def build(cfg):
         li = "".join(f'<li><a href="/noticias/{e(s["slug"])}/"><span class="rk">{i}</span><span class="tt">{e(s["title"])}</span>'
                      f'<span class="sc">{n} {"voto" if n == 1 else "votos"}</span></a></li>' for i, (s, n) in enumerate(tops, 1))
         top_html = f'<h2 class="sec-title">Lo más votado · 7 días</h2><ol class="top">{li}</ol>'
-    home = f'<main id="main">{hero}<div class="wrap">{top_html}<h2 class="sec-title" id="noticias">Últimas noticias</h2><div class="grid">{grid}</div></div></main>'
-    with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as f:
-        f.write(head(cfg, f"{cfg['site_name']} · Noticias de videojuegos en español",
-                     "Noticias de videojuegos en español, contrastadas con varias fuentes y con enlace a cada una.", base + "/")
-                + home + hero_script() + foot(cfg))
+    sec_html = ("<p class=\"chips sections\">" + "".join(f'<a class="chip" href="/{k}/">{e(SECTIONS[k][0])}</a>' for k in live_secs)
+                + ('<a class="chip" href="/juegos/">Juegos</a>' if game_ok else "") + "</p>") if (live_secs or game_ok) else ""
+    total_pages = max(1, -(-len(stories) // per_page))
+    more = pager_html(1, total_pages, None, f"{base}/pagina/2/" if total_pages > 1 else None)
+    home = (f'<main id="main">{hero}<div class="wrap">{sec_html}{top_html}<h2 class="sec-title" id="noticias">Últimas noticias</h2>'
+            f'<div class="grid">{grid}</div>{more}</div></main>')
+    home_desc = "Noticias de videojuegos en español: Nintendo, PlayStation, Xbox y PC. Cada historia contrastada con varias fuentes y con enlace a todas."
+    write(out, "", head(cfg, f"{cfg['site_name']}: noticias de videojuegos en español", home_desc, base + "/",
+                        extra=ld_home(cfg, base), next_=(f"{base}/pagina/2/" if total_pages > 1 else None), preload='<link rel="preload" as="image" href="/assets/img/hero-poster.webp" fetchpriority="high">', css_v=css_v)
+          + home + hero_script() + foot(cfg, live_secs))
+    # La portada debe tener un único <h1>: se promociona el titular del hero
+    p = os.path.join(out, "index.html")
+    t = open(p, encoding="utf-8").read().replace('<h2 class="h1like">', '<h1>').replace('contado en español</b></h2>', 'contado en español</b></h1>')
+    open(p, "w", encoding="utf-8").write(t)
 
-    # --- páginas estáticas
+    # --- archivo paginado y secciones
+    def listing(slug_base, title, h1, intro, items, canonical_base, noindex=False, schema=True, first_url=None, skip_first=False):
+        pages_n = max(1, -(-len(items) // per_page))
+        first_url = first_url or f"{canonical_base}/"
+        for pg in range(2 if skip_first else 1, pages_n + 1):
+            chunk = items[(pg - 1) * per_page: pg * per_page]
+            rel = slug_base if pg == 1 else f"{slug_base}/{pg}"
+            url = first_url if pg == 1 else f"{canonical_base}/{pg}/"
+            prev = (first_url if pg == 2 else f"{canonical_base}/{pg-1}/") if pg > 1 else None
+            nxt = f"{canonical_base}/{pg+1}/" if pg < pages_n else None
+            ttl = title if pg == 1 else f"{title} · página {pg}"
+            grid = "".join(card(s, i, s["pics"], eager=(i < 2)) for i, s in enumerate(chunk)) or '<p class="empty">Aún no hay noticias en esta sección.</p>'
+            body = (f'<main id="main"><div class="wrap"><p class="crumbs" style="margin-top:1.6rem"><a href="/">Inicio</a> / {e(h1)}</p>'
+                    f'<h1 class="lead-title">{e(h1)}{"" if pg == 1 else f" · página {pg}"}</h1><p class="intro">{e(intro)}</p>'
+                    f'<div class="grid" style="margin-top:1.6rem">{grid}</div>{pager_html(pg, pages_n, prev, nxt)}</div></main>')
+            write(out, rel, head(cfg, title_tag(ttl, cfg["site_name"]), cut(intro, 140) + ("" if pg == 1 else f" Página {pg}."), url,
+                                 extra=(ld_list(cfg, base, h1, url, chunk) if schema and chunk else ""),
+                                 robots=("noindex,follow" if noindex else ROBOTS_OK), prev=prev, next_=nxt, css_v=css_v)
+                  + body + foot(cfg, live_secs))
+        return pages_n
+    arch_pages = listing("pagina", "Noticias de videojuegos", "Noticias de videojuegos",
+                         "Noticias de videojuegos en español, de la más reciente a la más antigua.", stories, f"{base}/pagina",
+                         first_url=base + "/", skip_first=True)
+    indexable_secs = []
+    for k in live_secs:
+        name, _, intro = SECTIONS[k]
+        thin = len(by_sec[k]) < MIN_INDEX
+        listing(k, f"Noticias de {name}" if k != "rumores" else "Rumores de videojuegos", f"Noticias de {name}" if k != "rumores" else "Rumores de videojuegos",
+                intro, by_sec[k], f"{base}/{k}", noindex=thin)
+        if not thin:
+            indexable_secs.append(k)
+
+    # --- juegos
+    for gs, v in game_ok.items():
+        listing(f"juegos/{gs}", f"Noticias de {v['name']}", f"Noticias de {v['name']}",
+                f"Todas las noticias sobre {v['name']} publicadas en Kookye Cat News, de la más reciente a la más antigua, contrastadas con varias fuentes.",
+                v["stories"], f"{base}/juegos/{gs}")
+    for gs, v in game_map.items():
+        if gs not in game_ok:      # una sola noticia: la página existe pero no se indexa
+            listing(f"juegos/{gs}", f"Noticias de {v['name']}", f"Noticias de {v['name']}",
+                    f"Noticias sobre {v['name']} en Kookye Cat News.", v["stories"], f"{base}/juegos/{gs}", noindex=True)
+    if game_ok:
+        gl = sorted(game_ok.items(), key=lambda kv: (-len(kv[1]["stories"]), kv[1]["name"].lower()))
+        chips = "".join(f'<a class="chip" href="/juegos/{k}/">{e(v["name"])} · {len(v["stories"])}</a>' for k, v in gl)
+        write(out, "juegos", head(cfg, title_tag("Juegos", cfg["site_name"]), "Todos los videojuegos de los que hablamos, con sus últimas noticias contrastadas con varias fuentes.", f"{base}/juegos/", css_v=css_v)
+              + f'<main id="main"><div class="wrap"><p class="crumbs" style="margin-top:1.6rem"><a href="/">Inicio</a> / Juegos</p><h1 class="lead-title">Juegos</h1>'
+                f'<p class="intro">Los videojuegos y sagas de los que más hablamos, con todas sus noticias.</p><p class="chips" style="margin:1.4rem 0 3rem">{chips}</p></div></main>'
+              + foot(cfg, live_secs))
+
+    # --- páginas estáticas y 404
     pages, missing = build_pages(cfg)
     for slug, (title, content) in pages.items():
-        d = os.path.join(out, slug); os.makedirs(d, exist_ok=True)
-        with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
-            f.write(head(cfg, f"{title} | {cfg['site_name']}", title, f"{base}/{slug}/")
-                    + f'<main id="main" class="doc"><p class="crumbs"><a href="/">← Noticias</a></p><h1>{e(title)}</h1><div class="body">{content}</div></main>'
-                    + foot(cfg))
+        write(out, slug, head(cfg, title_tag(title, cfg["site_name"]), cut(re.sub(r"<[^>]+>", " ", content), 155), f"{base}/{slug}/", css_v=css_v)
+              + f'<main id="main" class="doc"><p class="crumbs"><a href="/">Inicio</a></p><h1>{e(title)}</h1><div class="body">{content}</div></main>'
+              + foot(cfg, live_secs))
+    with open(os.path.join(out, "404.html"), "w", encoding="utf-8") as f:
+        f.write(head(cfg, f"Página no encontrada | {cfg['site_name']}", "La página que buscas no existe o ha sido retirada.", base + "/404.html",
+                     robots="noindex,follow", css_v=css_v)
+                + '<main id="main" class="doc"><h1>No hemos encontrado esa página</h1><p>Puede que la noticia se haya retirado o que el enlace esté mal escrito.</p>'
+                  '<p><a class="btn" href="/">Ir a la portada</a></p></main>' + foot(cfg, live_secs))
     if missing:
         print(f"[publish] AVISO: faltan datos legales en config.json → legal.{', legal.'.join(missing)} (las páginas muestran [PENDIENTE])")
 
-    # --- sitemap, RSS, robots, manifest
-    static = "".join(f"<url><loc>{base}/{s}/</loc></url>" for s in pages)
-    urls = "".join(f"<url><loc>{base}/noticias/{e(s['slug'])}/</loc>"
-                   f"<lastmod>{time.strftime('%Y-%m-%d', time.localtime(s['published_at']))}</lastmod></url>" for s in stories)
+    # --- sitemaps, RSS, robots, manifest
+    ent = [(base + "/", time.strftime("%Y-%m-%d", time.localtime(stories[0]["published_at"])) if stories else None, [])]
+    ent += [(f"{base}/pagina/{n}/", None, []) for n in range(2, arch_pages + 1)]
+    ent += [(f"{base}/{k}/", time.strftime("%Y-%m-%d", time.localtime(by_sec[k][0]["published_at"])), []) for k in indexable_secs]
+    ent += [(f"{base}/juegos/", None, [])] if game_ok else []
+    ent += [(f"{base}/juegos/{k}/", time.strftime("%Y-%m-%d", time.localtime(v["stories"][0]["published_at"])), []) for k, v in game_ok.items()]
+    ent += [(f"{base}/{sl}/", None, []) for sl in pages]
+    ent += [(f"{base}/noticias/{s['slug']}/", time.strftime("%Y-%m-%d", time.localtime(s["published_at"])),
+             [f"{base}/media/{p['file']}" for p in s["pics"]]) for s in stories]
     with open(os.path.join(out, "sitemap.xml"), "w", encoding="utf-8") as f:
-        f.write(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{base}/</loc></url>{static}{urls}</urlset>')
-    items = "".join(f"<item><title>{e(s['title'])}</title><link>{base}/noticias/{e(s['slug'])}/</link>"
-                    f"<guid>{base}/noticias/{e(s['slug'])}/</guid><description>{e(s['dek'])}</description>"
-                    f"<pubDate>{formatdate(s['published_at'])}</pubDate></item>" for s in stories[:30])
+        f.write(seo.sitemap(base, ent))
+    with open(os.path.join(out, "news-sitemap.xml"), "w", encoding="utf-8") as f:
+        f.write(seo.news_sitemap(cfg, base, stories))
     with open(os.path.join(out, "feed.xml"), "w", encoding="utf-8") as f:
-        f.write(f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>{e(cfg["site_name"])}</title>'
-                f'<link>{base}/</link><description>Noticias de videojuegos en español</description><language>es</language>{items}</channel></rss>')
+        f.write(seo.rss(cfg, base, stories, media_dst))
     with open(os.path.join(out, "robots.txt"), "w") as f:
-        f.write(f"User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\n")
+        f.write(seo.robots(base))
     with open(os.path.join(out, "site.webmanifest"), "w", encoding="utf-8") as f:
         json.dump({"name": cfg["site_name"], "short_name": "Kookye News", "start_url": "/", "display": "standalone",
                    "background_color": "#000000", "theme_color": "#000000", "lang": "es",
                    "icons": [{"src": "/assets/img/icon-192.png", "sizes": "192x192", "type": "image/png"},
                              {"src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png"}]}, f, ensure_ascii=False)
-    print(f"[publish] {len(stories)} noticias en {out}/")
+    print(f"[publish] {len(stories)} noticias, {len(live_secs)} secciones ({len(indexable_secs)} indexables) en {out}/")
 
 if __name__ == "__main__":
     build(load_config())

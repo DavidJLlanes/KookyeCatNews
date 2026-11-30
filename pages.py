@@ -115,7 +115,7 @@ Esto es lo que ocurre entre que un medio publica una noticia y aparece aquí:</p
 </ul>
 <h2>Para qué y con qué base legal</h2>
 <ul>
-<li><strong>Registros del servidor:</strong> seguridad y correcto funcionamiento del sitio. Base: interés legítimo (art. 6.1.f RGPD). Se conservan durante un periodo limitado, con rotación periódica.</li>
+<li><strong>Registros del servidor:</strong> seguridad y correcto funcionamiento del sitio. Base: interés legítimo (art. 6.1.f RGPD). Se conservan durante un periodo limitado, con rotación periódica, y se analizan de forma agregada (visitas por página, origen general) con la dirección IP anonimizada, sin cookies ni scripts de seguimiento.</li>
 <li><strong>Reacciones y encuestas:</strong> impedir votos duplicados y abusos. Base: interés legítimo (art. 6.1.f RGPD). Los códigos se conservan 48 horas.</li>
 <li><strong>Correos que nos envíes:</strong> atender tu consulta. Base: tu consentimiento al escribirnos y el interés legítimo en responderte. Se conservan el tiempo necesario para atenderla.</li>
 </ul>

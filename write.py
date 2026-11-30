@@ -23,7 +23,8 @@ Reglas estrictas:
 - NO escribas frases sobre lo que las fuentes no dicen o no detallan («no se ha concretado», «las fuentes no precisan», «habrá que esperar a más datos»). Cuenta solo lo que sí está en ellas.
 - No menciones que eres una IA ni hables de 'las fuentes' en abstracto; sí puedes citar al medio ('según Eurogamer').
 - Añade una encuesta de opinión para los lectores sobre ESTA noticia: "poll": {"question": str (≤100 caracteres, termina en ?), "options": [2 a 4 respuestas de ≤35 caracteres]}. Debe pedir una opinión o una intención (p. ej. «¿Te lo comprarás?»), no afirmar ningún hecho nuevo, sin cifras ni nombres que no estén en tu texto, y sin tono ofensivo.
-Responde SOLO con JSON: {"title": str, "dek": str (1 frase), "paragraphs": [str], "rumor": bool, "poll": {"question": str, "options": [str]}}"""
+- "games": lista (máx. 3) con los nombres de los videojuegos o sagas de los que trata la noticia, escritos tal cual aparecen en tu texto o titular. Lista vacía si no trata de un juego concreto (p. ej. una noticia de industria).
+Responde SOLO con JSON: {"title": str, "dek": str (1 frase), "paragraphs": [str], "rumor": bool, "poll": {"question": str, "options": [str]}, "games": [str]}"""
 
 VERIFIER_SYSTEM = """Eres un VERIFICADOR de hechos, estricto. Recibes unas FUENTES (pueden estar en español o inglés) y un ARTÍCULO en español (titular incluido).
 Lista TODAS las afirmaciones factuales que hace el artículo (nombres, fechas, cifras, plataformas, atribuciones, causas, valoraciones).
@@ -87,10 +88,22 @@ def clean_poll(p, text):
         return None
     return {"question": q, "options": opts}
 
+def clean_games(g, text):
+    """Solo nombres que aparecen literalmente en el titular o el texto (nada inventado)."""
+    if not isinstance(g, list):
+        return []
+    hay = " " + " ".join(norm(text)) + " "
+    out = []
+    for x in g[:3]:
+        if isinstance(x, str) and 2 <= len(x.strip()) <= 60 and " " + " ".join(norm(x.strip())) + " " in hay and x.strip() not in out:
+            out.append(x.strip())
+    return out
+
 def draft(cfg, arts, extra=""):
     """Pide un borrador al redactor. Devuelve (art, body, frase_copiada|None)."""
     art = parse_json(complete(cfg, "writer", WRITER_SYSTEM, sources_block(arts) + extra))
     body = "\n\n".join(art["paragraphs"])
+    art["games"] = clean_games(art.get("games"), art.get("title", "") + " " + art.get("dek", "") + " " + body)
     art["poll"] = clean_poll(art.get("poll"), body + " " + art.get("title", ""))
     wc = len(body.split())
     if not (60 <= wc <= 350):
@@ -313,11 +326,12 @@ def run(cfg):
         srcs = [{"name": a["source"], "url": a["url"], "title": a["title"]} for a in arts]
         t = now()
         con.execute(
-            "INSERT INTO stories(cluster_id,slug,title,dek,body,sources,rumor,status,created,published_at,images,poll)"
-            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO stories(cluster_id,slug,title,dek,body,sources,rumor,status,created,published_at,images,poll,games)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (cid, slug, art["title"], art.get("dek", ""), body, json.dumps(srcs, ensure_ascii=False),
              1 if art.get("rumor") else 0, "published", t, t, json.dumps(pics),
-             json.dumps(art["poll"], ensure_ascii=False) if art.get("poll") else None))
+             json.dumps(art["poll"], ensure_ascii=False) if art.get("poll") else None,
+             json.dumps(art.get("games") or [], ensure_ascii=False)))
         con.execute("UPDATE clusters SET status='done', reason=? WHERE id=?", (why, cid))
         sets.append((slug, tokset(art["title"], art.get("dek", ""), *[a["title"] for a in arts])))
         made += 1
