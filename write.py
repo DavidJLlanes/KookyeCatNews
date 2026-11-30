@@ -16,6 +16,9 @@ Reglas estrictas:
 - NO uses comillas para citar: no pongas entre comillas traducciones; solo puedes citar literalmente si el texto de la fuente está en español y lo copias idéntico.
 - NO uses intensificadores ni valoraciones (notable, histórico, masivo, espectacular, polémico...) salvo que aparezcan en las fuentes. Tampoco cifras, fechas ni plataformas que no estén en ellas.
 - El titular no puede afirmar más que las fuentes: si algo es rumor, opinión o estimación de una persona, el titular debe atribuirlo (p. ej. «según X», «habría»).
+- Redacta la noticia directamente (qué ha pasado, quién, cuándo, por qué importa). NO narres lo que publica cada medio («X recoge que…», «ambos medios coinciden…»): atribuye a un medio o persona solo los rumores, las citas y los datos que vengan de una única fuente.
+- NO añadas inferencias ni análisis propios («encaja con…», «lo que sugiere…»).
+- NO uses verbos que impliquen una decisión o un hecho (retrasar, cancelar, mover, descartar) si las fuentes solo hablan de una estimación, un rumor o lo que dice una persona; usa «según X», «habría» o «cree que».
 - NO escribas frases sobre lo que las fuentes no dicen o no detallan («no se ha concretado», «las fuentes no precisan», «habrá que esperar a más datos»). Cuenta solo lo que sí está en ellas.
 - No menciones que eres una IA ni hables de 'las fuentes' en abstracto; sí puedes citar al medio ('según Eurogamer').
 Responde SOLO con JSON: {"title": str, "dek": str (1 frase), "paragraphs": [str], "rumor": bool}"""
@@ -179,6 +182,13 @@ def recent_sets(con, hours):
                        (now() - hours * 3600,)).fetchall()
     return [(r["slug"], tokset(r["title"], r["dek"], *[x["title"] for x in json.loads(r["sources"])])) for r in rows]
 
+def low_value(arts, cfg):
+    """Palabra clave de poco valor (guías evergreen, Wordle…) en al menos la mitad de los titulares del grupo."""
+    kws = [k.lower() for k in cfg.get("skip_keywords", [])]
+    hits = [next((k for k in kws if k in a["title"].lower()), None) for a in arts]
+    n = sum(1 for h in hits if h)
+    return next((h for h in hits if h), None) if n * 2 >= len(arts) else None
+
 def run(cfg):
     if is_peak(cfg):
         print("[write] hora punta de la API: se pospone la redacción (las historias quedan en cola)")
@@ -216,6 +226,11 @@ def run(cfg):
             con.execute("UPDATE clusters SET status='held', reason=? WHERE id=?",
                         (f"tema sensible: {kw}", cid))
             print(f"[write] cluster {cid} retenido ({kw})")
+            continue
+        kw_skip = low_value(arts, cfg)
+        if kw_skip:
+            con.execute("UPDATE clusters SET status='skipped', reason=? WHERE id=?", (f"poco valor: {kw_skip}", cid))
+            print(f"[write] cluster {cid} omitido (poco valor: {kw_skip})")
             continue
         if tried >= cfg.get("max_clusters_per_run", 10):
             print("[write] tope de historias intentadas por ejecución alcanzado")

@@ -69,3 +69,6 @@ y evidencia fabricada. Si algo falla se reescribe hasta 2 veces indicando los pr
 ## Diagnóstico de rechazos
 Cada rechazo se guarda completo en `data/rejects.log` (JSON por línea) con la evidencia que dio el verificador. `tail -n 5 data/rejects.log` para ver por qué falla.
 Las afirmaciones de ausencia («las fuentes no detallan…») no se verifican y el redactor tiene prohibido escribirlas. La evidencia puede ir en varios fragmentos (cada uno literal).
+
+## Temas de poco valor
+`skip_keywords` en config.json: si la mitad o más de los titulares de un grupo contienen alguna de esas palabras (Wordle, guías «how to watch», etc.), el grupo se omite (`skipped` en `run.py list`). Edita la lista a tu gusto.

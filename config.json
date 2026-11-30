@@ -48,5 +48,19 @@
     "leaked"
   ],
   "dedupe_hours": 72,
-  "max_clusters_per_run": 10
+  "max_clusters_per_run": 10,
+  "skip_keywords": [
+    "wordle",
+    "pistas y solución",
+    "pistas y solucion",
+    "how to watch",
+    "time, date",
+    "cómo ver",
+    "como ver",
+    "guía de horarios",
+    "códigos",
+    "tier list",
+    "connections hoy",
+    "pistas y respuestas"
+  ]
 }
