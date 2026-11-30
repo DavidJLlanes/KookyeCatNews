@@ -20,6 +20,7 @@ def idb():
     con = sqlite3.connect(os.path.join(DATA, "interact.db"), timeout=10)
     con.executescript("""
     CREATE TABLE IF NOT EXISTS counts(slug TEXT, k TEXT, n INTEGER DEFAULT 0, PRIMARY KEY(slug,k));
+    CREATE TABLE IF NOT EXISTS daily(day TEXT, slug TEXT, n INTEGER DEFAULT 0, PRIMARY KEY(day,slug));
     CREATE TABLE IF NOT EXISTS seen(h TEXT, slug TEXT, k TEXT, t INTEGER, PRIMARY KEY(h,slug,k));""")
     return con
 
@@ -52,6 +53,10 @@ def polls():
             c.close()
         _slugs.update(t=time.time(), v=out)
     return _slugs["v"]
+
+def bump(con, slug, d):
+    con.execute("INSERT INTO daily VALUES(?,?,?) ON CONFLICT(day,slug) DO UPDATE SET n=n+?",
+                (time.strftime("%Y-%m-%d", time.gmtime()), slug, d, d))
 
 def snapshot(con, slug):
     rows = dict(((k, n) for k, n in con.execute("SELECT k,n FROM counts WHERE slug=?", (slug,))))
@@ -111,9 +116,11 @@ class H(BaseHTTPRequestHandler):
                     if on and not has:
                         con.execute("INSERT INTO seen VALUES(?,?,?,?)", (h, slug, key, int(time.time())))
                         con.execute("INSERT INTO counts VALUES(?,?,1) ON CONFLICT(slug,k) DO UPDATE SET n=n+1", (slug, key))
+                        bump(con, slug, 1)
                     elif not on and has:
                         con.execute("DELETE FROM seen WHERE h=? AND slug=? AND k=?", (h, slug, key))
                         con.execute("UPDATE counts SET n=MAX(n-1,0) WHERE slug=? AND k=?", (slug, key))
+                        bump(con, slug, -1)
                 else:
                     opt = body.get("option"); total = polls().get(slug) or 0
                     if not isinstance(opt, int) or isinstance(opt, bool) or not 0 <= opt < total:
@@ -121,6 +128,7 @@ class H(BaseHTTPRequestHandler):
                     if not con.execute("SELECT 1 FROM seen WHERE h=? AND slug=? AND k='vote'", (h, slug)).fetchone():
                         con.execute("INSERT INTO seen VALUES(?,?,'vote',?)", (h, slug, int(time.time())))
                         con.execute("INSERT INTO counts VALUES(?,?,1) ON CONFLICT(slug,k) DO UPDATE SET n=n+1", (slug, f"p:{opt}"))
+                        bump(con, slug, 1)
                 con.commit()
                 self.send(200, snapshot(con, slug))
             finally:

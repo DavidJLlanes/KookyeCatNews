@@ -63,6 +63,12 @@ h1,h2,h3{font-family:var(--head);font-weight:800;letter-spacing:-.015em;line-hei
 figure.pic{margin:1.6rem 0}figure.pic img{width:100%;height:auto;display:block;border:1px solid var(--line);background:#05070b}
 figure.pic figcaption{font:400 .72rem/1.5 var(--mono);color:var(--mut);margin-top:.5rem;text-transform:uppercase;letter-spacing:.05em}
 figure.pic figcaption a{color:var(--mut)}
+.top{list-style:none;margin:0 0 .5rem;padding:0;display:grid;gap:.7rem}
+.top a{display:grid;grid-template-columns:2.6rem 1fr auto;gap:1rem;align-items:center;background:var(--panel);border:1px solid var(--line);padding:.9rem 1.1rem;color:#fff;text-decoration:none;transition:transform .12s,box-shadow .12s,border-color .12s}
+.top a:hover{transform:translate(-3px,-3px);box-shadow:5px 5px 0 var(--blue);border-color:var(--blue)}
+.top .rk{font:800 1.7rem/1 var(--head);color:var(--blue)}.top .tt{font:800 1.05rem/1.25 var(--head)}
+.top .sc{font:700 .72rem var(--mono);color:var(--mut);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+@media(max-width:520px){.top a{grid-template-columns:2rem 1fr}.top .sc{grid-column:2}}
 /* interacción */
 .interact{margin:2rem 0 1rem;border-top:1px solid var(--line);padding-top:1.4rem}
 .doc .interact h2{margin:0 0 .7rem;font:700 .78rem/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
@@ -173,6 +179,22 @@ def hero_script():
 if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){v.removeAttribute('autoplay');v.pause();}
 else{var p=v.play();if(p&&p.catch)p.catch(function(){});}})();</script>"""
 
+def top_voted(cfg, days=7, limit=3):
+    """[(slug, puntos)] de las noticias con más reacciones+votos en los últimos `days` días (lee data/interact.db)."""
+    path = os.path.join(os.path.dirname(cfg["db_path"]) or ".", "interact.db")
+    if not os.path.exists(path):
+        return []
+    import sqlite3
+    since = time.strftime("%Y-%m-%d", time.gmtime(time.time() - days * 86400))
+    try:
+        c = sqlite3.connect(path)
+        rows = c.execute("SELECT slug, SUM(n) s FROM daily WHERE day>=? GROUP BY slug HAVING s>0 ORDER BY s DESC LIMIT ?",
+                         (since, limit * 3)).fetchall()
+        c.close()
+    except sqlite3.Error:
+        return []
+    return rows
+
 def copy_assets(out):
     src, dst = "assets", os.path.join(out, "assets")
     for root, dirs, files in os.walk(src):
@@ -255,7 +277,14 @@ def build(cfg):
 <div class="wrap" style="width:100%"><div class="copy"><span class="eyebrow">Noticias de videojuegos</span>
 <h1>Lo que pasa en los videojuegos, <b>contado en español</b></h1></div></div></section>
 <div class="hero-bar"><div class="wrap"><p>Cada historia, contrastada con varias fuentes y enlazada.</p><a class="btn" href="#noticias">Últimas noticias ↓</a></div></div>"""
-    home = f'<main id="main">{hero}<div class="wrap"><h2 class="sec-title" id="noticias">Últimas noticias</h2><div class="grid">{grid}</div></div></main>'
+    by = {s["slug"]: s for s in stories}
+    tops = [(by[sl], n) for sl, n in top_voted(cfg) if sl in by][:3]
+    top_html = ""
+    if tops:
+        li = "".join(f'<li><a href="/noticias/{e(s["slug"])}/"><span class="rk">{i}</span><span class="tt">{e(s["title"])}</span>'
+                     f'<span class="sc">{n} {"voto" if n == 1 else "votos"}</span></a></li>' for i, (s, n) in enumerate(tops, 1))
+        top_html = f'<h2 class="sec-title">Lo más votado · 7 días</h2><ol class="top">{li}</ol>'
+    home = f'<main id="main">{hero}<div class="wrap">{top_html}<h2 class="sec-title" id="noticias">Últimas noticias</h2><div class="grid">{grid}</div></div></main>'
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as f:
         f.write(head(cfg, f"{cfg['site_name']} · Noticias de videojuegos en español",
                      "Noticias de videojuegos en español, contrastadas con varias fuentes y con enlace a cada una.", base + "/")
