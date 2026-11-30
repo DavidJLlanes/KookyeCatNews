@@ -15,7 +15,7 @@ chown -R "$DEPLOY_USER":"$DEPLOY_USER" "$SITE"
 
 apt-get update -qq && apt-get install -y -qq python3-venv git
 as_user python3 -m venv "$SITE/venv"
-as_user "$SITE/venv/bin/pip" install -q feedparser
+as_user "$SITE/venv/bin/pip" install -q -r "$SITE/requirements.txt"
 
 # Clave de API: edítala después.
 if [ ! -f /etc/gamenews.env ]; then

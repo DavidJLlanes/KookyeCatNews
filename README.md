@@ -16,7 +16,7 @@ Proveedor de IA: DeepSeek por defecto (`provider` en config.json; también acept
 
 ## Despliegue en el VPS (Contabo)
 ```bash
-cd /var/www/gamenews && pip install feedparser
+cd /var/www/gamenews && pip install -r requirements.txt
 export DEEPSEEK_API_KEY=...         # ponla en /etc/gamenews.env, no en el código
 # 1) edita config.json (site_name, base_url, output_dir)
 python3 check_feeds.py              # quita o corrige los feeds que fallen

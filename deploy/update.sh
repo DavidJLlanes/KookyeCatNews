@@ -7,6 +7,10 @@ git pull -q --ff-only origin main
 NEW=$(git rev-parse HEAD)
 if [ "$OLD" != "$NEW" ]; then
   echo "$(date -Is) actualizado $OLD -> $NEW"
+  # dependencias nuevas (p. ej. pillow)
+  if git diff --name-only "$OLD" "$NEW" | grep -q '^requirements.txt$'; then
+    venv/bin/pip install -q -r requirements.txt || echo "$(date -Is) pip falló" >&2
+  fi
   venv/bin/python publish.py
 fi
 # Si cambió la configuración de Nginx de la web, se valida y se recarga (sin tocar nada si nginx -t falla)

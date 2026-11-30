@@ -3,6 +3,8 @@
 set -euo pipefail
 SITE=/var/www/kookyecat.es
 chmod +x "$SITE"/deploy/*.sh
+"$SITE/venv/bin/pip" install -q -r "$SITE/requirements.txt"
+cd "$SITE" && git branch --set-upstream-to=origin/main main >/dev/null 2>&1 || true
 apt-get update -qq && apt-get install -y -qq goaccess sqlite3 openssl >/dev/null
 # clave de las estadísticas (solo la primera vez)
 if [ ! -f /etc/nginx/kookyecat-stats.htpasswd ]; then

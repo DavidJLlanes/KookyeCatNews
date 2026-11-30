@@ -1,7 +1,6 @@
 """Imágenes de las noticias: se toman de los propios feeds (media:content, enclosure, <img>), se descargan una vez,
 se reescalan a WebP y se sirven desde nuestro dominio. Cada imagen lleva crédito y enlace a la fuente de origen."""
-import hashlib, io, os, re, urllib.request
-from PIL import Image
+import hashlib, io, os, re, sys, urllib.request
 
 UA = "KookyeCatNewsBot/1.0 (+https://kookyecat.es)"
 IMG_RE = re.compile(r'<img[^>]+src=["\']([^"\']+)["\']', re.I)
@@ -30,6 +29,7 @@ def entry_image(e):
 
 def fetch(url, outdir, min_w=600, min_h=300, max_bytes=8_000_000):
     """Descarga, valida y guarda como WebP (≤1200 px de ancho). Devuelve dict o None."""
+    from PIL import Image   # si falta Pillow, lo gestiona pick() sin romper el resto del flujo
     os.makedirs(outdir, exist_ok=True)
     h = hashlib.sha1(url.encode()).hexdigest()[:16]
     path = os.path.join(outdir, h + ".webp")
@@ -70,7 +70,11 @@ def pick(arts, outdir, want=3):
         u = a.get("image")
         if not u:
             continue
-        r = fetch(u, outdir)
+        try:
+            r = fetch(u, outdir)
+        except ImportError:
+            print("[images] falta Pillow: venv/bin/pip install -r requirements.txt", file=sys.stderr)
+            return got
         if not r or any(similar(r["ahash"], g["ahash"]) for g in got):
             continue
         got.append({"file": r["file"], "w": r["w"], "h": r["h"], "ahash": r["ahash"],
