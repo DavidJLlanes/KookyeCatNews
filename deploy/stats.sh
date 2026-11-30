@@ -10,4 +10,5 @@ command -v goaccess >/dev/null || { echo "Falta goaccess (apt install goaccess)"
 cat $LOGS 2>/dev/null | goaccess - --log-format=COMBINED --anonymize-ip --ignore-crawlers --no-query-string \
   --exclude-ip=127.0.0.1 --ignore-panel=KEYPHRASES --ignore-status=301 --ignore-status=304 \
   --html-report-title="Kookye Cat News" -o "$OUT/stats.html" >/dev/null 2>&1
+chgrp www-data "$OUT/stats.html" 2>/dev/null || true
 chmod 640 "$OUT/stats.html"
