@@ -205,6 +205,24 @@ a.chip.p-nintendo{border-left-color:#c9363e}a.chip.p-playstation{border-left-col
 .dday .vs{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--blue);color:#fff;font:800 .78rem var(--mono);padding:.3rem .45rem;border:2px solid var(--bg)}
 @media(min-width:640px){.dday .vs{display:block}}
 .dday .dgo{font:700 .76rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--cyan)}
+/* predicción de rumores y marcador */
+.tag.ok{background:#2f8f3a;color:#fff}.tag.no{background:#c9363e;color:#fff}
+.pred{border-top:3px solid var(--warn)}
+.pred .dh{margin-bottom:.5rem}.pred .dh span{font:800 .78rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--warn)}
+.pred .pq{font:800 1.3rem/1.25 var(--head);color:var(--hi);margin-bottom:.7rem}
+.verdict{font:700 .9rem/1.4 var(--mono)!important;margin:.8rem 0 0!important;padding:.6rem .8rem;border-left:4px solid}
+.verdict.ok{border-color:#2f8f3a;background:rgba(47,143,58,.12);color:var(--fg)}.verdict.no{border-color:#c9363e;background:rgba(201,54,62,.12);color:var(--fg)}
+.poll [data-opt].right{border-color:#2f8f3a}.poll [data-opt].right .bar{background:rgba(47,143,58,.45)}.poll [data-opt].right .lab::after{content:" ✔";color:#3ab43a}
+.score{border:1px solid var(--line);background:var(--panel);padding:1.1rem 1.2rem}
+.score ol{list-style:none;margin:0 0 .7rem;padding:0;display:grid;gap:.6rem}
+.sb{display:grid;grid-template-columns:11rem 1fr 3.5rem;gap:.8rem;align-items:center}
+.sb .sn{font:800 .95rem var(--head);color:var(--hi);white-space:nowrap}
+.sb .sbar{display:block;height:14px;background:var(--deep);border:1px solid var(--line)}
+.sb .sbar i{display:block;height:100%;background:#5b6882;transition:width .6s}
+.sb.b-nintendo .sbar i{background:#c9363e}.sb.b-playstation .sbar i{background:#2563c9}.sb.b-xbox .sbar i{background:#2f8f3a}
+.sb.lead .sn::after{content:" · líder";font:700 .68rem var(--mono);color:var(--cyan);letter-spacing:.08em;text-transform:uppercase}
+.sb .sv{font:800 1rem var(--mono);text-align:right;color:var(--hi)}
+@media(max-width:520px){.sb{grid-template-columns:7.6rem 1fr 2.4rem;gap:.5rem}.sb.lead .sn::after{content:" ★"}}
 /* reacciones más visibles */
 .react button{padding:.65rem .95rem;font-size:.9rem;position:relative}
 .react button .e{font-size:1.35rem;transition:transform .15s}.react button:hover .e{transform:scale(1.2) rotate(-6deg)}
@@ -298,6 +316,15 @@ def interact_html(cfg, s, url):
                 f'<div class="dq">{e(p["question"])}</div><div class="opts">{sides}</div><p class="total"></p>'
                 f'<div class="dc">Retar a un amigo: <a href="https://wa.me/?text={ch}%20{cu}" target="_blank" rel="noopener noreferrer">WhatsApp</a>'
                 f'<a href="https://twitter.com/intent/tweet?text={ch}&url={cu}" target="_blank" rel="noopener noreferrer">X</a></div></div>')
+    elif s["poll"] and json.loads(s["poll"]).get("kind") == "prediction":
+        p = json.loads(s["poll"]); o = s.get("outcome")
+        opts = "".join(f'<button type="button" data-opt="{i}"><span class="bar"></span><span class="lab">{e(x)}</span><span class="pct"></span></button>'
+                       for i, x in enumerate(p["options"]))
+        verdict = ('<p class="verdict ok">Resultado: rumor confirmado. Acertaron los que votaron «Sí».</p>' if o == "si" else
+                   '<p class="verdict no">Resultado: rumor desmentido. Acertaron los que votaron «No».</p>' if o == "no" else
+                   '<p class="note">Cuando se confirme o se desmienta, aquí verás quién acertó.</p>')
+        poll = (f'<div class="poll pred" role="group" aria-label="Predicción del lector" data-outcome="{({"si": "0", "no": "1"}).get(o, "")}">'
+                f'<div class="dh"><span>Predicción del lector</span></div><div class="pq">{e(p["question"])}</div>{opts}<p class="total"></p>{verdict}</div>')
     elif s["poll"]:
         p = json.loads(s["poll"])
         opts = "".join(f'<button type="button" data-opt="{i}"><span class="bar"></span><span class="lab">{e(o)}</span><span class="pct"></span></button>'
@@ -452,6 +479,32 @@ def pic_tag(p, eager=False, sizes="100vw", cls=""):
 def thumb_style(p):
     return f' style="background:#{e(p["c"])}"' if p.get("c") else ""
 
+def rumor_tag(s):
+    if not s["rumor"]:
+        return ""
+    o = s.get("outcome")
+    return (' <span class="tag ok">Rumor confirmado</span>' if o == "si" else ' <span class="tag no">Rumor desmentido</span>' if o == "no"
+            else ' <span class="tag">Rumor</span>')
+
+def scoreboard(cfg, stories):
+    """Puntos por plataforma: cada reacción y voto de una noticia suma a las plataformas de esa noticia. Lee data/interact.db."""
+    path = os.path.join(os.path.dirname(cfg["db_path"]) or ".", "interact.db")
+    pts = {k: 0 for k in SECTIONS if k != "rumores"}
+    if not os.path.exists(path):
+        return pts
+    import sqlite3
+    try:
+        c = sqlite3.connect(path)
+        votes = dict(c.execute("SELECT slug, SUM(n) FROM daily GROUP BY slug").fetchall())
+        c.close()
+    except sqlite3.Error:
+        return pts
+    for s in stories:
+        for k in s["secs"]:
+            if k in pts:
+                pts[k] += int(votes.get(s["slug"], 0) or 0)
+    return pts
+
 def has_duel(s):
     try:
         return bool(s.get("poll") and json.loads(s["poll"]).get("args"))
@@ -463,7 +516,7 @@ def duel_tag(s):
 
 def card(s, i, pics, big=False, eager=False):
     srcs = json.loads(s["sources"]); n = len(srcs)
-    rumor = ' <span class="tag">Rumor</span>' if s["rumor"] else ""
+    rumor = rumor_tag(s)
     url = f'/noticias/{e(s["slug"])}/'
     thumb = (f'<a class="thumb" href="{url}" tabindex="-1" aria-hidden="true"{thumb_style(pics[0])}>'
              f'{pic_tag(pics[0], eager, "(min-width:1160px) 1080px, 100vw" if big else "(min-width:760px) 540px, 100vw")}</a>') if pics else ""
@@ -575,7 +628,7 @@ def build(cfg):
         for k, p in enumerate(pics[1:], 1):
             paras.insert(min(2 + 2 * (k - 1), len(paras)) + (k - 1), fig(p, k))
         body = (fig(pics[0], 0, True) if pics else "") + "".join(paras)
-        rumor = ' <span class="tag">Rumor</span>' if s["rumor"] else ""
+        rumor = rumor_tag(s)
         chips = "".join(f'<a class="chip p-{k}" href="/{k}/">{e(SECTIONS[k][0])}</a>' for k in s["secs"]) + "".join(
             f'<a class="chip" href="/juegos/{seo.slugify(g)}/">{e(game_ok[seo.slugify(g)]["name"])}</a>' for g in s["game_list"] if seo.slugify(g) in game_ok)
         lis = "".join(f'<li><a href="{e(x["url"])}" target="_blank" rel="nofollow noopener noreferrer">{e(x["name"])}</a>'
@@ -636,6 +689,15 @@ def build(cfg):
                      f'<span class="dsides"><span><b>{e(pj["options"][0])}</b><em>{e(pj["args"][0])}</em></span><span class="vs" aria-hidden="true">VS</span>'
                      f'<span><b>{e(pj["options"][1])}</b><em>{e(pj["args"][1])}</em></span></span>'
                      f'<span class="dgo">Elige bando · {e(cut(dd["title"], 70))} →</span></a>')
+    pts = scoreboard(cfg, stories); tot = sum(pts.values())
+    score_html = ""
+    if tot > 0:
+        top = max(pts.values())
+        rows = "".join(f'<li class="sb b-{k}{" lead" if v == top else ""}"><span class="sn">{e(SECTIONS[k][0])}</span>'
+                       f'<span class="sbar"><i style="width:{max(2, round(100 * v / top))}%"></i></span><span class="sv">{v}</span></li>'
+                       for k, v in sorted(pts.items(), key=lambda kv: -kv[1]))
+        score_html = (f'<h2 class="sec-title">Marcador de bandos</h2><div class="score"><ol>{rows}</ol>'
+                      f'<p class="note">Cada voto y reacción de los lectores suma a la plataforma de la noticia. {tot} puntos en total.</p></div>')
     sec_html = ""
     tabs_html = ""
     if live_secs or game_ok:
@@ -644,7 +706,7 @@ def build(cfg):
                      + ('<a class="ml" href="/juegos/">Juegos</a>' if game_ok else "") + "</nav>")
     total_pages = max(1, -(-len(stories) // per_page))
     more = pager_html(1, total_pages, None, f"{base}/pagina/2/" if total_pages > 1 else None)
-    home = (f'<main id="main" data-latest="{stories[0]["published_at"] if stories else 0}">{hero}<div class="wrap">{sec_html}{duel_html}{top_html}<h2 class="sec-title" id="noticias">Últimas noticias</h2>{tabs_html}'
+    home = (f'<main id="main" data-latest="{stories[0]["published_at"] if stories else 0}">{hero}<div class="wrap">{sec_html}{duel_html}{score_html}{top_html}<h2 class="sec-title" id="noticias">Últimas noticias</h2>{tabs_html}'
             f'<div class="grid" style="margin-top:1.4rem">{grid}</div><p class="nofilter" hidden>No hay noticias de esta plataforma en la portada. <a id="nofilter-link" href="/">Ver todas</a></p>{more}</div></main>')
     home_desc = "Noticias de videojuegos en español: Nintendo, PlayStation, Xbox y PC. Cada historia contrastada con varias fuentes y con enlace a todas."
     write(out, "", head(cfg, f"{cfg['site_name']}: noticias de videojuegos en español", home_desc, base + "/",

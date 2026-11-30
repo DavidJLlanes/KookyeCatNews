@@ -129,3 +129,7 @@ Cada noticia necesita al menos `min_images` (2) imágenes y admite hasta `max_im
 - Reutiliza la API de encuestas (`/api/n/<slug>/vote`), sin cambios de base de datos. Si los argumentos no pasan los filtros (longitud, cifras que no estén en el texto, posturas idénticas) o la noticia no admite debate, queda como encuesta simple.
 - La portada muestra «El Duelo del día» (el duelo más reciente) y las tarjetas con duelo llevan la etiqueta «Duelo».
 - `backfill_polls` genera duelos para noticias publicadas sin encuesta; las encuestas simples ya existentes se mantienen para no perder sus votos.
+
+## Marcador de bandos y predicción de rumores
+- **Marcador de bandos** (portada): cada reacción y voto de los lectores suma a las plataformas de su noticia (Nintendo, PlayStation, Xbox, PC; los rumores no cuentan como plataforma). Se calcula en cada regeneración leyendo `data/interact.db` y solo aparece cuando hay votos.
+- **Predicción del lector:** los rumores nuevos (y los rumores sin encuesta) llevan «¿Se cumplirá este rumor?» con Sí / No / Ya veremos, sin LLM. Cuando se sabe el desenlace: `python3 run.py resolve SLUG si|no` (confirmado / desmentido). La noticia muestra el resultado, resalta la respuesta acertada, cierra el voto y la etiqueta pasa a «Rumor confirmado/desmentido». `python3 run.py rumores` lista los pendientes; `unresolve SLUG` lo deshace. Nueva columna `stories.outcome` (migración automática).

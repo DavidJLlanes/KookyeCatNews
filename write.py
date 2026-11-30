@@ -85,6 +85,8 @@ def find_copy(body, articles, n):
 def copies_source(body, articles, n):
     return find_copy(body, articles, n) is not None
 
+PREDICTION = {"kind": "prediction", "question": "¿Se cumplirá este rumor?", "options": ["Sí, se cumplirá", "No, no se cumplirá", "Ya veremos"]}
+
 def clean_poll(p, text):
     """Encuesta válida o None (una encuesta defectuosa no invalida la noticia)."""
     try:
@@ -259,10 +261,14 @@ def backfill_polls(cfg, limit=5):
     if is_peak(cfg):
         return
     con = connect(cfg)
-    rows = con.execute("SELECT id,slug,title,dek,body FROM stories WHERE status='published' AND poll IS NULL "
+    rows = con.execute("SELECT id,slug,title,dek,body,rumor FROM stories WHERE status='published' AND poll IS NULL "
                        "ORDER BY published_at DESC LIMIT ?", (limit,)).fetchall()
     for r in rows:
         poll = None
+        if r["rumor"]:          # los rumores llevan siempre la predicción del lector (sin LLM)
+            con.execute("UPDATE stories SET poll=? WHERE id=?", (json.dumps(PREDICTION, ensure_ascii=False), r["id"]))
+            print(f"[write] predicción de {r['slug']}: añadida")
+            continue
         try:
             out = parse_json(complete(cfg, "writer", POLL_SYSTEM, f"Título: {r['title']}\nSubtítulo: {r['dek']}\n\n{r['body']}"))
             poll = clean_poll(out.get("poll"), r["title"] + " " + r["dek"] + " " + r["body"])
@@ -383,7 +389,7 @@ def run(cfg):
             " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (cid, slug, art["title"], art.get("dek", ""), body, json.dumps(srcs, ensure_ascii=False),
              1 if art.get("rumor") else 0, "published", t, t, json.dumps(pics),
-             json.dumps(art["poll"], ensure_ascii=False) if art.get("poll") else None,
+             json.dumps(PREDICTION if art.get("rumor") else art["poll"], ensure_ascii=False) if (art.get("rumor") or art.get("poll")) else None,
              json.dumps(art.get("games") or [], ensure_ascii=False), art.get("seo_title"), art.get("meta")))
         con.execute("UPDATE clusters SET status='done', reason=? WHERE id=?", (why, cid))
         sets.append((slug, tokset(art["title"], art.get("dek", ""), *[a["title"] for a in arts])))

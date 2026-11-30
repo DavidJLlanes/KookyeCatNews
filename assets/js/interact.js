@@ -19,17 +19,20 @@
     });
     if (poll && d.poll && d.poll.length) {
       var mine = store.get('kc:' + slug + ':vote'), total = d.poll.reduce(function (a, b) { return a + b; }, 0);
-      poll.classList.toggle('voted', mine !== null);
+      var res = poll.dataset.outcome !== undefined && poll.dataset.outcome !== '';   // rumor ya resuelto: se ven los resultados y se cierra el voto
+      var show = mine !== null || res;
+      poll.classList.toggle('voted', show);
       poll.querySelectorAll('[data-opt]').forEach(function (b, i) {
         var pct = total ? Math.round(100 * d.poll[i] / total) : 0;
-        b.querySelector('.bar').style.width = (mine !== null ? pct : 0) + '%';
-        b.classList.toggle('lead', mine !== null && total > 0 && d.poll[i] === Math.max.apply(null, d.poll));
-        b.querySelector('.pct').textContent = mine !== null ? pct + '%' : '';
+        b.querySelector('.bar').style.width = (show ? pct : 0) + '%';
+        b.classList.toggle('lead', show && total > 0 && d.poll[i] === Math.max.apply(null, d.poll));
+        b.querySelector('.pct').textContent = show ? pct + '%' : '';
         b.setAttribute('aria-pressed', String(mine) === String(i) ? 'true' : 'false');
-        b.disabled = mine !== null;
+        b.disabled = show;
+        b.classList.toggle('right', res && String(poll.dataset.outcome) === String(i));
       });
       var t = poll.querySelector('.total');
-      if (t) t.textContent = mine !== null ? total + (total === 1 ? ' voto' : ' votos') : '';
+      if (t) t.textContent = show ? total + (total === 1 ? ' voto' : ' votos') : '';
     }
     live.hidden = false;
   }

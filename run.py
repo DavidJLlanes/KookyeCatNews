@@ -7,6 +7,9 @@
   python3 run.py seo             # avisos SEO por noticia (title/description, imágenes, longitud)
   python3 run.py requeue         # devuelve a la cola los clusters rechazados
   python3 run.py unpublish SLUG  # retira una noticia y regenera el sitio
+  python3 run.py rumores         # rumores publicados y su estado (pendiente / confirmado / desmentido)
+  python3 run.py resolve SLUG si|no   # marca un rumor como confirmado (si) o desmentido (no) y regenera el sitio
+  python3 run.py unresolve SLUG  # quita la resolución de un rumor
 Pausa de emergencia: crea un archivo llamado PAUSE en esta carpeta."""
 import os, sys
 from db import connect, load_config
@@ -32,6 +35,21 @@ def main():
             if probs:
                 bad += 1; print(f"{s['slug'][:60]:60} " + "; ".join(probs))
         print(f"{bad} noticias con avisos SEO"); return
+    if args[:1] == ["rumores"]:
+        for s in con.execute("SELECT slug,outcome,published_at FROM stories WHERE status='published' AND rumor=1 ORDER BY published_at DESC"):
+            print(f"{({'si': 'CONFIRMADO', 'no': 'DESMENTIDO'}).get(s['outcome'], 'pendiente'):11} {s['slug']}")
+        return
+    if args[:1] in (["resolve"], ["unresolve"]) and len(args) >= 2:
+        rows = con.execute("SELECT slug FROM stories WHERE status='published' AND rumor=1 AND slug LIKE ?", (args[1] + "%",)).fetchall()
+        if len(rows) != 1:
+            print("coincidencias:", [x["slug"] for x in rows] or "ninguna", "- indica un slug de rumor que coincida con uno solo"); return
+        val = None
+        if args[0] == "resolve":
+            if len(args) != 3 or args[2] not in ("si", "no"):
+                print("uso: run.py resolve SLUG si|no"); return
+            val = args[2]
+        con.execute("UPDATE stories SET outcome=? WHERE slug=?", (val, rows[0]["slug"]))
+        con.commit(); publish.build(cfg); print(f"{rows[0]['slug']}: {val or 'sin resolver'}"); return
     if args[:1] == ["requeue"]:
         n = con.execute("UPDATE clusters SET status='new', reason=NULL WHERE status='rejected'").rowcount
         con.commit(); print(f"{n} clusters rechazados vuelven a la cola"); return
