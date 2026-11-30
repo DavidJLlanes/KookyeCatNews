@@ -825,7 +825,7 @@ def build(cfg):
     duel_html = ""
     if dd:
         pj = json.loads(dd["poll"])
-        duel_html = (f'<h2 class="sec-title">El Duelo del día</h2><a class="dday" href="/noticias/{e(dd["slug"])}/#interact">'
+        duel_html = (f'<h2 class="sec-title">El Duelo del día</h2><a class="dday" href="/noticias/{e(dd["slug"])}/">'
                      f'<span class="dtop"><img src="/assets/img/logo.webp" width="22" height="32" alt=""><span>{e(pj["question"])}</span></span>'
                      f'<span class="dsides"><span><b>{e(pj["options"][0])}</b><em>{e(pj["args"][0])}</em></span><span class="vs" aria-hidden="true">VS</span>'
                      f'<span><b>{e(pj["options"][1])}</b><em>{e(pj["args"][1])}</em></span></span>'
