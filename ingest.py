@@ -1,9 +1,10 @@
-import calendar, json, re, sys, time
+import calendar, json, re, socket, sys, time
 from urllib.parse import urlparse
 import feedparser
 from db import connect, load_config, now
 from images import entry_image
 
+socket.setdefaulttimeout(20)   # feedparser no tiene timeout propio: un feed colgado bloqueaba toda la ejecución
 feedparser.USER_AGENT = "KookyeCatNewsBot/1.0 (+https://kookyecat.es)"
 
 TAG = re.compile(r"<[^>]+>")
