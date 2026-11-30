@@ -280,7 +280,7 @@ def head(cfg, title, desc, canonical, og_type="website", extra="", image=None, r
 <a class="skip" href="#main">Saltar al contenido</a>
 <header class="site-head"><div class="wrap"><a class="brand" href="/" aria-label="{e(cfg['site_name'])}: inicio">
 <img src="/assets/img/logo.webp" srcset="/assets/img/logo.webp 1x,/assets/img/logo-2x.webp 2x" width="29" height="42" alt="">
-<span>Kookye Cat <b>News</b></span></a>
+<span>Kookye Cat <b>Games</b></span></a>
 <nav class="nav" aria-label="Principal"><a class="opt" href="/">Noticias</a><a href="/buscar/">Buscar</a><a class="opt" href="/sobre-el-sitio/">Cómo funciona</a><button type="button" id="theme" class="ico" aria-label="Cambiar entre tema oscuro y claro"></button></nav></div></header>
 """
 
@@ -747,12 +747,12 @@ def build(cfg):
     # --- juegos
     for gs, v in game_ok.items():
         listing(f"juegos/{gs}", f"Noticias de {v['name']}", f"Noticias de {v['name']}",
-                f"Todas las noticias sobre {v['name']} publicadas en Kookye Cat News, de la más reciente a la más antigua, contrastadas con varias fuentes.",
+                f"Todas las noticias sobre {v['name']} publicadas en {cfg['site_name']}, de la más reciente a la más antigua, contrastadas con varias fuentes.",
                 v["stories"], f"{base}/juegos/{gs}")
     for gs, v in game_map.items():
         if gs not in game_ok:      # una sola noticia: la página existe pero no se indexa
             listing(f"juegos/{gs}", f"Noticias de {v['name']}", f"Noticias de {v['name']}",
-                    f"Noticias sobre {v['name']} en Kookye Cat News.", v["stories"], f"{base}/juegos/{gs}", noindex=True)
+                    f"Noticias sobre {v['name']} en {cfg['site_name']}.", v["stories"], f"{base}/juegos/{gs}", noindex=True)
     if game_ok:
         gl = sorted(game_ok.items(), key=lambda kv: (-len(kv[1]["stories"]), kv[1]["name"].lower()))
         chips = "".join(f'<a class="chip" href="/juegos/{k}/">{e(v["name"])} · {len(v["stories"])}</a>' for k, v in gl)
@@ -808,7 +808,7 @@ def build(cfg):
     with open(os.path.join(out, "robots.txt"), "w") as f:
         f.write(seo.robots(base))
     with open(os.path.join(out, "site.webmanifest"), "w", encoding="utf-8") as f:
-        json.dump({"name": cfg["site_name"], "short_name": "Kookye News", "start_url": "/", "display": "standalone",
+        json.dump({"name": cfg["site_name"], "short_name": "Kookye Games", "start_url": "/", "display": "standalone",
                    "background_color": "#000000", "theme_color": "#000000", "lang": "es",
                    "icons": [{"src": "/assets/img/icon-192.png", "sizes": "192x192", "type": "image/png"},
                              {"src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png"}]}, f, ensure_ascii=False)

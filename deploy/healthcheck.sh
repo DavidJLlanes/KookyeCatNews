@@ -23,12 +23,12 @@ USE=$(df --output=pcent "$SITE" | tail -1 | tr -dc 0-9)
 [ "${USE:-0}" -ge 90 ] && PROBLEMS+=("Disco al ${USE}%")
 [ -f "$SITE/PAUSE" ] && PROBLEMS+=("Existe el archivo PAUSE: la generación está en pausa")
 [ ${#PROBLEMS[@]} -eq 0 ] && { rm -f /tmp/kookye-health.last; exit 0; }
-MSG="Kookye Cat News — $(date -Is)"$'\n'"$(printf -- '- %s\n' "${PROBLEMS[@]}")"
+MSG="Kookye Cat Games — $(date -Is)"$'\n'"$(printf -- '- %s\n' "${PROBLEMS[@]}")"
 echo "$MSG" >> "$SITE/health.log"
 if [ -f /tmp/kookye-health.last ] && [ "$(cat /tmp/kookye-health.last)" = "$(printf '%s' "${PROBLEMS[*]}" | md5sum)" ] && \
    [ $(( $(date +%s) - $(stat -c %Y /tmp/kookye-health.last) )) -lt 21600 ]; then exit 0; fi
 printf '%s' "${PROBLEMS[*]}" | md5sum > /tmp/kookye-health.last
-[ -n "${ALERT_EMAIL:-}" ] && command -v mail >/dev/null && echo "$MSG" | mail -s "Kookye Cat News: aviso" "$ALERT_EMAIL"
+[ -n "${ALERT_EMAIL:-}" ] && command -v mail >/dev/null && echo "$MSG" | mail -s "Kookye Cat Games: aviso" "$ALERT_EMAIL"
 [ -n "${ALERT_WEBHOOK:-}" ] && curl -s -m 10 -d "$MSG" "$ALERT_WEBHOOK" >/dev/null
 echo "$MSG" >&2
 exit 1
