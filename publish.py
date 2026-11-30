@@ -10,9 +10,9 @@ CSS = r"""
 @font-face{font-family:"JetBrains Mono";font-weight:400;font-display:swap;src:url(/assets/fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"JetBrains Mono";font-weight:700;font-display:swap;src:url(/assets/fonts/jetbrains-mono-latin-700-normal.woff2) format("woff2")}
 :root{--bg:#000;--panel:#090b10;--line:#182034;--fg:#eef2fb;--mut:#98a4bc;--blue:#0a6cff;--blue-d:#003a99;--cyan:#2fd0ff;--warn:#ffb020;--max:1120px;
- --hi:#fff;--deep:#05070b;--dek:#cfd8ea;--dim:#445;--faint:#6d7893;--headbg:rgba(0,0,0,.84);
+ --hi:#fff;--deep:#05070b;--dek:#cfd8ea;--dim:#445;--faint:#6d7893;--headbg:rgba(0,0,0,.96);
  --head:"Archivo",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;--body:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-[data-theme=light]{--bg:#f3f5fa;--panel:#fff;--line:#d6dcea;--fg:#12182b;--mut:#56627f;--blue-d:#a9c9ff;--cyan:#0a5fd6;--hi:#0a0f1c;--deep:#e8ecf5;--dek:#34405c;--dim:#a2acc2;--faint:#6b7691;--headbg:rgba(255,255,255,.9)}
+[data-theme=light]{--bg:#f3f5fa;--panel:#fff;--line:#d6dcea;--fg:#12182b;--mut:#56627f;--blue-d:#a9c9ff;--cyan:#0a5fd6;--hi:#0a0f1c;--deep:#e8ecf5;--dek:#34405c;--dim:#a2acc2;--faint:#6b7691;--headbg:rgba(255,255,255,.97)}
 *{box-sizing:border-box}html{color-scheme:dark;scroll-behavior:smooth}[data-theme=light]{color-scheme:light}
 body{margin:0;background:var(--bg);color:var(--fg);font:400 17px/1.75 var(--body);-webkit-font-smoothing:antialiased}
 img,video{max-width:100%}a{color:var(--cyan)}a:hover{color:var(--hi)}
@@ -20,7 +20,7 @@ img,video{max-width:100%}a{color:var(--cyan)}a:hover{color:var(--hi)}
 .wrap{max-width:var(--max);margin:0 auto;padding:0 1.25rem}
 .mut{color:var(--mut)}
 /* cabecera */
-.site-head{position:sticky;top:0;z-index:50;background:var(--headbg);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.site-head{position:sticky;top:0;z-index:50;background:var(--headbg);border-bottom:1px solid var(--line)}
 .site-head .wrap{display:flex;align-items:center;gap:1rem;height:64px}
 .brand{display:flex;align-items:center;gap:.65rem;color:var(--hi);text-decoration:none;font:800 1.2rem/1 var(--head);letter-spacing:-.01em;white-space:nowrap}
 .brand img{height:42px;width:auto;display:block}.brand b{color:var(--blue)}
@@ -134,7 +134,7 @@ figure.pic figcaption a{color:var(--mut)}
 :focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .grid .card{animation:rise .45s ease backwards}
-.grid .card:nth-child(2){animation-delay:.05s}.grid .card:nth-child(3){animation-delay:.1s}.grid .card:nth-child(4){animation-delay:.15s}.grid .card:nth-child(n+5){animation-delay:.2s}
+.grid .card:first-child{animation:none}.grid .card:nth-child(2){animation-delay:.05s}.grid .card:nth-child(3){animation-delay:.1s}.grid .card:nth-child(4){animation-delay:.15s}.grid .card:nth-child(n+5){animation-delay:.2s}
 .related a:hover,.sres a:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--blue-d)}.related a,.sres a{transition:transform .12s,box-shadow .12s,border-color .12s}
 .chip,.tabs a,.share a,.share button{transition:color .12s,border-color .12s,transform .12s}.chip:hover,.tabs a:hover{transform:translateY(-1px)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
@@ -388,7 +388,7 @@ def make_thumb(src, dst, w=640):
             return None
         h = round(im.height * w / im.width)
         if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(src):
-            im.convert("RGB").resize((w, h), Image.LANCZOS).save(dst, "WEBP", quality=76, method=6)
+            im.convert("RGB").resize((w, h), Image.LANCZOS).save(dst, "WEBP", quality=70, method=6)
         return w, h
     except Exception:
         return None

@@ -77,6 +77,10 @@ def main():
             print("coincidencias:", [r["slug"] for r in rows] or "ninguna", "- indica un slug que coincida con una sola"); return
         con.execute("UPDATE stories SET status='unpublished' WHERE slug=?", (rows[0]["slug"],))
         con.commit(); publish.build(cfg); return
+    try:
+        os.nice(10)            # la generación cede CPU a Nginx: la web no debe notarla
+    except (AttributeError, OSError):
+        pass
     if os.path.exists("PAUSE"):
         print("PAUSE presente: no se publica nada"); return
     ingest.ingest(cfg, feeds)
