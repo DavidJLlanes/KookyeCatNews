@@ -76,12 +76,22 @@ def fetch(url, outdir, min_w=600, min_h=300, max_bytes=8_000_000):
 def similar(a, b):
     return sum(x != y for x, y in zip(a, b)) <= 6
 
-def pick(arts, outdir, want=3):
-    """Hasta `want` imágenes distintas de los artículos del cluster (oficiales primero)."""
+def official_sources(feeds_path=None):
+    """Nombres de las fuentes marcadas como oficiales en feeds.json (sus imágenes son material de prensa propio)."""
+    import json
+    try:
+        f = json.load(open(feeds_path or os.environ.get("GAMENEWS_FEEDS", "feeds.json"), encoding="utf-8"))
+        return {x["name"] for x in (f["feeds"] if isinstance(f, dict) else f) if x.get("official")}
+    except Exception:
+        return set()
+
+def pick(arts, outdir, want=3, official_only=True):
+    """Hasta `want` imágenes distintas de los artículos del cluster. Con official_only (por defecto) solo se usan
+    las de fuentes oficiales (editoras y plataformas); las de otros medios no se copian nunca."""
     got = []
     for a in sorted(arts, key=lambda a: -a.get("official", 0)):
         u = a.get("image")
-        if not u:
+        if not u or (official_only and not a.get("official")):
             continue
         try:
             r = fetch(u, outdir)

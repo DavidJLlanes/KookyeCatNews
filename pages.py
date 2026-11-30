@@ -46,7 +46,7 @@ Esto es lo que ocurre entre que un medio publica una noticia y aparece aquí:</p
 <li><strong>Exigimos respaldo.</strong> Solo se publica una historia si la cuentan al menos dos medios distintos o si hay una fuente oficial.</li>
 <li><strong>Redactamos con IA.</strong> Un modelo de inteligencia artificial escribe un texto propio a partir de los datos de esas fuentes. No copiamos frases.</li>
 <li><strong>Verificamos.</strong> Un segundo paso comprueba que lo que se afirma consta en las fuentes y revisa cifras, citas y adjetivos que no estén respaldados.</li>
-<li><strong>Ilustramos y citamos.</strong> Cada noticia lleva al menos dos imágenes tomadas de las propias fuentes, con crédito, y enlaza a las fuentes originales, que son las que merecen tu visita para el detalle completo.</li>
+<li><strong>Ilustramos y citamos.</strong> Solo mostramos imágenes de fuentes oficiales (editoras y plataformas), con crédito; el resto de noticias lleva una portada propia. Enlazamos a las fuentes originales, que son las que merecen tu visita para el detalle completo.</li>
 </ol>
 <h2>Lo que debes saber</h2>
 <ul>
@@ -91,7 +91,7 @@ Esto es lo que ocurre entre que un medio publica una noticia y aparece aquí:</p
 <h2>Objeto</h2>
 <p>{E['sitio']} ofrece noticias de videojuegos en español elaboradas con ayuda de inteligencia artificial a partir de fuentes enlazadas en cada pieza.</p>
 <h2>Propiedad intelectual</h2>
-<p>Los textos de este sitio son redacciones propias, elaboradas a partir de datos de fuentes enlazadas. Las imágenes de cada noticia proceden de los canales públicos de esas mismas fuentes, se muestran con crédito y enlace a la fuente de origen y pertenecen a sus titulares. Las marcas, logotipos, nombres de juegos y contenidos de terceros pertenecen a sus respectivos titulares y se citan únicamente con fines informativos. La mascota y la identidad visual de Kookye Cat son propiedad de su autor.</p>
+<p>Los textos de este sitio son redacciones propias, elaboradas a partir de datos de fuentes enlazadas. Solo usamos imágenes procedentes de canales oficiales de editoras y plataformas (material de prensa), con crédito y enlace a la fuente, y pertenecen a sus titulares; las noticias sin imagen oficial muestran una portada propia. Si eres titular de una imagen y quieres que la retiremos, escríbenos y lo haremos. Las marcas, logotipos, nombres de juegos y contenidos de terceros pertenecen a sus respectivos titulares y se citan únicamente con fines informativos. La mascota y la identidad visual de Kookye Cat son propiedad de su autor.</p>
 <h2>Responsabilidad</h2>
 <ul>
 <li>Los contenidos se generan automáticamente y se publican sin revisión humana previa. Pese a los controles automáticos, pueden contener errores u omisiones; para cualquier decisión, consulta las fuentes originales.</li>
