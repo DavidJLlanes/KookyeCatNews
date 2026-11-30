@@ -1,4 +1,4 @@
-import json, re, sys
+import json, re, sys, unicodedata
 from datetime import datetime, timezone
 from db import connect, load_config, now
 from llm import complete, parse_json
@@ -19,21 +19,38 @@ Reglas estrictas:
 Responde SOLO con JSON: {"title": str, "dek": str (1 frase), "paragraphs": [str], "rumor": bool}"""
 
 VERIFIER_SYSTEM = """Eres un VERIFICADOR de hechos, estricto. Recibes unas FUENTES y un ARTÍCULO (titular incluido).
-Descompón el artículo en afirmaciones factuales (nombres, fechas, cifras, plataformas, atribuciones, causas, valoraciones).
-Para CADA una copia LITERALMENTE de las FUENTES, sin traducir ni resumir (máx. 25 palabras), el fragmento que la respalda.
-Si ninguna fuente la respalda con esas palabras exactas, deja "evidence" vacío.
-Cuenta como NO respaldado: intensificadores o valoraciones que no estén en las fuentes; citas entre comillas que no aparezcan
-literalmente; atribuciones a un medio o persona que no consten; un titular que afirme más que las fuentes (p. ej. dar como hecho
-lo que solo es una estimación o rumor).
-Responde SOLO con JSON: {"claims": [{"claim": str, "evidence": str}], "supported": bool, "unsupported_claims": [str]}"""
+Lista TODAS las afirmaciones que el artículo hace (nombres, fechas, cifras, plataformas, atribuciones como «según X», causas,
+valoraciones y adjetivos). No omitas ninguna. NO incluyas comentarios sobre lo que falta en el artículo o en las fuentes.
+Para CADA afirmación copia LITERALMENTE de las FUENTES, sin traducir ni resumir (máx. 25 palabras), el fragmento que la respalda;
+para una atribución a un medio basta con el nombre del medio tal como aparece en las FUENTES.
+Si ninguna fuente la respalda con esas palabras exactas, deja "evidence" vacío. Una valoración o intensificador que las fuentes
+no usan, una cita entre comillas que no aparece literalmente, o un titular que afirme más que las fuentes, llevan "evidence" vacío.
+Responde SOLO con JSON: {"claims": [{"claim": str, "evidence": str}]}"""
 
 def slugify(t):
     s = "-".join(norm(t))[:70].strip("-")
     return s or "noticia"
 
+WORD = re.compile(r"[A-Za-zÀ-ÿ0-9]+")
+
+def toks(text):
+    out = []
+    for m in WORD.finditer(text):
+        w = m.group(0)
+        key = "".join(c for c in unicodedata.normalize("NFD", w.lower()) if unicodedata.category(c) != "Mn")
+        out.append((key, w[0].isupper() or w[0].isdigit()))
+    return out
+
 def shingles(text, n):
-    w = norm(text)
-    return {" ".join(w[i:i+n]) for i in range(len(w) - n + 1)}
+    """Secuencias de n palabras, salvo las compuestas mayormente por nombres propios o cifras (inevitables)."""
+    t = toks(text)
+    res = set()
+    for i in range(len(t) - n + 1):
+        win = t[i:i + n]
+        if sum(f for _, f in win) / n >= 0.4:
+            continue
+        res.add(" ".join(k for k, _ in win))
+    return res
 
 def find_copy(body, articles, n):
     """Devuelve la primera secuencia de n palabras que el texto comparte con alguna fuente (o None)."""
@@ -57,21 +74,19 @@ def draft(cfg, arts, extra=""):
     return art, body, find_copy(body, arts, cfg["max_shared_ngram"])
 
 def verify(cfg, arts, art, body):
-    """Devuelve la lista de problemas (vacía = verificado). La evidencia citada debe existir literalmente en las fuentes."""
-    ver = parse_json(complete(
-        cfg, "verifier", VERIFIER_SYSTEM,
-        f"FUENTES:\n{sources_block(arts)}\n\nARTÍCULO:\n{art['title']}\n{body}"))
-    problems = list(ver.get("unsupported_claims") or [])
+    """Devuelve la lista de problemas (vacía = verificado). Cada afirmación necesita evidencia que exista literalmente en las fuentes."""
+    block = sources_block(arts)
+    ver = parse_json(complete(cfg, "verifier", VERIFIER_SYSTEM,
+                              f"FUENTES:\n{block}\n\nARTÍCULO:\n{art['title']}\n{body}"))
     claims = ver.get("claims") or []
     if not claims:
-        problems.append("el verificador no devolvió afirmaciones")
-    hay = " " + " ".join(norm(" ".join(a["title"] + " " + a["summary"] for a in arts))) + " "
+        return ["el verificador no devolvió afirmaciones"]
+    hay = " " + " ".join(norm(block)) + " "
+    problems = []
     for c in claims:
         ev = " ".join(norm(c.get("evidence", "")))
         if not ev or (" " + ev + " ") not in hay:
             problems.append(f"sin evidencia literal: {c.get('claim', '')[:120]}")
-    if not ver.get("supported", False) and not problems:
-        problems.append("el verificador marcó el texto como no respaldado")
     return problems
 
 def sources_block(arts):
@@ -139,6 +154,7 @@ def run(cfg):
         WHERE c.status='new' AND NOT EXISTS (SELECT 1 FROM stories s WHERE s.cluster_id=c.id)
         ORDER BY (SELECT MAX(published) FROM articles WHERE cluster_id=c.id) DESC""").fetchall()
     made = 0
+    tried = 0
     sets = recent_sets(con, cfg.get("dedupe_hours", 72))
     for row in cands:
         if made >= budget:
@@ -157,11 +173,15 @@ def run(cfg):
                         (f"tema sensible: {kw}", cid))
             print(f"[write] cluster {cid} retenido ({kw})")
             continue
+        if tried >= cfg.get("max_clusters_per_run", 10):
+            print("[write] tope de historias intentadas por ejecución alcanzado")
+            break
         dup = is_dup(tokset(*[a["title"] for a in arts]), sets)
         if dup:
             con.execute("UPDATE clusters SET status='duplicate', reason=? WHERE id=?", (f"similar a {dup}", cid))
             print(f"[write] cluster {cid} duplicado de {dup}")
             continue
+        tried += 1
         try:
             extra, last = "", "sin intentos"
             for attempt in range(3):

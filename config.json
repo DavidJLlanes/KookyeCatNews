@@ -24,7 +24,7 @@
   "max_per_day": 30,
   "cluster_jaccard": 0.3,
   "cluster_min_shared": 3,
-  "max_shared_ngram": 8,
+  "max_shared_ngram": 10,
   "hold_keywords": [
     "fallece",
     "muere",
@@ -47,5 +47,6 @@
     "leak",
     "leaked"
   ],
-  "dedupe_hours": 72
+  "dedupe_hours": 72,
+  "max_clusters_per_run": 10
 }

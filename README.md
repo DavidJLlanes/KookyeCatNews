@@ -56,3 +56,8 @@ Antes y después de redactar se compara cada historia con las publicadas en las 
 
 ## Verificación estricta
 El verificador debe copiar, para cada afirmación del texto (titular incluido), el fragmento literal de las fuentes que la respalda; el código comprueba que ese fragmento existe de verdad. Si falla, se reescribe hasta 2 veces indicando las afirmaciones sin respaldo y, si persiste, se rechaza. El redactor tiene prohibido usar comillas con traducciones e intensificadores que no estén en las fuentes. `run.py redo SLUG|all` rehace noticias antiguas con estas reglas.
+
+## Ajustes tras la primera revisión real
+- La evidencia puede ser el nombre del medio (para «según X»); el verificador ya no lista «lo que falta» como error.
+- El detector de copia ignora secuencias formadas mayormente por nombres propios y cifras, y exige 10 palabras seguidas (`max_shared_ngram`).
+- `max_clusters_per_run` limita cuántas historias se intentan por ejecución (control de gasto).
