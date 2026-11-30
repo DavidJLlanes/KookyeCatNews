@@ -86,7 +86,7 @@ def run(cfg):
             print(f"[write] cluster {cid} retenido ({kw})")
             continue
         try:
-            raw = complete(cfg["model_writer"], WRITER_SYSTEM, sources_block(arts))
+            raw = complete(cfg, "writer", WRITER_SYSTEM, sources_block(arts))
             art = parse_json(raw)
             body = "\n\n".join(art["paragraphs"])
             wc = len(body.split())
@@ -95,7 +95,7 @@ def run(cfg):
             if copies_source(body, arts, cfg["max_shared_ngram"]):
                 raise ValueError("coincidencia literal con una fuente")
             ver = parse_json(complete(
-                cfg["model_verifier"], VERIFIER_SYSTEM,
+                cfg, "verifier", VERIFIER_SYSTEM,
                 f"FUENTES:\n{sources_block(arts)}\n\nARTÍCULO:\n{art['title']}\n{body}"))
             if not ver.get("supported") or ver.get("unsupported_claims"):
                 raise ValueError(f"verificación fallida: {ver.get('unsupported_claims')}")

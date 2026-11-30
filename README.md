@@ -2,6 +2,8 @@
 
 Flujo: RSS → SQLite → agrupación por historia → redacción original (LLM) → verificación (LLM) → HTML estático.
 
+Proveedor de IA: DeepSeek por defecto (`provider` en config.json; también acepta `anthropic`). Redacta `deepseek-flash` y verifica `deepseek-v4-pro`, ambos con el razonamiento desactivado para no pagar tokens de más. Clave en `DEEPSEEK_API_KEY`.
+
 ## Controles de calidad (todos automáticos)
 1. Solo se publica si la historia tiene 2+ dominios distintos **o** una fuente oficial (`official: true` en feeds.json).
 2. Solo se usa título y resumen del feed. No se descarga el artículo completo.
@@ -14,8 +16,8 @@ Flujo: RSS → SQLite → agrupación por historia → redacción original (LLM)
 
 ## Despliegue en el VPS (Contabo)
 ```bash
-cd /var/www/gamenews && pip install feedparser anthropic
-export ANTHROPIC_API_KEY=...        # ponla en /etc/gamenews.env, no en el código
+cd /var/www/gamenews && pip install feedparser
+export DEEPSEEK_API_KEY=...         # ponla en /etc/gamenews.env, no en el código
 # 1) edita config.json (site_name, base_url, output_dir)
 python3 check_feeds.py              # quita o corrige los feeds que fallen
 python3 run.py                      # primera ejecución

@@ -1,11 +1,47 @@
-import json, os, re
+import json, os, re, time, urllib.request, urllib.error
 
-def complete(model, system, user, max_tokens=1500):
+def complete(cfg, role, system, user, max_tokens=1500):
+    """role: 'writer' | 'verifier'. Proveedor según cfg['provider']: 'deepseek' | 'anthropic'."""
     if os.environ.get("GAMENEWS_MOCK") == "1":
         return _mock(system, user)
+    model = cfg["model_" + role]
+    if cfg.get("provider", "deepseek") == "anthropic":
+        return _anthropic(model, system, user, max_tokens)
+    return _deepseek(cfg, model, system, user, max_tokens)
+
+def _deepseek(cfg, model, system, user, max_tokens):
+    key = os.environ["DEEPSEEK_API_KEY"]
+    url = cfg.get("api_base", "https://api.deepseek.com").rstrip("/") + "/chat/completions"
+    body = json.dumps({
+        "model": model, "max_tokens": max_tokens,
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        "response_format": {"type": "json_object"},
+        "thinking": {"type": "disabled"},   # el razonamiento viene activado por defecto y se factura como salida
+        "temperature": 0.3,
+    }).encode()
+    last = None
+    for attempt in range(3):
+        req = urllib.request.Request(url, body, {
+            "Content-Type": "application/json", "Authorization": f"Bearer {key}"})
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                data = json.load(r)
+            text = (data["choices"][0]["message"].get("content") or "").strip()
+            if text:
+                return text
+            last = "respuesta vacía (JSON no válido)"
+        except urllib.error.HTTPError as e:
+            last = f"HTTP {e.code}"
+            if e.code not in (429, 500, 502, 503, 504):
+                raise RuntimeError(f"DeepSeek {last}: {e.read()[:200]!r}")
+        except (urllib.error.URLError, TimeoutError) as e:
+            last = str(e)
+        time.sleep(2 * (attempt + 1))
+    raise RuntimeError(f"DeepSeek falló tras reintentos: {last}")
+
+def _anthropic(model, system, user, max_tokens):
     import anthropic
-    client = anthropic.Anthropic()  # usa ANTHROPIC_API_KEY
-    msg = client.messages.create(
+    msg = anthropic.Anthropic().messages.create(
         model=model, max_tokens=max_tokens, system=system,
         messages=[{"role": "user", "content": user}])
     return "".join(b.text for b in msg.content if b.type == "text")
@@ -17,7 +53,6 @@ def parse_json(text):
     return json.loads(m.group(0))
 
 def _mock(system, user):
-    # Solo para pruebas offline del pipeline.
     if "VERIFICADOR" in system:
         return json.dumps({"supported": "INVENTADO" not in user, "unsupported_claims": []})
     return json.dumps({

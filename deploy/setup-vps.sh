@@ -14,7 +14,7 @@ sudo -u "$DEPLOY_USER" "$SITE/venv/bin/pip" install -q feedparser anthropic
 
 # Clave de API: edítala después. Solo la lee el usuario deploy.
 if [ ! -f /etc/gamenews.env ]; then
-  echo "ANTHROPIC_API_KEY=PON_AQUI_TU_CLAVE" > /etc/gamenews.env
+  echo "DEEPSEEK_API_KEY=PON_AQUI_TU_CLAVE" > /etc/gamenews.env
   chown "$DEPLOY_USER":"$DEPLOY_USER" /etc/gamenews.env && chmod 600 /etc/gamenews.env
 fi
 
