@@ -174,6 +174,37 @@ a.chip.p-nintendo{border-left-color:#c9363e}a.chip.p-playstation{border-left-col
 .next small{font:700 .72rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cyan)}
 .next b{color:var(--hi);display:block;font:800 1.4rem/1.2 var(--head);margin:.4rem 0 .5rem}.next span{color:var(--mut);font-size:.96rem;line-height:1.55;display:block}
 @media(min-width:760px){.next.has{grid-template-columns:1fr 1.2fr}.next.has .thumb{height:100%;aspect-ratio:auto}}
+/* El Duelo del Gato */
+.duel{border:1px solid var(--line);border-top:3px solid var(--blue);background:linear-gradient(160deg,var(--panel),var(--bg));padding:1.1rem 1.2rem 1.2rem;margin-bottom:1.8rem}
+.duel .dh{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.8rem}
+.duel .dh span{font:800 .78rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cyan)}
+.duel .dh small{font:400 .74rem var(--mono);color:var(--mut);margin-left:auto}
+.duel .dq{font:800 clamp(1.25rem,3.4vw,1.7rem)/1.2 var(--head);color:var(--hi);margin:0 0 1rem;letter-spacing:-.01em}
+.duel .opts{display:grid;gap:.7rem;position:relative}
+@media(min-width:640px){.duel .opts{grid-template-columns:1fr 1fr;gap:1rem}}
+.duel [data-opt]{margin:0;display:grid;grid-template-columns:1fr auto;align-items:start;gap:.2rem .8rem;padding:1rem 1.1rem;min-height:7.5rem}
+.duel [data-opt]:nth-of-type(2) .bar{background:rgba(255,176,32,.32)}
+.duel .poll [data-opt].lead .bar,.duel.voted [data-opt].lead .bar{opacity:1}
+.duel .lab{display:block}.duel .lab b{display:block;font:800 1.15rem/1.2 var(--head);color:var(--hi);margin-bottom:.35rem}
+.duel .lab em{display:block;font:400 .9rem/1.5 var(--body);font-style:normal;color:var(--mut)}
+.duel .pct{font:800 1.6rem/1 var(--head);color:var(--hi)}
+.duel .vs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;background:var(--blue);color:#fff;font:800 .8rem var(--mono);padding:.35rem .5rem;border:2px solid var(--bg);display:none}
+@media(min-width:640px){.duel .vs{display:block}}
+.duel .total{margin:.8rem 0 0;font:400 .76rem var(--mono);color:var(--mut)}
+.duel .dc{display:flex;gap:.7rem;flex-wrap:wrap;align-items:center;margin-top:.8rem;font:400 .74rem var(--mono);color:var(--mut)}
+.duel .dc a{color:var(--cyan)}
+.duel-tag{display:inline-block;background:var(--blue);color:#fff;padding:.05rem .45rem;font:700 .68rem var(--mono);letter-spacing:.08em;text-transform:uppercase;vertical-align:middle}
+.dday{display:grid;gap:.9rem;border:1px solid var(--line);border-top:3px solid var(--blue);background:linear-gradient(160deg,var(--panel),var(--bg));padding:1.1rem 1.2rem;text-decoration:none;color:var(--hi);transition:transform .12s,box-shadow .12s,border-color .12s;margin-bottom:.5rem}
+.dday:hover{transform:translate(-3px,-3px);box-shadow:6px 6px 0 var(--blue);border-color:var(--blue)}
+.dday .dtop{display:flex;gap:.7rem;align-items:center;font:800 clamp(1.15rem,3vw,1.5rem)/1.2 var(--head)}
+.dday .dsides{display:grid;gap:.6rem;position:relative}
+@media(min-width:640px){.dday .dsides{grid-template-columns:1fr 1fr;gap:1rem}}
+.dday .dsides>span:not(.vs){background:var(--deep);border:1px solid var(--line);padding:.8rem 1rem}
+.dday .dsides b{display:block;font:800 1.05rem/1.2 var(--head);margin-bottom:.25rem}
+.dday .dsides em{font:400 .88rem/1.5 var(--body);font-style:normal;color:var(--mut)}
+.dday .vs{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--blue);color:#fff;font:800 .78rem var(--mono);padding:.3rem .45rem;border:2px solid var(--bg)}
+@media(min-width:640px){.dday .vs{display:block}}
+.dday .dgo{font:700 .76rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--cyan)}
 /* reacciones más visibles */
 .react button{padding:.65rem .95rem;font-size:.9rem;position:relative}
 .react button .e{font-size:1.35rem;transition:transform .15s}.react button:hover .e{transform:scale(1.2) rotate(-6deg)}
@@ -254,7 +285,20 @@ def interact_html(cfg, s, url):
     rx = "".join(f'<button type="button" data-kind="{k}" aria-pressed="false" aria-label="{e(n)}"><span class="e" aria-hidden="true">{em}</span>{e(n)} <b>0</b></button>'
                  for k, em, n in REACTS)
     poll = ""
-    if s["poll"]:
+    duel = ""
+    if s["poll"] and json.loads(s["poll"]).get("args"):
+        p = json.loads(s["poll"])
+        from urllib.parse import quote as _q
+        ch = _q(f'{p["question"]} ¿De qué lado estás? ', safe=""); cu = _q(url, safe="")
+        sides = "".join(f'<button type="button" data-opt="{i}"><span class="bar"></span><span class="lab"><b>{e(o)}</b><em>{e(p["args"][i])}</em></span>'
+                        f'<span class="pct"></span></button>' for i, o in enumerate(p["options"]))
+        sides = sides.replace('</button><button', '</button><span class="vs" aria-hidden="true">VS</span><button', 1)
+        duel = (f'<div class="duel poll" role="group" aria-label="El Duelo del Gato"><div class="dh"><img src="/assets/img/logo.webp" width="20" height="29" alt="">'
+                f'<span>El Duelo del Gato</span><small>Elige bando. El gato no se moja.</small></div>'
+                f'<div class="dq">{e(p["question"])}</div><div class="opts">{sides}</div><p class="total"></p>'
+                f'<div class="dc">Retar a un amigo: <a href="https://wa.me/?text={ch}%20{cu}" target="_blank" rel="noopener noreferrer">WhatsApp</a>'
+                f'<a href="https://twitter.com/intent/tweet?text={ch}&url={cu}" target="_blank" rel="noopener noreferrer">X</a></div></div>')
+    elif s["poll"]:
         p = json.loads(s["poll"])
         opts = "".join(f'<button type="button" data-opt="{i}"><span class="bar"></span><span class="lab">{e(o)}</span><span class="pct"></span></button>'
                        for i, o in enumerate(p["options"]))
@@ -269,7 +313,7 @@ def interact_html(cfg, s, url):
              f'<a href="https://bsky.app/intent/compose?text={t}%20{u}" target="_blank" rel="noopener noreferrer">Bluesky</a>'
              f'<button type="button" data-copy>Copiar enlace</button></div>')
     return (f'<section class="interact" id="interact" data-slug="{e(s["slug"])}" aria-label="Interacción">'
-            f'<div id="live" hidden><h2>¿Qué te ha parecido?</h2><div class="react">{rx}</div>{poll}</div>{share}</section>')
+            f'<div id="live" hidden>{duel}<h2>¿Qué te ha parecido?</h2><div class="react">{rx}</div>{poll}</div>{share}</section>')
 
 def top_voted(cfg, days=7, limit=3):
     """[(slug, puntos)] de las noticias con más reacciones+votos en los últimos `days` días (lee data/interact.db)."""
@@ -408,6 +452,15 @@ def pic_tag(p, eager=False, sizes="100vw", cls=""):
 def thumb_style(p):
     return f' style="background:#{e(p["c"])}"' if p.get("c") else ""
 
+def has_duel(s):
+    try:
+        return bool(s.get("poll") and json.loads(s["poll"]).get("args"))
+    except Exception:
+        return False
+
+def duel_tag(s):
+    return ' <span class="duel-tag">Duelo</span>' if has_duel(s) else ""
+
 def card(s, i, pics, big=False, eager=False):
     srcs = json.loads(s["sources"]); n = len(srcs)
     rumor = ' <span class="tag">Rumor</span>' if s["rumor"] else ""
@@ -415,7 +468,7 @@ def card(s, i, pics, big=False, eager=False):
     thumb = (f'<a class="thumb" href="{url}" tabindex="-1" aria-hidden="true"{thumb_style(pics[0])}>'
              f'{pic_tag(pics[0], eager, "(min-width:1160px) 1080px, 100vw" if big else "(min-width:760px) 540px, 100vw")}</a>') if pics else ""
     meta = (f'<div class="meta"><time datetime="{iso(s["published_at"])}" title="{fecha(s["published_at"])}">{fecha(s["published_at"])}</time>'
-            f'<span class="read">{read_min(s)} min lectura</span><span>{n} fuente{"s" if n != 1 else ""}</span>{plats(s)}{rumor}</div>')
+            f'<span class="read">{read_min(s)} min lectura</span><span>{n} fuente{"s" if n != 1 else ""}</span>{plats(s)}{rumor}{duel_tag(s)}</div>')
     text = f'{meta}<h2><a href="{url}">{e(s["title"])}</a></h2><p>{e(s["dek"])}</p>'
     secs = " ".join(s.get("secs", []))
     if big and pics:
@@ -574,6 +627,15 @@ def build(cfg):
         li = "".join(f'<li><a href="/noticias/{e(s["slug"])}/"><span class="rk">{i}</span><span class="tt">{e(s["title"])}</span>'
                      f'<span class="sc">{n} {"voto" if n == 1 else "votos"}</span></a></li>' for i, (s, n) in enumerate(tops, 1))
         top_html = f'<h2 class="sec-title">Lo más votado · 7 días</h2><ol class="top">{li}</ol>'
+    dd = next((x for x in stories[:30] if has_duel(x)), None)
+    duel_html = ""
+    if dd:
+        pj = json.loads(dd["poll"])
+        duel_html = (f'<h2 class="sec-title">El Duelo del día</h2><a class="dday" href="/noticias/{e(dd["slug"])}/#interact">'
+                     f'<span class="dtop"><img src="/assets/img/logo.webp" width="22" height="32" alt=""><span>{e(pj["question"])}</span></span>'
+                     f'<span class="dsides"><span><b>{e(pj["options"][0])}</b><em>{e(pj["args"][0])}</em></span><span class="vs" aria-hidden="true">VS</span>'
+                     f'<span><b>{e(pj["options"][1])}</b><em>{e(pj["args"][1])}</em></span></span>'
+                     f'<span class="dgo">Elige bando · {e(cut(dd["title"], 70))} →</span></a>')
     sec_html = ""
     tabs_html = ""
     if live_secs or game_ok:
@@ -582,7 +644,7 @@ def build(cfg):
                      + ('<a class="ml" href="/juegos/">Juegos</a>' if game_ok else "") + "</nav>")
     total_pages = max(1, -(-len(stories) // per_page))
     more = pager_html(1, total_pages, None, f"{base}/pagina/2/" if total_pages > 1 else None)
-    home = (f'<main id="main" data-latest="{stories[0]["published_at"] if stories else 0}">{hero}<div class="wrap">{sec_html}{top_html}<h2 class="sec-title" id="noticias">Últimas noticias</h2>{tabs_html}'
+    home = (f'<main id="main" data-latest="{stories[0]["published_at"] if stories else 0}">{hero}<div class="wrap">{sec_html}{duel_html}{top_html}<h2 class="sec-title" id="noticias">Últimas noticias</h2>{tabs_html}'
             f'<div class="grid" style="margin-top:1.4rem">{grid}</div><p class="nofilter" hidden>No hay noticias de esta plataforma en la portada. <a id="nofilter-link" href="/">Ver todas</a></p>{more}</div></main>')
     home_desc = "Noticias de videojuegos en español: Nintendo, PlayStation, Xbox y PC. Cada historia contrastada con varias fuentes y con enlace a todas."
     write(out, "", head(cfg, f"{cfg['site_name']}: noticias de videojuegos en español", home_desc, base + "/",

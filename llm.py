@@ -65,6 +65,6 @@ def _mock(system, user):
             "Distintos medios coinciden en que la compañía ha confirmado una nueva entrega para su consola de próxima generación, con una ventana de lanzamiento situada en la primavera del año que viene según lo comunicado hasta ahora.",
             "De momento no se han detallado precio, ediciones especiales ni contenido adicional, por lo que habrá que esperar a nuevos comunicados oficiales para conocer el resto de características del proyecto y su calendario definitivo."],
         "rumor": False,
-        "poll": {"question": "¿Te interesa esta novedad?", "options": ["Mucho", "Algo", "Nada"]},
+        "poll": {"question": "¿Te interesa esta novedad?", "options": ["Sí, me interesa", "No, paso"], "args": ["Es el tipo de novedad que merece la pena seguir de cerca.", "Hay otras cosas más importantes en el calendario ahora mismo."]},
         "seo_title": "Resumen de prueba en modo mock: nueva entrega confirmada",
         "meta": "Resumen de prueba generado en modo mock para validar el flujo completo de redacción, verificación y publicación de noticias."})

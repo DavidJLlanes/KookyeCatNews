@@ -123,3 +123,9 @@ Cada noticia necesita al menos `min_images` (2) imágenes y admite hasta `max_im
 - **Portada:** hero compacto (sin barra inferior), noticia destacada con el titular sobre la imagen, «Lo más votado» como banda de tarjetas con número grande.
 - **Imagen social automática** por noticia (`/og/<slug>-<hash>.jpg`, 1200×630) generada con Pillow a partir de la primera foto, el titular (Archivo 800 en `assets/src/archivo-800.ttf`), plataforma y marca. Se usa en `og:image`/`twitter:image` y se regenera si cambia el titular o la foto.
 - Tipografía del artículo (columna de ~66 caracteres, primer párrafo destacado), colores de plataforma más sobrios y animación de entrada de tarjetas (desactivada con «reducir movimiento»).
+
+## El Duelo del Gato (formato de debate de la web)
+- Cada noticia nueva lleva un **duelo**: una pregunta de opinión con dos posturas enfrentadas y un argumento breve por bando (`poll` = `{question, options:[A,B], args:[a,b]}`). El lector elige bando y ve el reparto en %; puede retar a un amigo por WhatsApp/X.
+- Reutiliza la API de encuestas (`/api/n/<slug>/vote`), sin cambios de base de datos. Si los argumentos no pasan los filtros (longitud, cifras que no estén en el texto, posturas idénticas) o la noticia no admite debate, queda como encuesta simple.
+- La portada muestra «El Duelo del día» (el duelo más reciente) y las tarjetas con duelo llevan la etiqueta «Duelo».
+- `backfill_polls` genera duelos para noticias publicadas sin encuesta; las encuestas simples ya existentes se mantienen para no perder sus votos.

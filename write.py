@@ -22,11 +22,11 @@ Reglas estrictas:
 - NO uses verbos que impliquen una decisión o un hecho (retrasar, cancelar, mover, descartar) si las fuentes solo hablan de una estimación, un rumor o lo que dice una persona; usa «según X», «habría» o «cree que».
 - NO escribas frases sobre lo que las fuentes no dicen o no detallan («no se ha concretado», «las fuentes no precisan», «habrá que esperar a más datos»). Cuenta solo lo que sí está en ellas.
 - No menciones que eres una IA ni hables de 'las fuentes' en abstracto; sí puedes citar al medio ('según Eurogamer').
-- Añade una encuesta de opinión para los lectores sobre ESTA noticia: "poll": {"question": str (≤100 caracteres, termina en ?), "options": [2 a 4 respuestas de ≤35 caracteres]}. Debe pedir una opinión o una intención (p. ej. «¿Te lo comprarás?»), no afirmar ningún hecho nuevo, sin cifras ni nombres que no estén en tu texto, y sin tono ofensivo.
+- Añade «El Duelo del Gato», el formato de debate de la web: "poll": {"question": str, "options": [A, B], "args": [argA, argB]}. «question» (≤100 caracteres, termina en ?) plantea una cuestión de opinión sobre ESTA noticia a la que hay dos bandos razonables (p. ej. «¿Merece la pena?», «¿Acierta la compañía?»). «options»: exactamente 2 posturas enfrentadas, ≤28 caracteres cada una, claras y sin ofender (p. ej. «Sí, acierta» / «No, se equivoca»). «args»: 1 frase de 40-150 caracteres por postura que defienda ese bando razonando SOLO con lo que cuenta tu texto, como lo diría un lector aficionado; sin hechos, cifras ni nombres que no estén en tu texto, sin atacar a personas ni empresas y sin insultos. Las dos posturas deben ser defendibles; no elijas bando tú. Si la noticia no admite debate razonable (p. ej. una desgracia), deja «args» como lista vacía y pon una encuesta simple de 2 a 4 respuestas de ≤35 caracteres.
 - "games": lista (máx. 3) con los nombres de los videojuegos o sagas de los que trata la noticia, escritos tal cual aparecen en tu texto o titular. Lista vacía si no trata de un juego concreto (p. ej. una noticia de industria).
 - "seo_title": titular para buscadores de 35 a 60 caracteres, con el nombre del juego o la empresa al principio. Mismas reglas que el titular: no afirmes más que las fuentes y atribuye los rumores («según X», «habría»). Sin clickbait ni mayúsculas gritadas.
 - "meta": descripción para buscadores de 110 a 155 caracteres que resuma la noticia con hechos del texto, en una o dos frases completas, sin cifras ni nombres que no estén en el texto.
-Responde SOLO con JSON: {"title": str, "dek": str (1 frase), "paragraphs": [str], "rumor": bool, "poll": {"question": str, "options": [str]}, "games": [str], "seo_title": str, "meta": str}"""
+Responde SOLO con JSON: {"title": str, "dek": str (1 frase), "paragraphs": [str], "rumor": bool, "poll": {"question": str, "options": [str], "args": [str]}, "games": [str], "seo_title": str, "meta": str}"""
 
 VERIFIER_SYSTEM = """Eres un VERIFICADOR de hechos, estricto. Recibes unas FUENTES (pueden estar en español o inglés) y un ARTÍCULO en español (titular incluido).
 Lista TODAS las afirmaciones factuales que hace el artículo (nombres, fechas, cifras, plataformas, atribuciones, causas, valoraciones).
@@ -98,7 +98,15 @@ def clean_poll(p, text):
     nums = set(re.findall(r"\d{2,}", q + " ".join(opts)))
     if any(n not in text for n in nums):
         return None
-    return {"question": q, "options": opts}
+    out = {"question": q, "options": opts}
+    args = p.get("args") if isinstance(p, dict) else None
+    if isinstance(args, list) and len(opts) == 2 and len(args) == 2 and all(isinstance(a, str) for a in args):
+        args = [re.sub(r"\s+", " ", a).strip() for a in args]
+        ok = all(40 <= len(a) <= 170 for a in args) and args[0].lower() != args[1].lower() and all(len(o) <= 30 for o in opts)
+        ok = ok and not any(n not in text for n in set(re.findall(r"\d{2,}", " ".join(args))))
+        if ok:
+            out["args"] = args          # duelo; si no pasa los filtros, queda como encuesta simple
+    return out
 
 def clean_games(g, text):
     """Solo nombres que aparecen literalmente en el titular o el texto (nada inventado)."""
@@ -237,10 +245,14 @@ def low_value(arts, cfg):
     return next((h for h in hits if h), None) if n * 3 >= len(arts) else None
 
 POLL_SYSTEM = """Eres editor de un medio de videojuegos en español. Recibes una noticia ya publicada.
-Escribe UNA encuesta de opinión para los lectores sobre ESA noticia. Reglas: la pregunta (≤100 caracteres, termina en ?) pide una opinión
-o una intención (p. ej. «¿Te lo comprarás?», «¿Qué te parece el cambio?»), no afirma ningún hecho nuevo, no contiene cifras ni nombres
-que no estén en el texto, y no es ofensiva. De 2 a 4 respuestas de ≤35 caracteres.
-Responde SOLO con JSON: {"poll": {"question": str, "options": [str]}}"""
+Escribe «El Duelo del Gato», el formato de debate de la web, sobre ESA noticia. Responde con
+{"poll": {"question": str, "options": [A, B], "args": [argA, argB]}}. Reglas: «question» (≤100 caracteres, termina en ?) plantea una
+cuestión de opinión con dos bandos razonables (p. ej. «¿Merece la pena?», «¿Acierta la compañía?»); «options» son exactamente 2 posturas
+enfrentadas de ≤28 caracteres, sin ofender; «args» son 1 frase de 40-150 caracteres por postura que la defienda razonando SOLO con lo que
+cuenta el texto, como lo diría un lector aficionado. Sin hechos, cifras ni nombres que no estén en el texto, sin atacar a personas ni
+empresas, sin insultos, y sin elegir bando. Si la noticia no admite debate razonable (una desgracia, por ejemplo), deja «args» vacío y
+haz una encuesta simple de 2 a 4 respuestas de ≤35 caracteres.
+Responde SOLO con JSON."""
 
 def backfill_polls(cfg, limit=5):
     """Noticias publicadas sin encuesta: se genera una (máx. `limit` por ejecución). Un intento fallido deja poll='' y no se repite."""
