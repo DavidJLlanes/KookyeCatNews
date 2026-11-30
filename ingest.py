@@ -3,6 +3,8 @@ from urllib.parse import urlparse
 import feedparser
 from db import connect, load_config, now
 
+feedparser.USER_AGENT = "KookyeCatNewsBot/1.0 (+https://kookyecat.es)"
+
 TAG = re.compile(r"<[^>]+>")
 
 def clean(t):
