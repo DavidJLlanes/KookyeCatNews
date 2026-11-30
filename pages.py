@@ -1,0 +1,135 @@
+"""Páginas estáticas: transparencia y legales. Las plantillas NO inventan datos: lo que falte en config['legal'] queda
+como [PENDIENTE] y publish.py avisa por consola. Son plantillas orientativas; conviene que un profesional las revise."""
+import html, json, os
+
+def e(s):
+    return html.escape(str(s or ""), quote=True)
+
+PENDING = "[PENDIENTE]"
+
+def legal_values(cfg):
+    lg = dict(cfg.get("legal") or {})
+    vals, missing = {}, []
+    for k in ("titular", "nif", "domicilio", "email"):
+        v = (lg.get(k) or "").strip()
+        if not v:
+            missing.append(k)
+        vals[k] = v or PENDING
+    vals["pais"] = (lg.get("pais") or "España").strip()
+    vals["sitio"] = cfg["site_name"]
+    vals["dominio"] = cfg["base_url"].replace("https://", "").replace("http://", "").rstrip("/")
+    return vals, missing
+
+def source_names(feeds_path="feeds.json"):
+    try:
+        with open(feeds_path, encoding="utf-8") as f:
+            return [x["name"] for x in json.load(f)["feeds"]]
+    except (OSError, ValueError, KeyError):
+        return []
+
+def build_pages(cfg):
+    v, missing = legal_values(cfg)
+    E = {k: e(x) for k, x in v.items()}
+    mail = f'<a href="mailto:{E["email"]}">{E["email"]}</a>' if v["email"] != PENDING else E["email"]
+    names = source_names()
+    lista = "".join(f"<li>{e(n)}</li>" for n in names)
+
+    pages = {}
+
+    pages["sobre-el-sitio"] = ("Cómo funciona", f"""
+<p>{E['sitio']} es un medio de noticias de videojuegos en español que funciona de forma <strong>automatizada y transparente</strong>.
+Esto es lo que ocurre entre que un medio publica una noticia y aparece aquí:</p>
+<ol>
+<li><strong>Vigilamos fuentes.</strong> Revisamos cada pocos minutos los canales públicos (RSS) de medios especializados y de blogs oficiales de las plataformas.</li>
+<li><strong>Agrupamos.</strong> Reunimos las informaciones que cuentan lo mismo y descartamos las repetidas.</li>
+<li><strong>Exigimos respaldo.</strong> Solo se publica una historia si la cuentan al menos dos medios distintos o si hay una fuente oficial.</li>
+<li><strong>Redactamos con IA.</strong> Un modelo de inteligencia artificial escribe un texto propio a partir de los datos de esas fuentes. No copiamos frases.</li>
+<li><strong>Verificamos.</strong> Un segundo paso comprueba que lo que se afirma consta en las fuentes y revisa cifras, citas y adjetivos que no estén respaldados.</li>
+<li><strong>Citamos.</strong> Cada noticia enlaza a las fuentes originales, que son las que merecen tu visita para el detalle completo.</li>
+</ol>
+<h2>Lo que debes saber</h2>
+<ul>
+<li>Los textos se generan y publican <strong>sin revisión humana previa</strong>. Pueden contener errores.</li>
+<li>Los rumores se marcan con la etiqueta <span class="tag">Rumor</span> y se redactan en condicional.</li>
+<li>Los temas sensibles (fallecimientos, demandas, acoso, despidos…) no se publican automáticamente.</li>
+<li>Si ves un fallo, <a href="/correcciones/">dínoslo</a> y lo corregimos o retiramos.</li>
+</ul>
+<h2>Fuentes que vigilamos</h2>
+<ul class="cols">{lista}</ul>
+<p class="mut">No estamos afiliados a ninguno de estos medios. Sus marcas y contenidos pertenecen a sus respectivos titulares.</p>
+""")
+
+    pages["correcciones"] = ("Correcciones y retirada de contenido", f"""
+<p>Como los textos se generan de forma automática, queremos que sea fácil avisarnos de un error.</p>
+<h2>Cómo avisar</h2>
+<p>Escribe a {mail} indicando la dirección de la noticia y qué dato es incorrecto. Si puedes, añade el enlace que lo demuestra.</p>
+<h2>Qué hacemos</h2>
+<ul>
+<li>Revisamos el aviso y <strong>corregimos o retiramos</strong> la noticia lo antes posible.</li>
+<li>Si eres titular de un contenido o de una marca y quieres que retiremos una mención, escríbenos y la retiraremos.</li>
+</ul>
+<p class="mut">Aún no hay correcciones registradas.</p>
+""")
+
+    pages["contacto"] = ("Contacto", f"""
+<p>Para avisos de errores, retirada de contenidos, prensa o cualquier consulta:</p>
+<p class="big">{mail}</p>
+<p>Si es una corrección, mira antes <a href="/correcciones/">cómo avisarnos</a>.</p>
+""")
+
+    pages["aviso-legal"] = ("Aviso legal", f"""
+<h2>Titular del sitio</h2>
+<ul>
+<li><strong>Titular:</strong> {E['titular']}</li>
+<li><strong>NIF:</strong> {E['nif']}</li>
+<li><strong>Domicilio:</strong> {E['domicilio']}</li>
+<li><strong>Correo electrónico:</strong> {mail}</li>
+<li><strong>Sitio web:</strong> {E['dominio']}</li>
+</ul>
+<p>Este aviso se facilita en cumplimiento de la Ley 34/2002, de Servicios de la Sociedad de la Información y de Comercio Electrónico.</p>
+<h2>Objeto</h2>
+<p>{E['sitio']} ofrece noticias de videojuegos en español elaboradas con ayuda de inteligencia artificial a partir de fuentes enlazadas en cada pieza.</p>
+<h2>Propiedad intelectual</h2>
+<p>Los textos de este sitio son redacciones propias, elaboradas a partir de datos de fuentes enlazadas. Las marcas, logotipos, nombres de juegos y contenidos de terceros pertenecen a sus respectivos titulares y se citan únicamente con fines informativos. La mascota y la identidad visual de Kookye Cat son propiedad de su autor.</p>
+<h2>Responsabilidad</h2>
+<ul>
+<li>Los contenidos se generan automáticamente y se publican sin revisión humana previa. Pese a los controles automáticos, pueden contener errores u omisiones; para cualquier decisión, consulta las fuentes originales.</li>
+<li>No nos hacemos responsables de los contenidos de los sitios enlazados ni de su disponibilidad.</li>
+<li>Si detectas un contenido incorrecto o que vulnere derechos, escríbenos y lo corregiremos o retiraremos (<a href="/correcciones/">más información</a>).</li>
+</ul>
+<h2>Enlaces</h2>
+<p>Los enlaces a fuentes externas se ofrecen para que el lector pueda contrastar la información. {E['sitio']} no controla esos sitios.</p>
+<h2>Legislación aplicable</h2>
+<p>Este aviso se rige por la legislación española ({E['pais']}). Para cualquier controversia, las partes se someterán a los juzgados y tribunales que correspondan conforme a la normativa aplicable.</p>
+""")
+
+    pages["privacidad"] = ("Política de privacidad", f"""
+<h2>Responsable del tratamiento</h2>
+<p>{E['titular']} (NIF {E['nif']}), con domicilio en {E['domicilio']}. Contacto: {mail}.</p>
+<h2>Qué datos tratamos</h2>
+<ul>
+<li><strong>No hay registro, formularios ni comentarios</strong> en este sitio y no pedimos datos personales.</li>
+<li>Como en cualquier servidor web, el servidor registra de forma automática datos técnicos de cada visita (dirección IP, fecha y hora, página solicitada, navegador).</li>
+<li>Si nos escribes por correo electrónico, trataremos tu mensaje y tu dirección para responderte.</li>
+</ul>
+<h2>Para qué y con qué base legal</h2>
+<ul>
+<li><strong>Registros del servidor:</strong> seguridad y correcto funcionamiento del sitio. Base: interés legítimo (art. 6.1.f RGPD). Se conservan durante un periodo limitado, con rotación periódica.</li>
+<li><strong>Correos que nos envíes:</strong> atender tu consulta. Base: tu consentimiento al escribirnos y el interés legítimo en responderte. Se conservan el tiempo necesario para atenderla.</li>
+</ul>
+<h2>Destinatarios</h2>
+<p>No cedemos tus datos a terceros salvo obligación legal. El sitio se aloja en un servidor contratado por el titular y no carga recursos de terceros (tipografías, vídeo e imágenes se sirven desde el propio dominio).</p>
+<h2>Tus derechos</h2>
+<p>Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a {mail}. Si consideras que no se han atendido, puedes reclamar ante la Agencia Española de Protección de Datos (<a href="https://www.aepd.es" rel="noopener">aepd.es</a>).</p>
+""")
+
+    pages["cookies"] = ("Política de cookies", f"""
+<p><strong>{E['sitio']} no utiliza cookies</strong> propias ni de terceros, ni herramientas de analítica o publicidad, por lo que no es necesario un aviso de consentimiento.</p>
+<ul>
+<li>Las tipografías, el vídeo y las imágenes se sirven desde este mismo dominio.</li>
+<li>No incrustamos contenido de redes sociales ni de otros sitios.</li>
+</ul>
+<p>Si en el futuro se añade alguna herramienta que utilice cookies, actualizaremos esta página y pediremos tu consentimiento antes de activarla.</p>
+""")
+
+    return pages, missing

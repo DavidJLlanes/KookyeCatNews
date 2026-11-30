@@ -66,5 +66,12 @@
     "everything you need to know",
     "cuándo es",
     "cuando es"
-  ]
+  ],
+  "legal": {
+    "titular": "",
+    "nif": "",
+    "domicilio": "",
+    "email": "",
+    "pais": "España"
+  }
 }
