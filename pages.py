@@ -110,11 +110,13 @@ Esto es lo que ocurre entre que un medio publica una noticia y aparece aquí:</p
 <ul>
 <li><strong>No hay registro, formularios ni comentarios</strong> en este sitio y no pedimos datos personales.</li>
 <li>Como en cualquier servidor web, el servidor registra de forma automática datos técnicos de cada visita (dirección IP, fecha y hora, página solicitada, navegador).</li>
+<li>Si usas las <strong>reacciones o la encuesta</strong> de una noticia, guardamos solo los totales. Para evitar votos repetidos, el servidor calcula un código irreversible (hash) a partir de tu IP y tu navegador junto con una clave secreta que cambia cada día; ese código se borra a las 48 horas y no se vincula a ninguna identidad.</li>
 <li>Si nos escribes por correo electrónico, trataremos tu mensaje y tu dirección para responderte.</li>
 </ul>
 <h2>Para qué y con qué base legal</h2>
 <ul>
 <li><strong>Registros del servidor:</strong> seguridad y correcto funcionamiento del sitio. Base: interés legítimo (art. 6.1.f RGPD). Se conservan durante un periodo limitado, con rotación periódica.</li>
+<li><strong>Reacciones y encuestas:</strong> impedir votos duplicados y abusos. Base: interés legítimo (art. 6.1.f RGPD). Los códigos se conservan 48 horas.</li>
 <li><strong>Correos que nos envíes:</strong> atender tu consulta. Base: tu consentimiento al escribirnos y el interés legítimo en responderte. Se conservan el tiempo necesario para atenderla.</li>
 </ul>
 <h2>Destinatarios</h2>
@@ -127,7 +129,8 @@ Esto es lo que ocurre entre que un medio publica una noticia y aparece aquí:</p
 <p><strong>{E['sitio']} no utiliza cookies</strong> propias ni de terceros, ni herramientas de analítica o publicidad, por lo que no es necesario un aviso de consentimiento.</p>
 <ul>
 <li>Las tipografías, el vídeo y las imágenes se sirven desde este mismo dominio.</li>
-<li>No incrustamos contenido de redes sociales ni de otros sitios.</li>
+<li>No incrustamos contenido de redes sociales ni de otros sitios. Los botones de compartir son simples enlaces: solo se contacta con esa red si pulsas uno.</li>
+<li>Cuando reaccionas o votas, tu navegador guarda en su almacenamiento local una marca para recordar tu elección en esa noticia. Es información que se queda en tu dispositivo, no se usa para seguirte y la necesita la función que has pedido; puedes borrarla desde los ajustes del navegador.</li>
 </ul>
 <p>Si en el futuro se añade alguna herramienta que utilice cookies, actualizaremos esta página y pediremos tu consentimiento antes de activarla.</p>
 """)

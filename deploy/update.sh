@@ -9,3 +9,7 @@ if [ "$OLD" != "$NEW" ]; then
   echo "$(date -Is) actualizado $OLD -> $NEW"
   venv/bin/python publish.py
 fi
+# La API se reinicia si cambió su código
+if [ "$OLD" != "$NEW" ] && git diff --name-only "$OLD" "$NEW" | grep -q '^api.py$'; then
+  systemctl restart gamenews-api 2>/dev/null || true
+fi

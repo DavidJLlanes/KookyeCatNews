@@ -1,0 +1,18 @@
+[Unit]
+Description=Kookye Cat News - API de reacciones y encuestas
+After=network.target
+
+[Service]
+WorkingDirectory=/var/www/kookyecat.es
+ExecStart=/var/www/kookyecat.es/venv/bin/python /var/www/kookyecat.es/api.py
+Restart=always
+RestartSec=3
+User=root
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/www/kookyecat.es/data
+
+[Install]
+WantedBy=multi-user.target

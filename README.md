@@ -76,3 +76,11 @@ Las afirmaciones de ausencia («las fuentes no detallan…») no se verifican y 
 
 ## Imágenes
 Cada noticia necesita al menos `min_images` (2) imágenes y admite hasta `max_images` (3). Se toman del propio feed de cada fuente (media:content, enclosure o `<img>` del resumen), se descargan una vez a `data/images/` como WebP (≤1200 px) y se sirven desde `/media/`. Se descartan imágenes pequeñas (<600×300), logos/iconos y casi-duplicadas. Cada imagen muestra crédito y enlace a su fuente. Si un cluster no llega a 2 imágenes se queda en espera (no se redacta) hasta que otra fuente aporte una. Las noticias ya publicadas sin imágenes se completan automáticamente en la siguiente ejecución. Las imágenes son de sus titulares: si alguien pide retirarlas, `python3 run.py unpublish SLUG`.
+
+
+## Interacción (reacciones, encuesta, compartir)
+- `api.py` (stdlib, 127.0.0.1:8787, SQLite en `data/interact.db`) cuenta reacciones (👍 🔥 😮 😐) y votos de encuesta. Sin cookies ni cuentas; los votos duplicados se evitan con un hash de IP+navegador con sal diaria que se borra a las 48 h. Valida origen, tamaño, slug y opción, y limita 40 peticiones/minuto.
+- Cada noticia nueva trae una encuesta de opinión generada por el redactor (`poll`; si no es válida, simplemente no se muestra). Las noticias antiguas solo tienen reacciones y compartir.
+- Compartir son enlaces simples (WhatsApp, X, Telegram, Bluesky) y «Copiar enlace». Sin scripts de terceros.
+- Si la API cae, el bloque de reacciones/encuesta se oculta y el resto de la web sigue igual.
+- Instalación en el VPS (una vez, tras `git pull`): `bash /var/www/kookyecat.es/deploy/install-api.sh` (crea el servicio systemd y añade `include .../deploy/nginx-api.conf;` a los server de kookyecat.es, con copia de seguridad y reversión si `nginx -t` falla).

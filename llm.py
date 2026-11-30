@@ -64,4 +64,5 @@ def _mock(system, user):
         "paragraphs": [
             "Distintos medios coinciden en que la compañía ha confirmado una nueva entrega para su consola de próxima generación, con una ventana de lanzamiento situada en la primavera del año que viene según lo comunicado hasta ahora.",
             "De momento no se han detallado precio, ediciones especiales ni contenido adicional, por lo que habrá que esperar a nuevos comunicados oficiales para conocer el resto de características del proyecto y su calendario definitivo."],
-        "rumor": False})
+        "rumor": False,
+        "poll": {"question": "¿Te interesa esta novedad?", "options": ["Mucho", "Algo", "Nada"]}})

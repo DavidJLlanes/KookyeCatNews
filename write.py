@@ -22,7 +22,8 @@ Reglas estrictas:
 - NO uses verbos que impliquen una decisión o un hecho (retrasar, cancelar, mover, descartar) si las fuentes solo hablan de una estimación, un rumor o lo que dice una persona; usa «según X», «habría» o «cree que».
 - NO escribas frases sobre lo que las fuentes no dicen o no detallan («no se ha concretado», «las fuentes no precisan», «habrá que esperar a más datos»). Cuenta solo lo que sí está en ellas.
 - No menciones que eres una IA ni hables de 'las fuentes' en abstracto; sí puedes citar al medio ('según Eurogamer').
-Responde SOLO con JSON: {"title": str, "dek": str (1 frase), "paragraphs": [str], "rumor": bool}"""
+- Añade una encuesta de opinión para los lectores sobre ESTA noticia: "poll": {"question": str (≤100 caracteres, termina en ?), "options": [2 a 4 respuestas de ≤35 caracteres]}. Debe pedir una opinión o una intención (p. ej. «¿Te lo comprarás?»), no afirmar ningún hecho nuevo, sin cifras ni nombres que no estén en tu texto, y sin tono ofensivo.
+Responde SOLO con JSON: {"title": str, "dek": str (1 frase), "paragraphs": [str], "rumor": bool, "poll": {"question": str, "options": [str]}}"""
 
 VERIFIER_SYSTEM = """Eres un VERIFICADOR de hechos, estricto. Recibes unas FUENTES (pueden estar en español o inglés) y un ARTÍCULO en español (titular incluido).
 Lista TODAS las afirmaciones factuales que hace el artículo (nombres, fechas, cifras, plataformas, atribuciones, causas, valoraciones).
@@ -71,10 +72,26 @@ def find_copy(body, articles, n):
 def copies_source(body, articles, n):
     return find_copy(body, articles, n) is not None
 
+def clean_poll(p, text):
+    """Encuesta válida o None (una encuesta defectuosa no invalida la noticia)."""
+    try:
+        q = p["question"].strip(); opts = [o.strip() for o in p["options"] if isinstance(o, str) and o.strip()]
+    except Exception:
+        return None
+    if not (2 <= len(opts) <= 4) or len(set(o.lower() for o in opts)) != len(opts):
+        return None
+    if not (8 <= len(q) <= 110 and q.endswith("?") and all(len(o) <= 40 for o in opts)):
+        return None
+    nums = set(re.findall(r"\d{2,}", q + " ".join(opts)))
+    if any(n not in text for n in nums):
+        return None
+    return {"question": q, "options": opts}
+
 def draft(cfg, arts, extra=""):
     """Pide un borrador al redactor. Devuelve (art, body, frase_copiada|None)."""
     art = parse_json(complete(cfg, "writer", WRITER_SYSTEM, sources_block(arts) + extra))
     body = "\n\n".join(art["paragraphs"])
+    art["poll"] = clean_poll(art.get("poll"), body + " " + art.get("title", ""))
     wc = len(body.split())
     if not (60 <= wc <= 350):
         raise ValueError(f"longitud fuera de rango ({wc})")
@@ -296,10 +313,11 @@ def run(cfg):
         srcs = [{"name": a["source"], "url": a["url"], "title": a["title"]} for a in arts]
         t = now()
         con.execute(
-            "INSERT INTO stories(cluster_id,slug,title,dek,body,sources,rumor,status,created,published_at,images)"
-            " VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO stories(cluster_id,slug,title,dek,body,sources,rumor,status,created,published_at,images,poll)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
             (cid, slug, art["title"], art.get("dek", ""), body, json.dumps(srcs, ensure_ascii=False),
-             1 if art.get("rumor") else 0, "published", t, t, json.dumps(pics)))
+             1 if art.get("rumor") else 0, "published", t, t, json.dumps(pics),
+             json.dumps(art["poll"], ensure_ascii=False) if art.get("poll") else None))
         con.execute("UPDATE clusters SET status='done', reason=? WHERE id=?", (why, cid))
         sets.append((slug, tokset(art["title"], art.get("dek", ""), *[a["title"] for a in arts])))
         made += 1

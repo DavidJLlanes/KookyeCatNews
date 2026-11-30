@@ -63,6 +63,26 @@ h1,h2,h3{font-family:var(--head);font-weight:800;letter-spacing:-.015em;line-hei
 figure.pic{margin:1.6rem 0}figure.pic img{width:100%;height:auto;display:block;border:1px solid var(--line);background:#05070b}
 figure.pic figcaption{font:400 .72rem/1.5 var(--mono);color:var(--mut);margin-top:.5rem;text-transform:uppercase;letter-spacing:.05em}
 figure.pic figcaption a{color:var(--mut)}
+/* interacción */
+.interact{margin:2rem 0 1rem;border-top:1px solid var(--line);padding-top:1.4rem}
+.doc .interact h2{margin:0 0 .7rem;font:700 .78rem/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.react{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:1.6rem}
+.react button{background:var(--panel);color:var(--fg);border:1px solid var(--line);padding:.5rem .8rem;font:700 .85rem var(--mono);cursor:pointer;display:inline-flex;gap:.5rem;align-items:center;transition:transform .12s,box-shadow .12s,border-color .12s}
+.react button:hover{border-color:var(--blue);transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--blue-d)}
+.react button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);box-shadow:4px 4px 0 var(--blue-d)}
+.react .e{font-size:1.1rem;line-height:1}.react b{font-weight:700;min-width:1ch}
+.poll{border:1px solid var(--line);background:var(--panel);padding:1.1rem 1.2rem;margin-bottom:1.6rem}
+.poll p{margin:0 0 .8rem;font:800 1.15rem/1.3 var(--head)}
+.poll [data-opt]{position:relative;display:flex;justify-content:space-between;gap:1rem;width:100%;text-align:left;background:#05070b;color:var(--fg);border:1px solid var(--line);padding:.7rem .9rem;margin-top:.5rem;font:400 .92rem var(--body);cursor:pointer;overflow:hidden}
+.poll [data-opt]:not(:disabled):hover{border-color:var(--blue)}
+.poll [data-opt]:disabled{cursor:default;opacity:1}
+.poll .bar{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(10,108,255,.35);transition:width .5s;z-index:0}
+.poll [data-opt][aria-pressed=true]{border-color:var(--blue)}
+.poll .lab,.poll .pct{position:relative;z-index:1}.poll .pct{font:700 .85rem var(--mono)}
+.poll .total{margin:.6rem 0 0;font:400 .74rem var(--mono);color:var(--mut)}
+.share{display:flex;flex-wrap:wrap;gap:.5rem .7rem;align-items:center}
+.share a,.share button{background:transparent;color:var(--mut);border:1px solid var(--line);padding:.4rem .75rem;font:700 .72rem var(--mono);text-transform:uppercase;letter-spacing:.06em;text-decoration:none;cursor:pointer}
+.share a:hover,.share button:hover{color:#fff;border-color:var(--blue)}
 /* artículo y páginas */
 .doc{max-width:740px;margin:0 auto;padding:2.4rem 1.25rem 3.5rem}
 .doc h1{font-size:clamp(1.9rem,5vw,2.9rem);margin:.4rem 0 .9rem}
@@ -123,6 +143,29 @@ def foot(cfg):
 <nav aria-label="Pie"><a href="/sobre-el-sitio/">Cómo funciona</a><a href="/correcciones/">Correcciones</a><a href="/contacto/">Contacto</a><a href="/aviso-legal/">Aviso legal</a><a href="/privacidad/">Privacidad</a><a href="/cookies/">Cookies</a><a href="/feed.xml">RSS</a></nav></div>
 <p class="copy-line">© {year} {e(cfg['site_name'])}. Textos redactados con ayuda de IA a partir de fuentes enlazadas y sin revisión humana previa. Marcas y contenidos de terceros pertenecen a sus titulares.</p>
 </div></footer></body></html>"""
+
+REACTS = (("like", "👍", "Me gusta"), ("hype", "🔥", "Hype"), ("wow", "😮", "Sorpresa"), ("meh", "😐", "Meh"))
+
+def interact_html(cfg, s, url):
+    base = cfg["base_url"].rstrip("/")
+    rx = "".join(f'<button type="button" data-kind="{k}" aria-pressed="false" aria-label="{e(n)}"><span class="e" aria-hidden="true">{em}</span>{e(n)} <b>0</b></button>'
+                 for k, em, n in REACTS)
+    poll = ""
+    if s["poll"]:
+        p = json.loads(s["poll"])
+        opts = "".join(f'<button type="button" data-opt="{i}"><span class="bar"></span><span class="lab">{e(o)}</span><span class="pct"></span></button>'
+                       for i, o in enumerate(p["options"]))
+        poll = f'<div class="poll" role="group" aria-label="Encuesta"><p>{e(p["question"])}</p>{opts}<p class="total"></p></div>'
+    from urllib.parse import quote
+    u, t = quote(url, safe=""), quote(s["title"] + " — " + cfg["site_name"], safe="")
+    share = (f'<div class="share"><span class="mut" style="font:400 .74rem var(--mono)">Compartir:</span>'
+             f'<a href="https://wa.me/?text={t}%20{u}" target="_blank" rel="noopener noreferrer">WhatsApp</a>'
+             f'<a href="https://twitter.com/intent/tweet?text={t}&url={u}" target="_blank" rel="noopener noreferrer">X</a>'
+             f'<a href="https://t.me/share/url?url={u}&text={t}" target="_blank" rel="noopener noreferrer">Telegram</a>'
+             f'<a href="https://bsky.app/intent/compose?text={t}%20{u}" target="_blank" rel="noopener noreferrer">Bluesky</a>'
+             f'<button type="button" data-copy>Copiar enlace</button></div>')
+    return (f'<section class="interact" id="interact" data-slug="{e(s["slug"])}" aria-label="Interacción">'
+            f'<div id="live" hidden><h2>¿Qué te ha parecido?</h2><div class="react">{rx}</div>{poll}</div>{share}</section>')
 
 def hero_script():
     # Respeta «reducir movimiento»: se queda el fotograma de portada y el vídeo no se reproduce.
@@ -191,13 +234,13 @@ def build(cfg):
         article = (f'<main id="main" class="doc"><p class="crumbs"><a href="/">← Noticias</a></p>'
                    f'<article><div class="meta"><time datetime="{iso}">{fecha(s["published_at"])}</time>{rumor}</div>'
                    f'<h1>{e(s["title"])}</h1><p class="dek">{e(s["dek"])}</p><div class="body">{body}</div>'
-                   f'<aside class="srcbox"><h2>Fuentes</h2><ul>{lis}</ul></aside>'
+                   f'{interact_html(cfg, s, url)}<aside class="srcbox"><h2>Fuentes</h2><ul>{lis}</ul></aside>'
                    f'<p class="note">Texto redactado con ayuda de IA a partir de las fuentes enlazadas y verificado automáticamente, sin revisión humana previa. '
                    f'¿Ves un error? <a href="/correcciones/">Avísanos</a>. <a href="/sobre-el-sitio/">Cómo funciona</a>.</p></article></main>')
         d = os.path.join(out, "noticias", s["slug"]); os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
             f.write(head(cfg, f"{s['title']} | {cfg['site_name']}", s["dek"], url, "article",
-                         f'<script type="application/ld+json">{ld}</script>', image=(f"{base}/media/{pics[0]['file']}" if pics else None)) + article + foot(cfg))
+                         f'<script type="application/ld+json">{ld}</script>', image=(f"{base}/media/{pics[0]['file']}" if pics else None)) + article + '<script src="/assets/js/interact.js" defer></script>' + foot(cfg))
         n = len(srcs)
         thumb = f'<a class="thumb" href="/noticias/{e(s["slug"])}/" tabindex="-1" aria-hidden="true"><img src="/media/{e(pics[0]["file"])}" alt="" loading="{"eager" if i == 0 else "lazy"}"></a>' if pics else ""
         cards.append(f"""<article class="card{' feat' if i == 0 else ''}">{thumb}<div class="meta"><time datetime="{iso}">{fecha(s['published_at'])}</time>
