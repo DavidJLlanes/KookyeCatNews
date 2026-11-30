@@ -9,7 +9,7 @@ systemctl enable --now gamenews-api
 systemctl restart gamenews-api
 
 INC="include $SITE/deploy/nginx-api.conf;"
-FILES=$(grep -rlE 'server_name[^;]*kookyecat\.es' /etc/nginx/sites-enabled /etc/nginx/conf.d /etc/nginx/vhosts 2>/dev/null | sort -u || true)
+FILES=$(grep -RlE 'server_name[^;]*kookyecat\.es' /etc/nginx/sites-enabled /etc/nginx/conf.d /etc/nginx/vhosts 2>/dev/null | sort -u || true)
 [ -n "$FILES" ] || { echo "No encuentro el vhost de kookyecat.es en /etc/nginx. Añade a mano dentro del server: $INC"; exit 1; }
 for f in $FILES; do
   if grep -qF "nginx-api.conf" "$f"; then echo "$f ya tiene el include"; continue; fi
