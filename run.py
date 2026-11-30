@@ -35,14 +35,20 @@ def main():
         return
     if args[:1] == ["redo"] and len(args) == 2:
         rows = con.execute("SELECT slug,cluster_id FROM stories WHERE status='published'" +
-                           ("" if args[1] == "all" else " AND slug=?"), () if args[1] == "all" else (args[1],)).fetchall()
+                           ("" if args[1] == "all" else " AND slug LIKE ?"),
+                           () if args[1] == "all" else (args[1] + "%",)).fetchall()
+        if not rows:
+            print("ninguna noticia publicada coincide con ese slug"); return
         for r in rows:
             con.execute("DELETE FROM stories WHERE slug=?", (r["slug"],))
             con.execute("UPDATE clusters SET status='new', reason=NULL WHERE id=?", (r["cluster_id"],))
         con.commit(); publish.build(cfg)
         print(f"{len(rows)} noticias retiradas; se volverán a redactar en las próximas ejecuciones"); return
     if args[:1] == ["unpublish"] and len(args) == 2:
-        con.execute("UPDATE stories SET status='unpublished' WHERE slug=?", (args[1],))
+        rows = con.execute("SELECT slug FROM stories WHERE status='published' AND slug LIKE ?", (args[1] + "%",)).fetchall()
+        if len(rows) != 1:
+            print("coincidencias:", [r["slug"] for r in rows] or "ninguna", "- indica un slug que coincida con una sola"); return
+        con.execute("UPDATE stories SET status='unpublished' WHERE slug=?", (rows[0]["slug"],))
         con.commit(); publish.build(cfg); return
     if os.path.exists("PAUSE"):
         print("PAUSE presente: no se publica nada"); return
