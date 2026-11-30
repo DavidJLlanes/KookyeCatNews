@@ -19,7 +19,7 @@ def main():
         for s in con.execute("SELECT slug,status,rumor FROM stories ORDER BY id DESC LIMIT 30"):
             print(f"{s['status']:10} {'R' if s['rumor'] else ' '} {s['slug']}")
         print("--- no publicados ---")
-        for c in con.execute("SELECT id,status,reason FROM clusters WHERE status IN ('held','rejected') ORDER BY id DESC LIMIT 30"):
+        for c in con.execute("SELECT id,status,reason FROM clusters WHERE status IN ('held','rejected','duplicate') ORDER BY id DESC LIMIT 30"):
             print(f"cluster {c['id']:5} {c['status']:9} {c['reason']}")
         return
     if args[:1] == ["requeue"]:

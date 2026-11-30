@@ -2,7 +2,7 @@ import json, re, sys
 from datetime import datetime, timezone
 from db import connect, load_config, now
 from llm import complete, parse_json
-from cluster import norm
+from cluster import norm, tokens
 
 WRITER_SYSTEM = """Eres redactor de un medio de videojuegos en español de España.
 Recibes varias fuentes sobre la MISMA noticia. Escribe una pieza ORIGINAL que las sintetice.
@@ -76,6 +76,25 @@ def is_peak(cfg, dt=None):
         return False
     return any(a <= dt.hour < b for a, b in cfg.get("peak_hours_utc", []))
 
+def tokset(*texts):
+    out = set()
+    for t in texts:
+        out |= tokens(t)
+    return out
+
+def is_dup(tk, sets, shared_min=4, contain=0.5):
+    """Devuelve el slug de una noticia reciente sobre lo mismo, o None."""
+    for slug, st in sets:
+        inter = len(tk & st)
+        if inter >= shared_min and inter / max(1, min(len(tk), len(st))) >= contain:
+            return slug
+    return None
+
+def recent_sets(con, hours):
+    rows = con.execute("SELECT slug,title,dek,sources FROM stories WHERE status='published' AND published_at>=?",
+                       (now() - hours * 3600,)).fetchall()
+    return [(r["slug"], tokset(r["title"], r["dek"], *[x["title"] for x in json.loads(r["sources"])])) for r in rows]
+
 def run(cfg):
     if is_peak(cfg):
         print("[write] hora punta de la API: se pospone la redacción (las historias quedan en cola)")
@@ -95,6 +114,7 @@ def run(cfg):
         WHERE c.status='new' AND NOT EXISTS (SELECT 1 FROM stories s WHERE s.cluster_id=c.id)
         ORDER BY (SELECT MAX(published) FROM articles WHERE cluster_id=c.id) DESC""").fetchall()
     made = 0
+    sets = recent_sets(con, cfg.get("dedupe_hours", 72))
     for row in cands:
         if made >= budget:
             break
@@ -112,6 +132,11 @@ def run(cfg):
                         (f"tema sensible: {kw}", cid))
             print(f"[write] cluster {cid} retenido ({kw})")
             continue
+        dup = is_dup(tokset(*[a["title"] for a in arts]), sets)
+        if dup:
+            con.execute("UPDATE clusters SET status='duplicate', reason=? WHERE id=?", (f"similar a {dup}", cid))
+            print(f"[write] cluster {cid} duplicado de {dup}")
+            continue
         try:
             art, body, hit = draft(cfg, arts)
             if hit:  # un reintento indicando la frase exacta que se copió
@@ -126,6 +151,11 @@ def run(cfg):
                 f"FUENTES:\n{sources_block(arts)}\n\nARTÍCULO:\n{art['title']}\n{body}"))
             if not ver.get("supported") or ver.get("unsupported_claims"):
                 raise ValueError(f"verificación fallida: {ver.get('unsupported_claims')}")
+            dup = is_dup(tokset(art["title"], art.get("dek", "")), sets)
+            if dup:
+                con.execute("UPDATE clusters SET status='duplicate', reason=? WHERE id=?", (f"similar a {dup}", cid))
+                print(f"[write] cluster {cid} duplicado de {dup} (tras redactar)")
+                continue
         except Exception as e:
             con.execute("UPDATE clusters SET status='rejected', reason=? WHERE id=?",
                         (str(e)[:300], cid))
@@ -142,6 +172,7 @@ def run(cfg):
             (cid, slug, art["title"], art.get("dek", ""), body, json.dumps(srcs, ensure_ascii=False),
              1 if art.get("rumor") else 0, "published", t, t))
         con.execute("UPDATE clusters SET status='done', reason=? WHERE id=?", (why, cid))
+        sets.append((slug, tokset(art["title"], art.get("dek", ""), *[a["title"] for a in arts])))
         made += 1
         print(f"[write] publicada: {slug}")
     con.commit()
