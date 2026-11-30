@@ -2,7 +2,8 @@ import json, re, sys, unicodedata
 from datetime import datetime, timezone
 from db import connect, load_config, now
 from llm import complete, parse_json
-from cluster import norm, tokens
+from cluster import norm, tokens, STOP
+import os
 
 WRITER_SYSTEM = """Eres redactor de un medio de videojuegos en español de España.
 Recibes varias fuentes sobre la MISMA noticia. Escribe una pieza ORIGINAL que las sintetice.
@@ -15,6 +16,7 @@ Reglas estrictas:
 - NO uses comillas para citar: no pongas entre comillas traducciones; solo puedes citar literalmente si el texto de la fuente está en español y lo copias idéntico.
 - NO uses intensificadores ni valoraciones (notable, histórico, masivo, espectacular, polémico...) salvo que aparezcan en las fuentes. Tampoco cifras, fechas ni plataformas que no estén en ellas.
 - El titular no puede afirmar más que las fuentes: si algo es rumor, opinión o estimación de una persona, el titular debe atribuirlo (p. ej. «según X», «habría»).
+- NO escribas frases sobre lo que las fuentes no dicen o no detallan («no se ha concretado», «las fuentes no precisan», «habrá que esperar a más datos»). Cuenta solo lo que sí está en ellas.
 - No menciones que eres una IA ni hables de 'las fuentes' en abstracto; sí puedes citar al medio ('según Eurogamer').
 Responde SOLO con JSON: {"title": str, "dek": str (1 frase), "paragraphs": [str], "rumor": bool}"""
 
@@ -73,21 +75,48 @@ def draft(cfg, arts, extra=""):
         raise ValueError(f"longitud fuera de rango ({wc})")
     return art, body, find_copy(body, arts, cfg["max_shared_ngram"])
 
+META = re.compile(
+    r"\bno (?:se )?(?:detall|concret|especific|precis|aclar|mencion|incluy|revel|ofrec|aport|facilit|indic)\w*"
+    r"|\bsin (?:detallar|concretar|especificar|precisar)\b|\bqueda por (?:conocer|concretar|aclarar)\b"
+    r"|\bhabrá que esperar\b|\bno (?:ha|han) sido (?:confirmad|verificad|detallad)\w*|\bsin confirmar\b"
+    r"|\bno aparec\w+ detallad\w+|\bno (?:ha|han) (?:confirmado|comentado|respondido)\b", re.I)
+
+def evidence_ok(ev, hay):
+    """La evidencia puede venir en varios fragmentos (separados por coma, «y», «...» o «;»); cada uno debe existir literalmente en las fuentes."""
+    parts = [p for p in re.split(r"\s*(?:\.\.\.|…|;|\||,|\by\b|\be\b)\s*", ev or "") if p.strip()]
+    if not parts:
+        return False
+    for p in parts:
+        t = norm(p)
+        if not t or (len(t) < 2 and (t[0] in STOP or len(t[0]) <= 2)):
+            return False
+        if (" " + " ".join(t) + " ") not in hay:
+            return False
+    return True
+
 def verify(cfg, arts, art, body):
-    """Devuelve la lista de problemas (vacía = verificado). Cada afirmación necesita evidencia que exista literalmente en las fuentes."""
+    """Devuelve la lista de problemas (vacía = verificado). Cada afirmación necesita evidencia literal en las fuentes;
+    las afirmaciones de ausencia («no se detalla…») no son verificables y se ignoran."""
     block = sources_block(arts)
     ver = parse_json(complete(cfg, "verifier", VERIFIER_SYSTEM,
                               f"FUENTES:\n{block}\n\nARTÍCULO:\n{art['title']}\n{body}"))
-    claims = ver.get("claims") or []
+    claims = [c for c in (ver.get("claims") or []) if not META.search(c.get("claim", ""))]
     if not claims:
-        return ["el verificador no devolvió afirmaciones"]
+        return ["el verificador no devolvió afirmaciones verificables"]
     hay = " " + " ".join(norm(block)) + " "
     problems = []
     for c in claims:
-        ev = " ".join(norm(c.get("evidence", "")))
-        if not ev or (" " + ev + " ") not in hay:
-            problems.append(f"sin evidencia literal: {c.get('claim', '')[:120]}")
+        if not evidence_ok(c.get("evidence", ""), hay):
+            problems.append(f"sin evidencia literal: {c.get('claim', '')[:140]} || evidencia dada: {str(c.get('evidence', ''))[:120]}")
     return problems
+
+def log_reject(cfg, cid, title, reason):
+    try:
+        path = os.path.join(os.path.dirname(cfg["db_path"]) or ".", "rejects.log")
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"t": now(), "cluster": cid, "title": title, "reason": reason}, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
 
 def sources_block(arts):
     out = []
@@ -195,7 +224,7 @@ def run(cfg):
                 problems = verify(cfg, arts, art, body)
                 if not problems:
                     break
-                last = "verificación fallida: " + "; ".join(problems)[:250]
+                last = "verificación fallida: " + "; ".join(problems)[:1500]
                 extra = ("\n\nATENCIÓN: tu borrador anterior contenía afirmaciones SIN respaldo en las fuentes: "
                          + "; ".join(problems)[:600] + ". Reescribe la pieza eliminándolas o suavizándolas "
                          "hasta que digan exactamente lo que dicen las fuentes, y sin comillas ni intensificadores.")
@@ -209,6 +238,7 @@ def run(cfg):
         except Exception as e:
             con.execute("UPDATE clusters SET status='rejected', reason=? WHERE id=?",
                         (str(e)[:300], cid))
+            log_reject(cfg, cid, " | ".join(a["title"] for a in arts)[:200], str(e))
             print(f"[write] cluster {cid} rechazado: {e}", file=sys.stderr)
             continue
         slug = slugify(art["title"])

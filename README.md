@@ -61,3 +61,7 @@ El verificador debe copiar, para cada afirmación del texto (titular incluido), 
 - La evidencia puede ser el nombre del medio (para «según X»); el verificador ya no lista «lo que falta» como error.
 - El detector de copia ignora secuencias formadas mayormente por nombres propios y cifras, y exige 10 palabras seguidas (`max_shared_ngram`).
 - `max_clusters_per_run` limita cuántas historias se intentan por ejecución (control de gasto).
+
+## Diagnóstico de rechazos
+Cada rechazo se guarda completo en `data/rejects.log` (JSON por línea) con la evidencia que dio el verificador. `tail -n 5 data/rejects.log` para ver por qué falla.
+Las afirmaciones de ausencia («las fuentes no detallan…») no se verifican y el redactor tiene prohibido escribirlas. La evidencia puede ir en varios fragmentos (cada uno literal).
