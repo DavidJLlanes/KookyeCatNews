@@ -2,7 +2,7 @@ import html, json, os, shutil, time
 from email.utils import formatdate
 from db import connect, load_config
 from pages import build_pages
-import seo
+import seo, indexnow
 from seo import SECTIONS, sections_of, cut, title_tag, asset_ver, ld_home, ld_article, ld_list, iso, iso_colon
 
 CSS = r"""
@@ -289,10 +289,12 @@ def build(cfg):
     for s in stories:
         s["pics"] = json.loads(s["images"] or "[]")
         s["secs"] = sections_of(s)
-        for p in s["pics"]:
+        for k, p in enumerate(s["pics"], 1):          # nombre descriptivo: <slug>-<n>-<hash>.webp (SEO de imágenes)
+            src = p["file"]
+            p["file"] = f"{s['slug'][:50].strip('-')}-{k}-{src[:6]}.webp"
             used.add(p["file"])
-            if os.path.exists(os.path.join(media_src, p["file"])):
-                shutil.copy2(os.path.join(media_src, p["file"]), os.path.join(media_dst, p["file"]))
+            if os.path.exists(os.path.join(media_src, src)):
+                shutil.copy2(os.path.join(media_src, src), os.path.join(media_dst, p["file"]))
     for fn in os.listdir(media_dst):                  # imágenes de noticias retiradas
         if fn not in used:
             os.remove(os.path.join(media_dst, fn))
@@ -319,7 +321,19 @@ def build(cfg):
             lazy = ' fetchpriority="high" decoding="async"' if eager else ' loading="lazy" decoding="async"'
             return (f'<figure class="pic"><img src="/media/{e(p["file"])}" width="{p["w"]}" height="{p["h"]}" alt="{e(alt)}"{lazy}>'
                     f'<figcaption>Imagen: <a href="{e(p["url"])}" target="_blank" rel="nofollow noopener noreferrer">{e(p["credit"])}</a></figcaption></figure>')
-        paras = [f"<p>{e(p)}</p>" for p in s["body"].split("\n\n")]
+        linked = set()
+        def autolink(t):
+            """Enlaza la primera mención de cada juego con página propia (enlazado interno)."""
+            t = e(t)
+            for g in s["game_list"]:
+                gs = seo.slugify(g)
+                if gs in game_ok and gs not in linked:
+                    m = re.search(r"(?<![\w>])" + re.escape(e(g)) + r"(?![\w])", t)
+                    if m:
+                        t = t[:m.start()] + f'<a href="/juegos/{gs}/">{m.group(0)}</a>' + t[m.end():]
+                        linked.add(gs)
+            return t
+        paras = [f"<p>{autolink(p)}</p>" for p in s["body"].split("\n\n")]
         for k, p in enumerate(pics[1:], 1):
             paras.insert(min(2 + 2 * (k - 1), len(paras)) + (k - 1), fig(p, k))
         body = (fig(pics[0], 0, True) if pics else "") + "".join(paras)
@@ -328,9 +342,7 @@ def build(cfg):
             f'<a class="chip" href="/juegos/{seo.slugify(g)}/">{e(game_ok[seo.slugify(g)]["name"])}</a>' for g in s["game_list"] if seo.slugify(g) in game_ok)
         lis = "".join(f'<li><a href="{e(x["url"])}" target="_blank" rel="nofollow noopener noreferrer">{e(x["name"])}</a>'
                       f' <span class="mut">· {e(x["title"])}</span></li>' for x in srcs)
-        rel = [r for r in stories if r["slug"] != s["slug"] and set(r["secs"]) & set(s["secs"])][:3]
-        if len(rel) < 3:
-            rel += [r for r in stories if r["slug"] != s["slug"] and r not in rel][:3 - len(rel)]
+        rel = seo.related(stories, s)
         related = (f'<nav class="related" aria-label="Más noticias"><h2>Más noticias</h2><ul>' +
                    "".join(f'<li><a href="/noticias/{e(r["slug"])}/">{e(r["title"])}</a></li>' for r in rel) + "</ul></nav>") if rel else ""
         article = (f'<main id="main" class="doc"><p class="crumbs"><a href="/">Inicio</a></p>'
@@ -343,8 +355,10 @@ def build(cfg):
         first = pics[0] if pics else None
         pre = (f'<link rel="preload" as="image" href="/media/{first["file"]}" fetchpriority="high">' if first else "")
         write(out, f"noticias/{s['slug']}",
-              head(cfg, title_tag(s["title"], cfg["site_name"]), cut(s["dek"], 155), url, "article",
-                   seo.ld_article(cfg, base, s, url, pics, srcs, s["secs"]),
+              head(cfg, seo.seo_title_of(s, cfg["site_name"]), seo.meta_of(s), url, "article",
+                   seo.ld_article(cfg, base, s, url, pics, srcs, s["secs"]) + "".join(
+                       f'<meta property="article:section" content="{e(SECTIONS[k][0])}">' for k in s["secs"][:1]) + "".join(
+                       f'<meta property="article:tag" content="{e(t)}">' for t in ([SECTIONS[k][0] for k in s["secs"]] + s["game_list"])),
                    image=(f"{base}/media/{first['file']}" if first else None), img_wh=((first["w"], first["h"]) if first else None),
                    published=iso_colon(s["published_at"]), preload=pre, css_v=css_v)
               + article + f'<script src="/assets/js/interact.js?v={js_v}" defer></script>' + foot(cfg, live_secs))
@@ -465,6 +479,7 @@ def build(cfg):
                    "background_color": "#000000", "theme_color": "#000000", "lang": "es",
                    "icons": [{"src": "/assets/img/icon-192.png", "sizes": "192x192", "type": "image/png"},
                              {"src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png"}]}, f, ensure_ascii=False)
+    indexnow.submit_new(cfg, base, [f"{base}/noticias/{s['slug']}/" for s in stories[:100]] + ([base + "/"] if stories else []), out)
     print(f"[publish] {len(stories)} noticias, {len(live_secs)} secciones ({len(indexable_secs)} indexables) en {out}/")
 
 if __name__ == "__main__":

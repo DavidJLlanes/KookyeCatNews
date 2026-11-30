@@ -24,7 +24,9 @@ Reglas estrictas:
 - No menciones que eres una IA ni hables de 'las fuentes' en abstracto; sí puedes citar al medio ('según Eurogamer').
 - Añade una encuesta de opinión para los lectores sobre ESTA noticia: "poll": {"question": str (≤100 caracteres, termina en ?), "options": [2 a 4 respuestas de ≤35 caracteres]}. Debe pedir una opinión o una intención (p. ej. «¿Te lo comprarás?»), no afirmar ningún hecho nuevo, sin cifras ni nombres que no estén en tu texto, y sin tono ofensivo.
 - "games": lista (máx. 3) con los nombres de los videojuegos o sagas de los que trata la noticia, escritos tal cual aparecen en tu texto o titular. Lista vacía si no trata de un juego concreto (p. ej. una noticia de industria).
-Responde SOLO con JSON: {"title": str, "dek": str (1 frase), "paragraphs": [str], "rumor": bool, "poll": {"question": str, "options": [str]}, "games": [str]}"""
+- "seo_title": titular para buscadores de 35 a 60 caracteres, con el nombre del juego o la empresa al principio. Mismas reglas que el titular: no afirmes más que las fuentes y atribuye los rumores («según X», «habría»). Sin clickbait ni mayúsculas gritadas.
+- "meta": descripción para buscadores de 110 a 155 caracteres que resuma la noticia con hechos del texto, en una o dos frases completas, sin cifras ni nombres que no estén en el texto.
+Responde SOLO con JSON: {"title": str, "dek": str (1 frase), "paragraphs": [str], "rumor": bool, "poll": {"question": str, "options": [str]}, "games": [str], "seo_title": str, "meta": str}"""
 
 VERIFIER_SYSTEM = """Eres un VERIFICADOR de hechos, estricto. Recibes unas FUENTES (pueden estar en español o inglés) y un ARTÍCULO en español (titular incluido).
 Lista TODAS las afirmaciones factuales que hace el artículo (nombres, fechas, cifras, plataformas, atribuciones, causas, valoraciones).
@@ -36,9 +38,19 @@ En "evidence" copia, sin retocarlo, un fragmento corto de las FUENTES que lo res
 No incluyas comentarios sobre lo que falta en el artículo ni en las fuentes.
 Responde SOLO con JSON: {"claims": [{"claim": str, "supported": bool, "evidence": str}]}"""
 
-def slugify(t):
-    s = "-".join(norm(t))[:70].strip("-")
-    return s or "noticia"
+SLUG_STOP = {"de", "la", "el", "en", "para", "por", "con", "que", "los", "las", "un", "una", "y", "a", "al", "del", "se",
+             "su", "sus", "lo", "es", "ha", "han", "como", "mas", "o", "e"}
+
+def slugify(t, maxlen=64):
+    """Slug corto con las palabras clave, sin palabras vacías y cortado siempre en límite de palabra."""
+    words = [x for x in norm(t) if x not in SLUG_STOP] or norm(t)
+    out = ""
+    for x in words:
+        cand = x if not out else out + "-" + x
+        if len(cand) > maxlen:
+            break
+        out = cand
+    return out or "noticia"
 
 WORD = re.compile(r"[A-Za-zÀ-ÿ0-9]+")
 
@@ -103,6 +115,10 @@ def draft(cfg, arts, extra=""):
     """Pide un borrador al redactor. Devuelve (art, body, frase_copiada|None)."""
     art = parse_json(complete(cfg, "writer", WRITER_SYSTEM, sources_block(arts) + extra))
     body = "\n\n".join(art["paragraphs"])
+    st = (art.get("seo_title") or "").strip()
+    art["seo_title"] = st if 20 <= len(st) <= 62 else None
+    mt = re.sub(r"\s+", " ", (art.get("meta") or "")).strip()
+    art["meta"] = mt if 90 <= len(mt) <= 160 else None
     art["games"] = clean_games(art.get("games"), art.get("title", "") + " " + art.get("dek", "") + " " + body)
     art["poll"] = clean_poll(art.get("poll"), body + " " + art.get("title", ""))
     wc = len(body.split())
@@ -133,7 +149,7 @@ def verify(cfg, arts, art, body):
     1) El modelo da un veredicto por afirmación; 2) comprobaciones deterministas de lo más arriesgado:
     cifras inventadas, citas literales, intensificadores ausentes de las fuentes y evidencia fabricada."""
     block = sources_block(arts)
-    text = art["title"] + "\n" + body
+    text = "\n".join(x for x in (art["title"], art.get("dek"), art.get("seo_title"), art.get("meta")) if x) + "\n" + body
     ver = parse_json(complete(cfg, "verifier", VERIFIER_SYSTEM, f"FUENTES:\n{block}\n\nARTÍCULO:\n{text}"))
     claims = [c for c in (ver.get("claims") or []) if not META.search(c.get("claim", ""))]
     problems = []
@@ -326,12 +342,12 @@ def run(cfg):
         srcs = [{"name": a["source"], "url": a["url"], "title": a["title"]} for a in arts]
         t = now()
         con.execute(
-            "INSERT INTO stories(cluster_id,slug,title,dek,body,sources,rumor,status,created,published_at,images,poll,games)"
-            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO stories(cluster_id,slug,title,dek,body,sources,rumor,status,created,published_at,images,poll,games,seo_title,meta)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (cid, slug, art["title"], art.get("dek", ""), body, json.dumps(srcs, ensure_ascii=False),
              1 if art.get("rumor") else 0, "published", t, t, json.dumps(pics),
              json.dumps(art["poll"], ensure_ascii=False) if art.get("poll") else None,
-             json.dumps(art.get("games") or [], ensure_ascii=False)))
+             json.dumps(art.get("games") or [], ensure_ascii=False), art.get("seo_title"), art.get("meta")))
         con.execute("UPDATE clusters SET status='done', reason=? WHERE id=?", (why, cid))
         sets.append((slug, tokset(art["title"], art.get("dek", ""), *[a["title"] for a in arts])))
         made += 1

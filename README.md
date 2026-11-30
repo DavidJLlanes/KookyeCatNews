@@ -97,3 +97,12 @@ Cada noticia necesita al menos `min_images` (2) imágenes y admite hasta `max_im
 - **Vigilancia:** `deploy/healthcheck.sh` cada hora; avisa por `ALERT_EMAIL` o `ALERT_WEBHOOK` (en `/etc/gamenews.env`) si la generación se para, pasan 12 h sin noticias, la API/web caen, el disco supera el 90 % o existe `PAUSE`.
 - **Seguridad:** `deploy/harden-check.sh` informa (sin cambiar nada) de SSH, ufw, fail2ban, actualizaciones, permisos de secretos, cabeceras y redirecciones.
 - **Instalación de todo lo anterior (una vez):** `bash deploy/install-extras.sh`.
+
+## SEO por noticia (automático)
+- **Al redactar**, el modelo devuelve además `seo_title` (35–60 car.) y `meta` (110–155 car.); ambos pasan por el verificador de hechos junto con titular y subtítulo. Si no cumplen la longitud, se usa el titular y el subtítulo (nunca se rechaza una noticia por esto).
+- **Slug** corto con palabras clave, sin palabras vacías y cortado en límite de palabra. Las URLs ya publicadas no cambian.
+- **Imágenes** con nombre descriptivo (`<slug>-1-<hash>.webp`), alt, dimensiones, crédito y `fetchpriority` en la principal.
+- **Enlazado interno automático:** primera mención de cada juego con página propia → `/juegos/<juego>/`; bloque «Más noticias» por juego > sección > recientes; chips de sección y juego.
+- **Marcado:** `NewsArticle` con `about` (VideoGame), `articleSection`, `keywords`, `wordCount`; `BreadcrumbList`; `article:section` y `article:tag`.
+- **IndexNow** (Bing, Yandex, Seznam, Naver): cada noticia nueva se notifica sola al publicarse; la clave se crea en `data/indexnow.key` y se publica como `/<clave>.txt`. Se desactiva con `"indexnow": false`. Google se alimenta del sitemap y del `news-sitemap.xml`.
+- **Control de calidad:** `python3 run.py seo` lista las noticias con avisos (title/description, imágenes, texto corto) y `python3 tests/seo_check.py public` audita el HTML generado.

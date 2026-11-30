@@ -126,7 +126,7 @@ def news_sitemap(cfg, base, stories, hours=48):
 def rss(cfg, base, stories, media_dir):
     items = []
     for s in stories[:30]:
-        pics = json.loads(s["images"] or "[]")
+        pics = s.get("pics") or json.loads(s["images"] or "[]")
         enc = ""
         if pics:
             p = os.path.join(media_dir, pics[0]["file"])
@@ -144,3 +144,42 @@ def rss(cfg, base, stories, media_dir):
 
 def robots(base):
     return f"User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: {base}/sitemap.xml\nSitemap: {base}/news-sitemap.xml\n"
+
+# --- calidad SEO por noticia
+def seo_title_of(s, site):
+    t = (s.get("seo_title") or "").strip()
+    return t if t else title_tag(s["title"], site)
+
+def meta_of(s):
+    m = re.sub(r"\s+", " ", s.get("meta") or "").strip()
+    return m if 90 <= len(m) <= 160 else cut(s["dek"], 155)
+
+def lint_story(s, site):
+    """Lista de problemas SEO de una noticia (vacía = correcta)."""
+    out = []
+    t, m = seo_title_of(s, site), meta_of(s)
+    if len(t) > 62: out.append(f"title largo ({len(t)})")
+    if len(t) < 20: out.append(f"title corto ({len(t)})")
+    if len(m) < 90: out.append(f"description corta ({len(m)})")
+    if not s.get("seo_title"): out.append("sin seo_title propio (se usa el titular)")
+    if not s.get("meta"): out.append("sin meta propia (se usa el subtítulo)")
+    try:
+        n = len(json.loads(s.get("images") or "[]"))
+    except ValueError:
+        n = 0
+    if n < 2: out.append(f"{n} imagen(es)")
+    if len(s["slug"]) > 70: out.append("slug largo")
+    if len(s["body"].split()) < 100: out.append(f"texto corto ({len(s['body'].split())} palabras)")
+    return out
+
+def related(stories, s, n=3):
+    """Noticias relacionadas: mismo juego (peso 3) > misma sección (2) > más recientes."""
+    sg, ss = set(s.get("game_list") or []), set(s.get("secs") or [])
+    sc = []
+    for r in stories:
+        if r["slug"] == s["slug"]:
+            continue
+        score = 3 * len(sg & set(r.get("game_list") or [])) + 2 * len(ss & set(r.get("secs") or []))
+        sc.append((score, r["published_at"], r))
+    sc.sort(key=lambda x: (-x[0], -x[1]))
+    return [r for _, _, r in sc[:n]]

@@ -4,6 +4,7 @@
   python3 run.py list            # últimas noticias, rechazadas y retenidas
   python3 run.py show SLUG       # texto completo y fuentes de una noticia (basta el principio del slug)
   python3 run.py redo SLUG|all   # retira y vuelve a redactar con las reglas actuales
+  python3 run.py seo             # avisos SEO por noticia (title/description, imágenes, longitud)
   python3 run.py requeue         # devuelve a la cola los clusters rechazados
   python3 run.py unpublish SLUG  # retira una noticia y regenera el sitio
 Pausa de emergencia: crea un archivo llamado PAUSE en esta carpeta."""
@@ -23,6 +24,14 @@ def main():
         for c in con.execute("SELECT id,status,reason FROM clusters WHERE status IN ('held','rejected','duplicate','skipped') ORDER BY id DESC LIMIT 30"):
             print(f"cluster {c['id']:5} {c['status']:9} {c['reason']}")
         return
+    if args[:1] == ["seo"]:
+        import seo as _seo
+        bad = 0
+        for s in con.execute("SELECT * FROM stories WHERE status='published' ORDER BY published_at DESC").fetchall():
+            probs = _seo.lint_story(dict(s), cfg["site_name"])
+            if probs:
+                bad += 1; print(f"{s['slug'][:60]:60} " + "; ".join(probs))
+        print(f"{bad} noticias con avisos SEO"); return
     if args[:1] == ["requeue"]:
         n = con.execute("UPDATE clusters SET status='new', reason=NULL WHERE status='rejected'").rowcount
         con.commit(); print(f"{n} clusters rechazados vuelven a la cola"); return
