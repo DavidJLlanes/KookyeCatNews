@@ -183,11 +183,11 @@ def recent_sets(con, hours):
     return [(r["slug"], tokset(r["title"], r["dek"], *[x["title"] for x in json.loads(r["sources"])])) for r in rows]
 
 def low_value(arts, cfg):
-    """Palabra clave de poco valor (guías evergreen, Wordle…) en al menos la mitad de los titulares del grupo."""
+    """Palabra clave de poco valor (guías evergreen, Wordle…) en al menos un tercio de los titulares del grupo."""
     kws = [k.lower() for k in cfg.get("skip_keywords", [])]
     hits = [next((k for k in kws if k in a["title"].lower()), None) for a in arts]
     n = sum(1 for h in hits if h)
-    return next((h for h in hits if h), None) if n * 2 >= len(arts) else None
+    return next((h for h in hits if h), None) if n * 3 >= len(arts) else None
 
 def run(cfg):
     if is_peak(cfg):
