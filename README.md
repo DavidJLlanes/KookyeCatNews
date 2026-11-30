@@ -117,3 +117,9 @@ Cada noticia necesita al menos `min_images` (2) imágenes y admite hasta `max_im
 - **Reacciones:** contador destacado y animación al pulsar; la encuesta resalta la opción líder.
 - **Aviso de noticias nuevas:** la portada consulta `latest.json` cada 3 min (sin caché) y ofrece actualizar.
 - Mascota en el estado vacío y en la 404.
+
+## Pulido visual (v2)
+- **Imágenes:** filtro de imágenes «pobres» (planas, casi negras o casi blancas) en `images.fetch`; recorte alineado hacia arriba; color de carga por imagen; miniaturas de 640 px con `srcset` (`<slug>-<n>-<hash>-640.webp`).
+- **Portada:** hero compacto (sin barra inferior), noticia destacada con el titular sobre la imagen, «Lo más votado» como banda de tarjetas con número grande.
+- **Imagen social automática** por noticia (`/og/<slug>-<hash>.jpg`, 1200×630) generada con Pillow a partir de la primera foto, el titular (Archivo 800 en `assets/src/archivo-800.ttf`), plataforma y marca. Se usa en `og:image`/`twitter:image` y se regenera si cambia el titular o la foto.
+- Tipografía del artículo (columna de ~66 caracteres, primer párrafo destacado), colores de plataforma más sobrios y animación de entrada de tarjetas (desactivada con «reducir movimiento»).

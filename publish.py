@@ -28,7 +28,7 @@ img,video{max-width:100%}a{color:var(--cyan)}a:hover{color:var(--hi)}
 .nav a{color:var(--mut);text-decoration:none}.nav a:hover{color:var(--hi)}
 @media(max-width:520px){.nav .opt{display:none}.brand{font-size:1.05rem}}
 /* hero */
-.hero{position:relative;isolation:isolate;overflow:hidden;background:var(--bg);border-bottom:1px solid var(--line);padding:clamp(2.6rem,9vw,6rem) 0 clamp(2.4rem,8vw,5rem);text-align:center}
+.hero{position:relative;isolation:isolate;overflow:hidden;background:var(--bg);border-bottom:1px solid var(--line);padding:clamp(1.8rem,6vw,4rem) 0 clamp(1.6rem,5vw,3.2rem);text-align:center}
 .hero::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(60% 70% at 50% 0%,rgba(10,108,255,.42),rgba(0,58,153,.12) 55%,transparent 80%),radial-gradient(40% 50% at 85% 100%,rgba(47,208,255,.14),transparent 70%)}
 .hero::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.5;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 85%);mask-image:linear-gradient(180deg,#000,transparent 85%)}
 .eyebrow{font:700 .74rem var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--cyan)}
@@ -36,11 +36,8 @@ img,video{max-width:100%}a{color:var(--cyan)}a:hover{color:var(--hi)}
 .hero-title span{display:block;white-space:nowrap}
 .hero-title .g{color:var(--blue);text-shadow:.045em .045em 0 var(--blue-d),0 0 .5em rgba(10,108,255,.45)}
 @media(min-width:760px){.hero-title{flex-direction:row;justify-content:center;gap:.22em;line-height:.9;font-size:clamp(4rem,9vw,7rem)}}
-.hero h1{font:400 clamp(1rem,2.6vw,1.35rem)/1.5 var(--mono);color:var(--mut);margin:1.6rem auto 0;max-width:40rem;letter-spacing:0;text-wrap:balance}
+.hero h1{font:400 clamp(1rem,2.6vw,1.35rem)/1.5 var(--mono);color:var(--mut);margin:1.2rem auto 0;max-width:40rem;letter-spacing:0;text-wrap:balance}
 .hero h1 b{color:var(--fg);font-weight:700}
-.hero-bar{background:var(--panel);border-bottom:1px solid var(--line)}
-.hero-bar .wrap{display:flex;flex-wrap:wrap;gap:.8rem 1.4rem;align-items:center;justify-content:space-between;padding-top:1rem;padding-bottom:1rem}
-.hero-bar p{margin:0;color:var(--mut);font:400 .9rem/1.5 var(--mono)}
 .btn{display:inline-block;background:var(--blue);color:#fff;padding:.7rem 1.1rem;font:700 .8rem var(--mono);text-transform:uppercase;letter-spacing:.06em;text-decoration:none;box-shadow:5px 5px 0 var(--blue-d);transition:transform .12s,box-shadow .12s}
 .btn:hover{color:#fff;transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--blue-d)}
 /* portada */
@@ -59,18 +56,27 @@ h1,h2,h3{font-family:var(--head);font-weight:800;letter-spacing:-.015em;line-hei
 .empty{padding:3rem 0;color:var(--mut)}
 /* imágenes */
 .thumb{display:block;margin:-1.3rem -1.4rem 1rem;aspect-ratio:16/9;overflow:hidden;background:var(--deep)}
-.thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.thumb img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block;transition:transform .3s}
 .card:hover .thumb img{transform:scale(1.03)}
-@media(min-width:760px){.card.feat{display:grid;grid-template-columns:1.15fr 1fr;gap:0 1.6rem;align-items:start}.card.feat .thumb{margin:-1.3rem 0 -1.2rem -1.4rem;height:calc(100% + 2.5rem);aspect-ratio:auto;min-height:260px;grid-row:1/4}}
+.card.feat.has{padding:0;display:grid;border-color:var(--line);overflow:hidden}
+.card.feat.has>*{grid-area:1/1}
+.card.feat.has .thumb{margin:0;aspect-ratio:auto;min-height:clamp(380px,62vw,560px);height:100%}
+.card.feat.has .fb{align-self:end;padding:4.5rem clamp(1.1rem,3vw,2rem) clamp(1.1rem,2.6vw,1.8rem);background:linear-gradient(180deg,transparent,rgba(0,0,0,.78) 45%,rgba(0,0,0,.92));color:#fff;pointer-events:none}
+.card.feat.has .fb a,.card.feat.has .fb h2 a{pointer-events:auto}
+.card.feat.has h2{font-size:clamp(1.85rem,4.6vw,3.2rem);line-height:1.04;margin:.55rem 0 .7rem;letter-spacing:-.025em;max-width:22ch}
+.card.feat.has h2 a,.card.feat.has p,.card.feat.has .meta{color:#fff}
+.card.feat.has p{max-width:60ch;color:#dbe3f2;font-size:1.02rem}
+.card.feat.has .meta{color:#c4cee3}
+.card.feat.has .thumb img{object-position:50% 22%}
 figure.pic{margin:1.6rem 0}figure.pic img{width:100%;height:auto;display:block;border:1px solid var(--line);background:var(--deep)}
 figure.pic figcaption{font:400 .72rem/1.5 var(--mono);color:var(--mut);margin-top:.5rem;text-transform:uppercase;letter-spacing:.05em}
 figure.pic figcaption a{color:var(--mut)}
-.top{list-style:none;margin:0 0 .5rem;padding:0;display:grid;gap:.7rem}
-.top a{display:grid;grid-template-columns:2.6rem 1fr auto;gap:1rem;align-items:center;background:var(--panel);border:1px solid var(--line);padding:.9rem 1.1rem;color:var(--hi);text-decoration:none;transition:transform .12s,box-shadow .12s,border-color .12s}
+.top{list-style:none;margin:0 0 .5rem;padding:0;display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.top a{display:flex;flex-direction:column;gap:.5rem;height:100%;background:linear-gradient(135deg,var(--panel),var(--bg));border:1px solid var(--line);border-top:3px solid var(--blue);padding:1rem 1.1rem 1.05rem;color:var(--hi);text-decoration:none;transition:transform .12s,box-shadow .12s,border-color .12s}
 .top a:hover{transform:translate(-3px,-3px);box-shadow:5px 5px 0 var(--blue);border-color:var(--blue)}
-.top .rk{font:800 1.7rem/1 var(--head);color:var(--blue)}.top .tt{font:800 1.05rem/1.25 var(--head)}
-.top .sc{font:700 .72rem var(--mono);color:var(--mut);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
-@media(max-width:520px){.top a{grid-template-columns:2rem 1fr}.top .sc{grid-column:2}}
+.top .rk{font:800 2.8rem/.9 var(--head);color:var(--blue);letter-spacing:-.04em}
+.top .tt{font:800 1.08rem/1.25 var(--head)}
+.top .sc{font:700 .72rem var(--mono);color:var(--cyan);text-transform:uppercase;letter-spacing:.06em;margin-top:auto}
 .chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:0}
 .chip{display:inline-block;border:1px solid var(--line);color:var(--mut);padding:.3rem .7rem;font:700 .72rem var(--mono);text-transform:uppercase;letter-spacing:.06em;text-decoration:none}
 .chip:hover{color:var(--hi);border-color:var(--blue)}
@@ -105,11 +111,12 @@ figure.pic figcaption a{color:var(--mut)}
 .share a,.share button{background:transparent;color:var(--mut);border:1px solid var(--line);padding:.4rem .75rem;font:700 .72rem var(--mono);text-transform:uppercase;letter-spacing:.06em;text-decoration:none;cursor:pointer}
 .share a:hover,.share button:hover{color:var(--hi);border-color:var(--blue)}
 /* artículo y páginas */
-.doc{max-width:740px;margin:0 auto;padding:2.4rem 1.25rem 3.5rem}
+.doc{max-width:760px;margin:0 auto;padding:2.4rem 1.25rem 3.5rem}
 .doc h1{font-size:clamp(1.9rem,5vw,2.9rem);margin:.4rem 0 .9rem}
 .doc .dek{font:400 1.18rem/1.55 var(--body);color:var(--dek);margin:0 0 1.1rem}
 .doc h2{font-size:1.4rem;margin:2rem 0 .6rem}.doc h3{font-size:1.1rem;margin:1.6rem 0 .4rem}
-.doc .body p{margin:0 0 1.15rem}.doc li{margin:.3rem 0}
+.doc .body p{margin:0 0 1.15rem;max-width:66ch}.doc .body{font-size:1.06rem}
+.doc .body>p:first-of-type{font-size:1.16em;line-height:1.65;color:var(--hi)}.doc li{margin:.3rem 0}
 .doc .big{font:700 1.2rem var(--mono)}
 .cols{columns:2;column-gap:2rem;padding-left:1.2rem}@media(max-width:520px){.cols{columns:1}}
 .crumbs{font:700 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08em}.crumbs a{color:var(--mut);text-decoration:none}.crumbs a:hover{color:var(--hi)}
@@ -125,12 +132,17 @@ figure.pic figcaption a{color:var(--mut)}
 .foot nav{display:flex;flex-wrap:wrap;gap:.5rem 1.3rem;font:400 .8rem var(--mono)}.foot nav a{color:var(--mut);text-decoration:none}.foot nav a:hover{color:var(--hi)}
 .copy-line{margin:1.2rem 0 0;font:400 .74rem/1.6 var(--mono);color:var(--faint)}
 :focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.grid .card{animation:rise .45s ease backwards}
+.grid .card:nth-child(2){animation-delay:.05s}.grid .card:nth-child(3){animation-delay:.1s}.grid .card:nth-child(4){animation-delay:.15s}.grid .card:nth-child(n+5){animation-delay:.2s}
+.related a:hover,.sres a:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--blue-d)}.related a,.sres a{transition:transform .12s,box-shadow .12s,border-color .12s}
+.chip,.tabs a,.share a,.share button{transition:color .12s,border-color .12s,transform .12s}.chip:hover,.tabs a:hover{transform:translateY(-1px)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 /* plataformas, pestañas, buscador, extras */
 .plat{display:inline-block;color:#fff;padding:.05rem .45rem;font:700 .68rem var(--mono);letter-spacing:.08em;text-transform:uppercase;vertical-align:middle;background:#596580;text-decoration:none}
-.p-nintendo{background:#e60012}.p-playstation{background:#0a55c8}.p-xbox{background:#107c10}.p-pc{background:#596580}.p-rumores{background:var(--warn);color:#000}
+.p-nintendo{background:#c9363e}.p-playstation{background:#2563c9}.p-xbox{background:#2f8f3a}.p-pc{background:#5b6882}.p-rumores{background:var(--warn);color:#000}
 a.chip.p-nintendo,a.chip.p-playstation,a.chip.p-xbox,a.chip.p-pc,a.chip.p-rumores{background:transparent;color:var(--mut);border-left:4px solid #596580}
-a.chip.p-nintendo{border-left-color:#e60012}a.chip.p-playstation{border-left-color:#2f7bff}a.chip.p-xbox{border-left-color:#3ab43a}a.chip.p-rumores{border-left-color:var(--warn)}
+a.chip.p-nintendo{border-left-color:#c9363e}a.chip.p-playstation{border-left-color:#2563c9}a.chip.p-xbox{border-left-color:#2f8f3a}a.chip.p-rumores{border-left-color:var(--warn)}
 .tabs{display:flex;flex-wrap:wrap;gap:.5rem;padding:1.2rem 0 0}
 .tabs a{display:inline-block;border:1px solid var(--line);color:var(--mut);padding:.4rem .85rem;font:700 .72rem var(--mono);text-transform:uppercase;letter-spacing:.06em;text-decoration:none}
 .tabs a:hover{color:var(--hi);border-color:var(--blue)}
@@ -287,6 +299,99 @@ def copy_assets(out):
                 shutil.copy2(s, d)
     shutil.copy2(os.path.join(src, "img", "favicon.ico"), os.path.join(out, "favicon.ico"))
 
+def _pil():
+    try:
+        from PIL import Image
+        return Image
+    except ImportError:
+        return None
+
+def make_thumb(src, dst, w=640):
+    """Miniatura WebP de `w` px de ancho. Devuelve (ancho, alto) o None."""
+    Image = _pil()
+    if not Image or not os.path.exists(src):
+        return None
+    try:
+        im = Image.open(src); im.load()
+        if im.width <= w + 60:
+            return None
+        h = round(im.height * w / im.width)
+        if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(src):
+            im.convert("RGB").resize((w, h), Image.LANCZOS).save(dst, "WEBP", quality=76, method=6)
+        return w, h
+    except Exception:
+        return None
+
+def avg_color(path):
+    Image = _pil()
+    try:
+        r, g, b = Image.open(path).convert("RGB").resize((1, 1), 1).getpixel((0, 0))
+        return "%02x%02x%02x" % (r // 2, g // 2, b // 2)
+    except Exception:
+        return None
+
+PLAT_RGB = {"nintendo": (201, 54, 62), "playstation": (37, 99, 201), "xbox": (47, 143, 58), "pc": (91, 104, 130), "rumores": (255, 176, 32)}
+
+def make_og(s, pics_dir, dst):
+    """Imagen social 1200x630: foto de la noticia oscurecida, titular en Archivo, etiqueta de plataforma y marca."""
+    Image = _pil()
+    if not Image:
+        return False
+    from PIL import ImageDraw, ImageFont, ImageFilter
+    W, H = 1200, 630
+    try:
+        bg = Image.new("RGB", (W, H), (0, 0, 0))
+        first = s["pics"][0] if s["pics"] else None
+        if first and os.path.exists(os.path.join(pics_dir, first["file"])):
+            ph = Image.open(os.path.join(pics_dir, first["file"])).convert("RGB")
+            k = max(W / ph.width, H / ph.height)
+            ph = ph.resize((round(ph.width * k), round(ph.height * k)), Image.LANCZOS)
+            x, y = (ph.width - W) // 2, int((ph.height - H) * 0.25)
+            bg = ph.crop((x, y, x + W, y + H))
+        else:
+            glow = Image.new("RGB", (W, H), (0, 0, 0)); gd = ImageDraw.Draw(glow)
+            gd.ellipse((300, -300, 900, 300), fill=(10, 80, 200)); bg = glow.filter(ImageFilter.GaussianBlur(120))
+        ov = Image.new("RGBA", (W, H)); od = ImageDraw.Draw(ov)
+        for yy in range(H):
+            a = int(255 * min(1, 0.25 + 0.9 * (yy / H) ** 1.3))
+            od.line((0, yy, W, yy), fill=(0, 0, 0, min(235, a)))
+        bg = Image.alpha_composite(bg.convert("RGBA"), ov).convert("RGB")
+        d = ImageDraw.Draw(bg)
+        ttf = os.path.join("assets", "src", "archivo-800.ttf")
+        if not os.path.exists(ttf):
+            ttf = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+        words, size = s["title"].split(), 68
+        while True:
+            f = ImageFont.truetype(ttf, size); lines, cur = [], ""
+            for w in words:
+                t = (cur + " " + w).strip()
+                if d.textlength(t, font=f) <= W - 120:
+                    cur = t
+                else:
+                    lines.append(cur); cur = w
+            lines.append(cur)
+            if len(lines) <= 3 or size <= 40:
+                break
+            size -= 4
+        lines = lines[:3]
+        lh = int(size * 1.08); y0 = H - 70 - lh * len(lines)
+        for i, ln in enumerate(lines):
+            d.text((60, y0 + i * lh), ln, font=f, fill=(255, 255, 255))
+        fs = ImageFont.truetype(ttf, 26)
+        d.text((W - 60 - d.textlength("kookyecat.es", font=fs), 40), "kookyecat.es", font=fs, fill=(255, 255, 255))
+        d.text((60, 40), "KOOKYE CAT", font=fs, fill=(255, 255, 255))
+        d.text((60 + d.textlength("KOOKYE CAT ", font=fs), 40), "GAMES", font=fs, fill=(10, 108, 255))
+        k = next((k for k in s["secs"] if k != "rumores"), None)
+        if k:
+            lab = SECTIONS[k][0].upper(); tw = d.textlength(lab, font=fs)
+            d.rectangle((60, y0 - 52, 60 + tw + 28, y0 - 14), fill=PLAT_RGB.get(k, (91, 104, 130)))
+            d.text((74, y0 - 51), lab, font=fs, fill=(255, 255, 255))
+        bg.save(dst, "JPEG", quality=82, optimize=True)
+        return True
+    except Exception as ex:
+        print(f"[publish] og: {ex}")
+        return False
+
 def read_min(s):
     return max(1, round(len((s["body"] or "").split()) / 200))
 
@@ -294,14 +399,28 @@ def plats(s, link=False):
     return "".join((f'<a class="plat p-{k}" href="/{k}/">{e(SECTIONS[k][0])}</a>' if link else f'<span class="plat p-{k}">{e(SECTIONS[k][0])}</span>')
                    for k in s.get("secs", []) if k != "rumores")
 
+def pic_tag(p, eager=False, sizes="100vw", cls=""):
+    src = f'/media/{e(p["t"])}' if p.get("t") else f'/media/{e(p["file"])}'
+    ss = f' srcset="/media/{e(p["t"])} 640w, /media/{e(p["file"])} {p["w"]}w" sizes="{sizes}"' if p.get("t") else ""
+    return (f'<img src="{src}"{ss} width="{p["w"]}" height="{p["h"]}" alt="" loading="{"eager" if eager else "lazy"}"'
+            f'{" fetchpriority=\"high\"" if eager else ""} decoding="async">')
+
+def thumb_style(p):
+    return f' style="background:#{e(p["c"])}"' if p.get("c") else ""
+
 def card(s, i, pics, big=False, eager=False):
     srcs = json.loads(s["sources"]); n = len(srcs)
     rumor = ' <span class="tag">Rumor</span>' if s["rumor"] else ""
-    thumb = (f'<a class="thumb" href="/noticias/{e(s["slug"])}/" tabindex="-1" aria-hidden="true"><img src="/media/{e(pics[0]["file"])}" '
-             f'width="{pics[0]["w"]}" height="{pics[0]["h"]}" alt="" loading="{"eager" if eager else "lazy"}" decoding="async"></a>') if pics else ""
-    return (f'<article class="card{" feat" if big else ""}" data-secs="{" ".join(s.get("secs", []))}">{thumb}<div class="meta"><time datetime="{iso(s["published_at"])}" title="{fecha(s["published_at"])}">{fecha(s["published_at"])}</time>'
-            f'<span class="read">{read_min(s)} min lectura</span><span>{n} fuente{"s" if n != 1 else ""}</span>{plats(s)}{rumor}</div>'
-            f'<h2><a href="/noticias/{e(s["slug"])}/">{e(s["title"])}</a></h2><p>{e(s["dek"])}</p></article>')
+    url = f'/noticias/{e(s["slug"])}/'
+    thumb = (f'<a class="thumb" href="{url}" tabindex="-1" aria-hidden="true"{thumb_style(pics[0])}>'
+             f'{pic_tag(pics[0], eager, "(min-width:1160px) 1080px, 100vw" if big else "(min-width:760px) 540px, 100vw")}</a>') if pics else ""
+    meta = (f'<div class="meta"><time datetime="{iso(s["published_at"])}" title="{fecha(s["published_at"])}">{fecha(s["published_at"])}</time>'
+            f'<span class="read">{read_min(s)} min lectura</span><span>{n} fuente{"s" if n != 1 else ""}</span>{plats(s)}{rumor}</div>')
+    text = f'{meta}<h2><a href="{url}">{e(s["title"])}</a></h2><p>{e(s["dek"])}</p>'
+    secs = " ".join(s.get("secs", []))
+    if big and pics:
+        return f'<article class="card feat has" data-secs="{secs}">{thumb}<div class="fb">{text}</div></article>'
+    return f'<article class="card{" feat" if big else ""}" data-secs="{secs}">{thumb}{text}</article>'
 
 def pager_html(pg, n, prev, nxt):
     if n <= 1:
@@ -348,9 +467,22 @@ def build(cfg):
             used.add(p["file"])
             if os.path.exists(os.path.join(media_src, src)):
                 shutil.copy2(os.path.join(media_src, src), os.path.join(media_dst, p["file"]))
+                tn = p["file"][:-5] + "-640.webp"
+                if make_thumb(os.path.join(media_dst, p["file"]), os.path.join(media_dst, tn)):
+                    p["t"] = tn; used.add(tn)
+                p["c"] = p.get("c") or avg_color(os.path.join(media_dst, p["file"]))
     for fn in os.listdir(media_dst):                  # imágenes de noticias retiradas
         if fn not in used:
             os.remove(os.path.join(media_dst, fn))
+    og_dir = os.path.join(out, "og"); os.makedirs(og_dir, exist_ok=True)
+    og_keep = set()
+    for s in stories:
+        fn = f"{s['slug'][:60]}-{asset_ver_of(s['title'] + (s['pics'][0]['file'] if s['pics'] else ''))[:6]}.jpg"; dst = os.path.join(og_dir, fn)
+        if os.path.exists(dst) or make_og(s, media_dst, dst):
+            s["og"] = fn; og_keep.add(fn)
+    for fn in os.listdir(og_dir):
+        if fn not in og_keep:
+            os.remove(os.path.join(og_dir, fn))
     game_map = {}
     for s in stories:
         s["game_list"] = seo.story_games(s)
@@ -372,7 +504,7 @@ def build(cfg):
         def fig(p, k, eager=False):
             alt = s["title"] if k == 0 else f"Imagen de {p['credit']} sobre: {cut(s['title'], 90)}"
             lazy = ' fetchpriority="high" decoding="async"' if eager else ' loading="lazy" decoding="async"'
-            return (f'<figure class="pic"><img src="/media/{e(p["file"])}" width="{p["w"]}" height="{p["h"]}" alt="{e(alt)}"{lazy}>'
+            return (f'<figure class="pic"><img src="/media/{e(p["file"])}" width="{p["w"]}" height="{p["h"]}" alt="{e(alt)}"{lazy}{(" style=\"background:#" + p["c"] + "\"") if p.get("c") else ""}>'
                     f'<figcaption>Imagen: <a href="{e(p["url"])}" target="_blank" rel="nofollow noopener noreferrer">{e(p["credit"])}</a></figcaption></figure>')
         linked = set()
         def autolink(t):
@@ -399,7 +531,7 @@ def build(cfg):
         nxt = ""
         if rel:
             r0 = rel[0]
-            th = (f'<span class="thumb"><img src="/media/{e(r0["pics"][0]["file"])}" width="{r0["pics"][0]["w"]}" height="{r0["pics"][0]["h"]}" alt="" loading="lazy" decoding="async"></span>'
+            th = (f'<span class="thumb"{thumb_style(r0["pics"][0])}>{pic_tag(r0["pics"][0], False, "(min-width:760px) 400px, 100vw")}</span>'
                   if r0["pics"] else "")
             nxt = (f'<a class="next{" has" if th else ""}" href="/noticias/{e(r0["slug"])}/">{th}<span class="nb"><small>Lo siguiente →</small>'
                    f'<b>{e(r0["title"])}</b><span>{e(cut(r0["dek"], 170))}</span></span></a>')
@@ -420,7 +552,8 @@ def build(cfg):
                    seo.ld_article(cfg, base, s, url, pics, srcs, s["secs"]) + "".join(
                        f'<meta property="article:section" content="{e(SECTIONS[k][0])}">' for k in s["secs"][:1]) + "".join(
                        f'<meta property="article:tag" content="{e(t)}">' for t in ([SECTIONS[k][0] for k in s["secs"]] + s["game_list"])),
-                   image=(f"{base}/media/{first['file']}" if first else None), img_wh=((first["w"], first["h"]) if first else None),
+                   image=(f"{base}/og/{s['og']}" if s.get("og") else (f"{base}/media/{first['file']}" if first else None)),
+                   img_wh=((1200, 630) if s.get("og") else ((first["w"], first["h"]) if first else None)),
                    published=iso_colon(s["published_at"]), preload=pre, css_v=css_v)
               + article + f'<script src="/assets/js/interact.js?v={js_v}" defer></script>' + foot(cfg, live_secs))
 
@@ -433,7 +566,7 @@ def build(cfg):
 <div class="wrap"><span class="eyebrow">Nintendo · PlayStation · Xbox · PC</span>
 <p class="hero-title" aria-hidden="true"><span>Kookye Cat</span><span class="g">Games</span></p>
 <h1><b>Noticias de videojuegos en español</b>, contrastadas con varias fuentes</h1></div></section>
-<div class="hero-bar"><div class="wrap"><p>Cada historia, contrastada con varias fuentes y enlazada.</p><a class="btn" href="#noticias">Últimas noticias ↓</a></div></div>"""
+"""
     by = {s["slug"]: s for s in stories}
     tops = [(by[sl], n) for sl, n in top_voted(cfg) if sl in by][:3]
     top_html = ""

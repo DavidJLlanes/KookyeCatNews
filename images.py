@@ -27,6 +27,16 @@ def entry_image(e):
     cands.sort(key=lambda x: -x[0])
     return cands[0][1]
 
+def poor(im):
+    """True si la imagen es plana, casi negra o casi blanca (logos, banners vacíos, capturas inservibles)."""
+    from PIL import ImageStat
+    st = ImageStat.Stat(im.convert("L").resize((64, 64)))
+    return st.stddev[0] < 16 or st.mean[0] < 18 or st.mean[0] > 242
+
+def avg_hex(im):
+    r, g, b = im.convert("RGB").resize((1, 1), 1).getpixel((0, 0))
+    return "%02x%02x%02x" % (r // 2, g // 2, b // 2)     # oscurecido al 50 %: marcador mientras carga
+
 def fetch(url, outdir, min_w=600, min_h=300, max_bytes=8_000_000):
     """Descarga, valida y guarda como WebP (≤1200 px de ancho). Devuelve dict o None."""
     from PIL import Image   # si falta Pillow, lo gestiona pick() sin romper el resto del flujo
@@ -36,7 +46,7 @@ def fetch(url, outdir, min_w=600, min_h=300, max_bytes=8_000_000):
     meta = path + ".txt"
     if os.path.exists(meta):                       # ya procesada (o descartada)
         v = open(meta).read().split()
-        return {"file": h + ".webp", "w": int(v[0]), "h": int(v[1]), "ahash": v[2]} if v[0] != "0" else None
+        return {"file": h + ".webp", "w": int(v[0]), "h": int(v[1]), "ahash": v[2], "c": (v[3] if len(v) > 3 else None)} if v[0] != "0" else None
     try:
         req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "image/*"})
         with urllib.request.urlopen(req, timeout=20) as r:
@@ -49,13 +59,16 @@ def fetch(url, outdir, min_w=600, min_h=300, max_bytes=8_000_000):
         if im.width < min_w or im.height < min_h or im.width / im.height > 3 or im.height / im.width > 1.6:
             raise ValueError("tamaño/proporción no válidos")
         im = im.convert("RGB")
+        if poor(im):
+            raise ValueError("imagen plana, oscura o sin contenido")
         if im.width > 1200:
             im = im.resize((1200, round(im.height * 1200 / im.width)), Image.LANCZOS)
         im.save(path, "WEBP", quality=80, method=6)
         g = im.convert("L").resize((8, 8)); px = list(g.getdata()); avg = sum(px) / 64
         ah = "".join("1" if p > avg else "0" for p in px)
-        open(meta, "w").write(f"{im.width} {im.height} {ah}")
-        return {"file": h + ".webp", "w": im.width, "h": im.height, "ahash": ah}
+        col = avg_hex(im)
+        open(meta, "w").write(f"{im.width} {im.height} {ah} {col}")
+        return {"file": h + ".webp", "w": im.width, "h": im.height, "ahash": ah, "c": col}
     except Exception:
         open(meta, "w").write("0 0 0")
         return None
@@ -77,7 +90,7 @@ def pick(arts, outdir, want=3):
             return got
         if not r or any(similar(r["ahash"], g["ahash"]) for g in got):
             continue
-        got.append({"file": r["file"], "w": r["w"], "h": r["h"], "ahash": r["ahash"],
+        got.append({"file": r["file"], "w": r["w"], "h": r["h"], "ahash": r["ahash"], "c": r.get("c"),
                     "credit": a["source"], "url": a["url"]})
         if len(got) >= want:
             break
