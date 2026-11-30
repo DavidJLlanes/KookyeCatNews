@@ -236,6 +236,30 @@ def low_value(arts, cfg):
     n = sum(1 for h in hits if h)
     return next((h for h in hits if h), None) if n * 3 >= len(arts) else None
 
+POLL_SYSTEM = """Eres editor de un medio de videojuegos en español. Recibes una noticia ya publicada.
+Escribe UNA encuesta de opinión para los lectores sobre ESA noticia. Reglas: la pregunta (≤100 caracteres, termina en ?) pide una opinión
+o una intención (p. ej. «¿Te lo comprarás?», «¿Qué te parece el cambio?»), no afirma ningún hecho nuevo, no contiene cifras ni nombres
+que no estén en el texto, y no es ofensiva. De 2 a 4 respuestas de ≤35 caracteres.
+Responde SOLO con JSON: {"poll": {"question": str, "options": [str]}}"""
+
+def backfill_polls(cfg, limit=5):
+    """Noticias publicadas sin encuesta: se genera una (máx. `limit` por ejecución). Un intento fallido deja poll='' y no se repite."""
+    if is_peak(cfg):
+        return
+    con = connect(cfg)
+    rows = con.execute("SELECT id,slug,title,dek,body FROM stories WHERE status='published' AND poll IS NULL "
+                       "ORDER BY published_at DESC LIMIT ?", (limit,)).fetchall()
+    for r in rows:
+        poll = None
+        try:
+            out = parse_json(complete(cfg, "writer", POLL_SYSTEM, f"Título: {r['title']}\nSubtítulo: {r['dek']}\n\n{r['body']}"))
+            poll = clean_poll(out.get("poll"), r["title"] + " " + r["dek"] + " " + r["body"])
+        except Exception as ex:
+            print(f"[write] encuesta de {r['slug']}: error {ex}", file=sys.stderr)
+        con.execute("UPDATE stories SET poll=? WHERE id=?", (json.dumps(poll, ensure_ascii=False) if poll else "", r["id"]))
+        print(f"[write] encuesta de {r['slug']}: {'añadida' if poll else 'no válida'}")
+    con.commit()
+
 def backfill_images(cfg):
     """Historias ya publicadas sin imágenes: se intentan completar con las de sus fuentes."""
     con = connect(cfg)
@@ -253,6 +277,7 @@ def run(cfg):
     if is_peak(cfg):
         print("[write] hora punta de la API: se pospone la redacción (las historias quedan en cola)")
         return
+    backfill_polls(cfg)
     con = connect(cfg)
     day_ago = now() - 86400
     done_today = con.execute(
