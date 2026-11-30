@@ -1,4 +1,5 @@
 import json, re, sys
+from datetime import datetime, timezone
 from db import connect, load_config, now
 from llm import complete, parse_json
 from cluster import norm
@@ -52,7 +53,19 @@ def held_by_topic(arts, cfg):
     blob = " ".join(a["title"] + " " + a["summary"] for a in arts).lower()
     return next((k for k in cfg["hold_keywords"] if k in blob), None)
 
+def is_peak(cfg, dt=None):
+    """Horas punta de DeepSeek: lun-vie, rangos UTC de cfg['peak_hours_utc']. No contempla festivos chinos (se trata como punta: lado seguro)."""
+    if not cfg.get("avoid_peak"):
+        return False
+    dt = dt or datetime.now(timezone.utc)
+    if dt.weekday() > 4:
+        return False
+    return any(a <= dt.hour < b for a, b in cfg.get("peak_hours_utc", []))
+
 def run(cfg):
+    if is_peak(cfg):
+        print("[write] hora punta de la API: se pospone la redacción (las historias quedan en cola)")
+        return
     con = connect(cfg)
     day_ago = now() - 86400
     done_today = con.execute(

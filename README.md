@@ -42,3 +42,6 @@ Cada push a `main` ejecuta `.github/workflows/deploy.yml`: sincroniza el código
 (sin tocar `data/`, `public/` ni `.env`) y regenera el HTML. Secretos necesarios en GitHub
 (Settings → Secrets and variables → Actions): `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, opcional `VPS_PORT`.
 Sin esos secretos el workflow no hace nada.
+
+## Horas punta de la API
+Con `avoid_peak: true`, la redacción se pospone en las horas punta de DeepSeek (lun-vie, 01:00-04:00 y 06:00-10:00 UTC; `peak_hours_utc` en config.json). La ingesta y la agrupación siguen funcionando y las historias esperan en cola (ventana de 48 h). Los festivos chinos se tratan como días punta por seguridad.

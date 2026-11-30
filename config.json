@@ -7,6 +7,17 @@
   "provider": "deepseek",
   "model_writer": "deepseek-flash",
   "model_verifier": "deepseek-v4-pro",
+  "avoid_peak": true,
+  "peak_hours_utc": [
+    [
+      1,
+      4
+    ],
+    [
+      6,
+      10
+    ]
+  ],
   "window_hours": 48,
   "min_domains": 2,
   "max_per_run": 5,
