@@ -55,6 +55,14 @@ h1,h2,h3{font-family:var(--head);font-weight:800;letter-spacing:-.015em;line-hei
 .meta{font:400 .74rem/1.4 var(--mono);color:var(--mut);display:flex;flex-wrap:wrap;gap:.35rem .9rem;align-items:center;text-transform:uppercase;letter-spacing:.05em}
 .tag{display:inline-block;background:var(--warn);color:#000;padding:.05rem .45rem;font:700 .68rem var(--mono);letter-spacing:.08em;text-transform:uppercase;vertical-align:middle}
 .empty{padding:3rem 0;color:var(--mut)}
+/* imágenes */
+.thumb{display:block;margin:-1.3rem -1.4rem 1rem;aspect-ratio:16/9;overflow:hidden;background:#05070b}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.card:hover .thumb img{transform:scale(1.03)}
+@media(min-width:760px){.card.feat{display:grid;grid-template-columns:1.15fr 1fr;gap:0 1.6rem;align-items:start}.card.feat .thumb{margin:-1.3rem 0 -1.2rem -1.4rem;height:calc(100% + 2.5rem);aspect-ratio:auto;min-height:260px;grid-row:1/4}}
+figure.pic{margin:1.6rem 0}figure.pic img{width:100%;height:auto;display:block;border:1px solid var(--line);background:#05070b}
+figure.pic figcaption{font:400 .72rem/1.5 var(--mono);color:var(--mut);margin-top:.5rem;text-transform:uppercase;letter-spacing:.05em}
+figure.pic figcaption a{color:var(--mut)}
 /* artículo y páginas */
 .doc{max-width:740px;margin:0 auto;padding:2.4rem 1.25rem 3.5rem}
 .doc h1{font-size:clamp(1.9rem,5vw,2.9rem);margin:.4rem 0 .9rem}
@@ -85,9 +93,9 @@ def e(s):
 def fecha(ts):
     return time.strftime("%d/%m/%Y %H:%M", time.localtime(ts))
 
-def head(cfg, title, desc, canonical, og_type="website", extra=""):
+def head(cfg, title, desc, canonical, og_type="website", extra="", image=None):
     base = cfg["base_url"].rstrip("/")
-    og_img = f"{base}/assets/img/og-image.png"
+    og_img = image or f"{base}/assets/img/og-image.png"
     return f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}">
@@ -145,13 +153,30 @@ def build(cfg):
         f.write(CSS)
     if os.path.isdir("assets"):
         copy_assets(out)
+    media_src = os.path.join(os.path.dirname(cfg["db_path"]) or ".", "images")
+    media_dst = os.path.join(out, "media")
+    os.makedirs(media_dst, exist_ok=True)
+    used = set()
 
     # --- noticias
     cards = []
     for i, s in enumerate(stories):
         url = f"{base}/noticias/{s['slug']}/"
         srcs = json.loads(s["sources"])
-        body = "".join(f"<p>{e(p)}</p>" for p in s["body"].split("\n\n"))
+        pics = json.loads(s["images"] or "[]")
+        for p in pics:
+            used.add(p["file"])
+            if os.path.exists(os.path.join(media_src, p["file"])):
+                shutil.copy2(os.path.join(media_src, p["file"]), os.path.join(media_dst, p["file"]))
+        def fig(p, eager=False):
+            return (f'<figure class="pic"><img src="/media/{e(p["file"])}" width="{p["w"]}" height="{p["h"]}" alt="{e(s["title"])}"'
+                    f'{"" if eager else " loading=\"lazy\""}><figcaption>Imagen: <a href="{e(p["url"])}" target="_blank" rel="nofollow noopener noreferrer">{e(p["credit"])}</a></figcaption></figure>')
+        paras = [f"<p>{e(p)}</p>" for p in s["body"].split("\n\n")]
+        inline = pics[1:]
+        for k, p in enumerate(inline):
+            pos = min(2 + 2 * k, len(paras))
+            paras.insert(pos + k, fig(p))
+        body = (fig(pics[0], True) if pics else "") + "".join(paras)
         rumor = ' <span class="tag">Rumor</span>' if s["rumor"] else ""
         lis = "".join(f'<li><a href="{e(x["url"])}" target="_blank" rel="nofollow noopener noreferrer">{e(x["name"])}</a>'
                       f' <span class="mut">· {e(x["title"])}</span></li>' for x in srcs)
@@ -159,7 +184,7 @@ def build(cfg):
         ld = json.dumps({
             "@context": "https://schema.org", "@type": "NewsArticle", "headline": s["title"], "description": s["dek"],
             "inLanguage": "es", "datePublished": iso, "dateModified": iso, "mainEntityOfPage": url,
-            "image": [f"{base}/assets/img/og-image.png"],
+            "image": [f"{base}/media/{p['file']}" for p in pics] or [f"{base}/assets/img/og-image.png"],
             "publisher": {"@type": "Organization", "name": cfg["site_name"],
                           "logo": {"@type": "ImageObject", "url": f"{base}/assets/img/icon-512.png"}},
             "citation": [x["url"] for x in srcs]}, ensure_ascii=False).replace("</", "<\\/")
@@ -172,9 +197,10 @@ def build(cfg):
         d = os.path.join(out, "noticias", s["slug"]); os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
             f.write(head(cfg, f"{s['title']} | {cfg['site_name']}", s["dek"], url, "article",
-                         f'<script type="application/ld+json">{ld}</script>') + article + foot(cfg))
+                         f'<script type="application/ld+json">{ld}</script>', image=(f"{base}/media/{pics[0]['file']}" if pics else None)) + article + foot(cfg))
         n = len(srcs)
-        cards.append(f"""<article class="card{' feat' if i == 0 else ''}"><div class="meta"><time datetime="{iso}">{fecha(s['published_at'])}</time>
+        thumb = f'<a class="thumb" href="/noticias/{e(s["slug"])}/" tabindex="-1" aria-hidden="true"><img src="/media/{e(pics[0]["file"])}" alt="" loading="{"eager" if i == 0 else "lazy"}"></a>' if pics else ""
+        cards.append(f"""<article class="card{' feat' if i == 0 else ''}">{thumb}<div class="meta"><time datetime="{iso}">{fecha(s['published_at'])}</time>
 <span>{n} fuente{'s' if n != 1 else ''}</span>{rumor}</div>
 <h2><a href="/noticias/{e(s['slug'])}/">{e(s['title'])}</a></h2><p>{e(s['dek'])}</p></article>""")
 

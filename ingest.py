@@ -2,6 +2,7 @@ import calendar, json, re, sys, time
 from urllib.parse import urlparse
 import feedparser
 from db import connect, load_config, now
+from images import entry_image
 
 feedparser.USER_AGENT = "KookyeCatNewsBot/1.0 (+https://kookyecat.es)"
 
@@ -36,14 +37,16 @@ def ingest(cfg, feeds_path="feeds.json"):
             summary = clean(e.get("summary", ""))[:700]
             try:
                 con.execute(
-                    "INSERT INTO articles(url,source,domain,official,title,summary,published,fetched)"
-                    " VALUES(?,?,?,?,?,?,?,?)",
+                    "INSERT INTO articles(url,source,domain,official,title,summary,published,fetched,image)"
+                    " VALUES(?,?,?,?,?,?,?,?,?)",
                     (url, fd["name"], urlparse(url).netloc.replace("www.", ""),
                      1 if fd.get("official") else 0, clean(e.get("title", "")),
-                     summary, published, now()))
+                     summary, published, now(), entry_image(e)))
                 new += 1
             except Exception:
-                pass  # duplicado
+                img = entry_image(e)  # duplicado: solo completamos la imagen si faltaba
+                if img:
+                    con.execute("UPDATE articles SET image=? WHERE url=? AND image IS NULL", (img, url))
     con.commit()
     print(f"[ingest] {new} artículos nuevos")
     return new

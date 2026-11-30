@@ -73,5 +73,7 @@
     "domicilio": "",
     "email": "",
     "pais": "España"
-  }
+  },
+  "min_images": 2,
+  "max_images": 3
 }

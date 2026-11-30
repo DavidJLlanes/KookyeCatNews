@@ -1,0 +1,80 @@
+"""Imágenes de las noticias: se toman de los propios feeds (media:content, enclosure, <img>), se descargan una vez,
+se reescalan a WebP y se sirven desde nuestro dominio. Cada imagen lleva crédito y enlace a la fuente de origen."""
+import hashlib, io, os, re, urllib.request
+from PIL import Image
+
+UA = "KookyeCatNewsBot/1.0 (+https://kookyecat.es)"
+IMG_RE = re.compile(r'<img[^>]+src=["\']([^"\']+)["\']', re.I)
+BAD = re.compile(r"(avatar|logo|icon|sprite|pixel|tracking|gravatar|emoji|1x1|badge|\.svg|\.gif)(\b|[._-])", re.I)
+
+def entry_image(e):
+    """Mejor URL de imagen candidata de una entrada de feedparser (o None)."""
+    cands = []
+    for m in e.get("media_content") or []:
+        if m.get("url") and (m.get("medium") == "image" or "image" in (m.get("type") or "") or not m.get("type")):
+            cands.append((int(m.get("width") or 0), m["url"]))
+    for m in e.get("media_thumbnail") or []:
+        if m.get("url"):
+            cands.append((int(m.get("width") or 0), m["url"]))
+    for m in (e.get("enclosures") or []) + [l for l in e.get("links", []) if l.get("rel") == "enclosure"]:
+        if "image" in (m.get("type") or "") and (m.get("href") or m.get("url")):
+            cands.append((0, m.get("href") or m.get("url")))
+    html = (e.get("summary") or "") + " ".join(c.get("value", "") for c in e.get("content") or [])
+    for u in IMG_RE.findall(html):
+        cands.append((0, u))
+    cands = [(w, u) for w, u in cands if u.startswith("http") and not BAD.search(u.split("?")[0])]
+    if not cands:
+        return None
+    cands.sort(key=lambda x: -x[0])
+    return cands[0][1]
+
+def fetch(url, outdir, min_w=600, min_h=300, max_bytes=8_000_000):
+    """Descarga, valida y guarda como WebP (≤1200 px de ancho). Devuelve dict o None."""
+    os.makedirs(outdir, exist_ok=True)
+    h = hashlib.sha1(url.encode()).hexdigest()[:16]
+    path = os.path.join(outdir, h + ".webp")
+    meta = path + ".txt"
+    if os.path.exists(meta):                       # ya procesada (o descartada)
+        v = open(meta).read().split()
+        return {"file": h + ".webp", "w": int(v[0]), "h": int(v[1]), "ahash": v[2]} if v[0] != "0" else None
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "image/*"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            if "image" not in (r.headers.get("Content-Type") or ""):
+                raise ValueError("no es imagen")
+            data = r.read(max_bytes + 1)
+        if len(data) > max_bytes:
+            raise ValueError("demasiado grande")
+        im = Image.open(io.BytesIO(data)); im.load()
+        if im.width < min_w or im.height < min_h or im.width / im.height > 3 or im.height / im.width > 1.6:
+            raise ValueError("tamaño/proporción no válidos")
+        im = im.convert("RGB")
+        if im.width > 1200:
+            im = im.resize((1200, round(im.height * 1200 / im.width)), Image.LANCZOS)
+        im.save(path, "WEBP", quality=80, method=6)
+        g = im.convert("L").resize((8, 8)); px = list(g.getdata()); avg = sum(px) / 64
+        ah = "".join("1" if p > avg else "0" for p in px)
+        open(meta, "w").write(f"{im.width} {im.height} {ah}")
+        return {"file": h + ".webp", "w": im.width, "h": im.height, "ahash": ah}
+    except Exception:
+        open(meta, "w").write("0 0 0")
+        return None
+
+def similar(a, b):
+    return sum(x != y for x, y in zip(a, b)) <= 6
+
+def pick(arts, outdir, want=3):
+    """Hasta `want` imágenes distintas de los artículos del cluster (oficiales primero)."""
+    got = []
+    for a in sorted(arts, key=lambda a: -a.get("official", 0)):
+        u = a.get("image")
+        if not u:
+            continue
+        r = fetch(u, outdir)
+        if not r or any(similar(r["ahash"], g["ahash"]) for g in got):
+            continue
+        got.append({"file": r["file"], "w": r["w"], "h": r["h"], "ahash": r["ahash"],
+                    "credit": a["source"], "url": a["url"]})
+        if len(got) >= want:
+            break
+    return got

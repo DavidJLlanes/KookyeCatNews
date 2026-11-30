@@ -72,3 +72,7 @@ Las afirmaciones de ausencia («las fuentes no detallan…») no se verifican y 
 
 ## Temas de poco valor
 `skip_keywords` en config.json: si un tercio o más de los titulares de un grupo contienen alguna de esas palabras (Wordle, guías «how to watch», etc.), el grupo se omite (`skipped` en `run.py list`). Edita la lista a tu gusto.
+
+
+## Imágenes
+Cada noticia necesita al menos `min_images` (2) imágenes y admite hasta `max_images` (3). Se toman del propio feed de cada fuente (media:content, enclosure o `<img>` del resumen), se descargan una vez a `data/images/` como WebP (≤1200 px) y se sirven desde `/media/`. Se descartan imágenes pequeñas (<600×300), logos/iconos y casi-duplicadas. Cada imagen muestra crédito y enlace a su fuente. Si un cluster no llega a 2 imágenes se queda en espera (no se redacta) hasta que otra fuente aporte una. Las noticias ya publicadas sin imágenes se completan automáticamente en la siguiente ejecución. Las imágenes son de sus titulares: si alguien pide retirarlas, `python3 run.py unpublish SLUG`.

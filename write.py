@@ -1,3 +1,4 @@
+import images as imgs
 import json, re, sys, unicodedata
 from datetime import datetime, timezone
 from db import connect, load_config, now
@@ -189,7 +190,20 @@ def low_value(arts, cfg):
     n = sum(1 for h in hits if h)
     return next((h for h in hits if h), None) if n * 3 >= len(arts) else None
 
+def backfill_images(cfg):
+    """Historias ya publicadas sin imágenes: se intentan completar con las de sus fuentes."""
+    con = connect(cfg)
+    outdir = os.path.join(os.path.dirname(cfg["db_path"]) or ".", "images")
+    for s in con.execute("SELECT id,cluster_id,slug FROM stories WHERE status='published' AND images IS NULL").fetchall():
+        arts = [dict(a) for a in con.execute("SELECT * FROM articles WHERE cluster_id=?", (s["cluster_id"],))]
+        pics = imgs.pick(arts, outdir, cfg.get("max_images", 3))
+        if pics:
+            con.execute("UPDATE stories SET images=? WHERE id=?", (json.dumps(pics), s["id"]))
+        print(f"[write] imágenes de {s['slug']}: {len(pics)}")
+    con.commit()
+
 def run(cfg):
+    backfill_images(cfg)
     if is_peak(cfg):
         print("[write] hora punta de la API: se pospone la redacción (las historias quedan en cola)")
         return
@@ -240,6 +254,11 @@ def run(cfg):
             con.execute("UPDATE clusters SET status='duplicate', reason=? WHERE id=?", (f"similar a {dup}", cid))
             print(f"[write] cluster {cid} duplicado de {dup}")
             continue
+        min_img = cfg.get("min_images", 2)
+        pics = imgs.pick(arts, os.path.join(os.path.dirname(cfg["db_path"]) or ".", "images"), cfg.get("max_images", 3))
+        if len(pics) < min_img:
+            print(f"[write] cluster {cid} en espera: {len(pics)} imagen(es), se necesitan {min_img}")
+            continue  # sigue 'new': puede ganar artículos con imagen
         tried += 1
         try:
             extra, last = "", "sin intentos"
@@ -277,10 +296,10 @@ def run(cfg):
         srcs = [{"name": a["source"], "url": a["url"], "title": a["title"]} for a in arts]
         t = now()
         con.execute(
-            "INSERT INTO stories(cluster_id,slug,title,dek,body,sources,rumor,status,created,published_at)"
-            " VALUES(?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO stories(cluster_id,slug,title,dek,body,sources,rumor,status,created,published_at,images)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?)",
             (cid, slug, art["title"], art.get("dek", ""), body, json.dumps(srcs, ensure_ascii=False),
-             1 if art.get("rumor") else 0, "published", t, t))
+             1 if art.get("rumor") else 0, "published", t, t, json.dumps(pics)))
         con.execute("UPDATE clusters SET status='done', reason=? WHERE id=?", (why, cid))
         sets.append((slug, tokset(art["title"], art.get("dek", ""), *[a["title"] for a in arts])))
         made += 1
