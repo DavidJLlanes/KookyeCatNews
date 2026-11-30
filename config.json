@@ -68,10 +68,9 @@
     "cuando es"
   ],
   "legal": {
-    "titular": "",
-    "nif": "",
-    "domicilio": "",
-    "email": "",
+    "titular": "David",
+    "ciudad": "León",
+    "email": "djl@djl.red",
     "pais": "España"
   },
   "min_images": 2,

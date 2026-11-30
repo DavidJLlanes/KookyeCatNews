@@ -1,20 +1,19 @@
 """Páginas estáticas: transparencia y legales. Las plantillas NO inventan datos: lo que falte en config['legal'] queda
-como [PENDIENTE] y publish.py avisa por consola. Son plantillas orientativas; conviene que un profesional las revise."""
+como campos omitidos (no se inventan ni se muestran marcadores). Son plantillas orientativas; conviene que un profesional las revise."""
 import html, json, os
 
 def e(s):
     return html.escape(str(s or ""), quote=True)
 
-PENDING = "[PENDIENTE]"
 
 def legal_values(cfg):
     lg = dict(cfg.get("legal") or {})
     vals, missing = {}, []
-    for k in ("titular", "nif", "domicilio", "email"):
-        v = (lg.get(k) or "").strip()
-        if not v:
+    for k in ("titular", "email"):
+        if not (lg.get(k) or "").strip():
             missing.append(k)
-        vals[k] = v or PENDING
+    for k in ("titular", "email", "nif", "domicilio", "ciudad"):
+        vals[k] = (lg.get(k) or "").strip()
     vals["pais"] = (lg.get("pais") or "España").strip()
     vals["sitio"] = cfg["site_name"]
     vals["dominio"] = cfg["base_url"].replace("https://", "").replace("http://", "").rstrip("/")
@@ -30,7 +29,9 @@ def source_names(feeds_path="feeds.json"):
 def build_pages(cfg):
     v, missing = legal_values(cfg)
     E = {k: e(x) for k, x in v.items()}
-    mail = f'<a href="mailto:{E["email"]}">{E["email"]}</a>' if v["email"] != PENDING else E["email"]
+    mail = f'<a href="mailto:{E["email"]}">{E["email"]}</a>' if v["email"] else ""
+    lugar = ", ".join(x for x in (v["domicilio"] or v["ciudad"], v["pais"]) if x)
+    resp = E["titular"] + (f" (NIF {E['nif']})" if v["nif"] else "") + (f", con domicilio en {e(v['domicilio'])}" if v["domicilio"] else (f", con sede en {e(v['ciudad'])}" if v["ciudad"] else ""))
     names = source_names()
     lista = "".join(f"<li>{e(n)}</li>" for n in names)
 
@@ -81,8 +82,8 @@ Esto es lo que ocurre entre que un medio publica una noticia y aparece aquí:</p
 <h2>Titular del sitio</h2>
 <ul>
 <li><strong>Titular:</strong> {E['titular']}</li>
-<li><strong>NIF:</strong> {E['nif']}</li>
-<li><strong>Domicilio:</strong> {E['domicilio']}</li>
+{('<li><strong>NIF:</strong> ' + E['nif'] + '</li>') if v['nif'] else ''}
+<li><strong>{'Domicilio' if v['domicilio'] else 'Ubicación'}:</strong> {e(lugar)}</li>
 <li><strong>Correo electrónico:</strong> {mail}</li>
 <li><strong>Sitio web:</strong> {E['dominio']}</li>
 </ul>
@@ -105,7 +106,7 @@ Esto es lo que ocurre entre que un medio publica una noticia y aparece aquí:</p
 
     pages["privacidad"] = ("Política de privacidad", f"""
 <h2>Responsable del tratamiento</h2>
-<p>{E['titular']} (NIF {E['nif']}), con domicilio en {E['domicilio']}. Contacto: {mail}.</p>
+<p>{resp}. Contacto: {mail}.</p>
 <h2>Qué datos tratamos</h2>
 <ul>
 <li><strong>No hay registro, formularios ni comentarios</strong> en este sitio y no pedimos datos personales.</li>

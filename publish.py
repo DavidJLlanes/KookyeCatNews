@@ -441,7 +441,7 @@ def build(cfg):
                 + '<main id="main" class="doc"><h1>No hemos encontrado esa página</h1><p>Puede que la noticia se haya retirado o que el enlace esté mal escrito.</p>'
                   '<p><a class="btn" href="/">Ir a la portada</a></p></main>' + foot(cfg, live_secs))
     if missing:
-        print(f"[publish] AVISO: faltan datos legales en config.json → legal.{', legal.'.join(missing)} (las páginas muestran [PENDIENTE])")
+        print(f"[publish] AVISO: faltan datos obligatorios en config.json → legal.{', legal.'.join(missing)}")
 
     # --- sitemaps, RSS, robots, manifest
     ent = [(base + "/", time.strftime("%Y-%m-%d", time.localtime(stories[0]["published_at"])) if stories else None, [])]
