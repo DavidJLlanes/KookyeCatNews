@@ -1,0 +1,42 @@
+# GameNews: agregador de noticias de videojuegos con síntesis y autopublicación
+
+Flujo: RSS → SQLite → agrupación por historia → redacción original (LLM) → verificación (LLM) → HTML estático.
+
+## Controles de calidad (todos automáticos)
+1. Solo se publica si la historia tiene 2+ dominios distintos **o** una fuente oficial (`official: true` en feeds.json).
+2. Solo se usa título y resumen del feed. No se descarga el artículo completo.
+3. Segunda pasada de verificación: cada afirmación debe estar respaldada por las fuentes.
+4. Se rechaza si comparte 7+ palabras seguidas con cualquier fuente (`max_shared_ngram`).
+5. Temas sensibles (muertes, demandas, despidos, acoso…) quedan **retenidos**, nunca se autopublican (`hold_keywords`).
+6. Topes: `max_per_run` y `max_per_day`.
+7. Cada noticia enlaza todas sus fuentes, marca los rumores y lleva aviso de redacción con IA.
+8. Pausa de emergencia: `touch PAUSE`. Retirar noticia: `python3 run.py unpublish SLUG`.
+
+## Despliegue en el VPS (Contabo)
+```bash
+cd /var/www/gamenews && pip install feedparser anthropic
+export ANTHROPIC_API_KEY=...        # ponla en /etc/gamenews.env, no en el código
+# 1) edita config.json (site_name, base_url, output_dir)
+python3 check_feeds.py              # quita o corrige los feeds que fallen
+python3 run.py                      # primera ejecución
+python3 run.py list                 # ver publicadas, retenidas y rechazadas
+```
+Cron cada 30 min:
+```
+*/30 * * * * cd /var/www/gamenews && set -a && . /etc/gamenews.env && set +a && python3 run.py >> run.log 2>&1
+```
+Nginx: sirve `output_dir` como raíz estática (`root /var/www/gamenews/public; try_files $uri $uri/ =404;`).
+
+## Pruebas offline
+`GAMENEWS_MOCK=1` sustituye al LLM. `tests/make_fixtures.py` genera feeds y config de prueba.
+
+## Pendiente (siguiente fase)
+- Imágenes: usar portadas de IGDB/RAWG (con su licencia), nunca copiar las de las fuentes.
+- Fichas por juego, calendario de lanzamientos, ofertas de Steam, resumen semanal.
+- Dominio, Search Console, política de privacidad y página de contacto/correcciones.
+
+## Despliegue automático
+Cada push a `main` ejecuta `.github/workflows/deploy.yml`: sincroniza el código a `/var/www/kookyecat.es/`
+(sin tocar `data/`, `public/` ni `.env`) y regenera el HTML. Secretos necesarios en GitHub
+(Settings → Secrets and variables → Actions): `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, opcional `VPS_PORT`.
+Sin esos secretos el workflow no hace nada.

@@ -1,0 +1,34 @@
+name: Deploy al VPS
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency: deploy
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HAS_SECRETS: ${{ secrets.VPS_HOST != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar SSH
+        if: env.HAS_SECRETS == 'true'
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "${{ secrets.VPS_PORT || 22 }}" "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts
+      - name: Sincronizar código (sin tocar datos ni contenido generado)
+        if: env.HAS_SECRETS == 'true'
+        run: |
+          rsync -az --delete \
+            --exclude '.git' --exclude '.github' --exclude 'data/' --exclude 'public/' \
+            --exclude 'run.log' --exclude 'PAUSE' --exclude '.env' --exclude 'tests/' \
+            --exclude '__pycache__/' --exclude 'venv/' \
+            -e "ssh -i ~/.ssh/id_deploy -p ${{ secrets.VPS_PORT || 22 }}" \
+            ./ "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/var/www/kookyecat.es/"
+      - name: Regenerar HTML con el código nuevo
+        if: env.HAS_SECRETS == 'true'
+        run: |
+          ssh -i ~/.ssh/id_deploy -p "${{ secrets.VPS_PORT || 22 }}" \
+            "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            "cd /var/www/kookyecat.es && venv/bin/python publish.py"

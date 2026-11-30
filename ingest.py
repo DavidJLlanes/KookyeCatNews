@@ -1,0 +1,50 @@
+import calendar, json, re, sys, time
+from urllib.parse import urlparse
+import feedparser
+from db import connect, load_config, now
+
+TAG = re.compile(r"<[^>]+>")
+
+def clean(t):
+    t = TAG.sub(" ", t or "")
+    t = re.sub(r"&nbsp;|&#160;", " ", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+def ingest(cfg, feeds_path="feeds.json"):
+    con = connect(cfg)
+    with open(feeds_path, encoding="utf-8") as f:
+        feeds = json.load(f)["feeds"]
+    new = 0
+    for fd in feeds:
+        try:
+            parsed = feedparser.parse(fd["url"])
+        except Exception as e:
+            print(f"[ingest] {fd['name']}: error {e}", file=sys.stderr)
+            continue
+        if parsed.bozo and not parsed.entries:
+            print(f"[ingest] {fd['name']}: feed no legible", file=sys.stderr)
+            continue
+        for e in parsed.entries:
+            url = e.get("link")
+            if not url:
+                continue
+            ts = e.get("published_parsed") or e.get("updated_parsed")
+            published = calendar.timegm(ts) if ts else now()
+            # Solo título + resumen del feed. No se descarga el artículo completo.
+            summary = clean(e.get("summary", ""))[:700]
+            try:
+                con.execute(
+                    "INSERT INTO articles(url,source,domain,official,title,summary,published,fetched)"
+                    " VALUES(?,?,?,?,?,?,?,?)",
+                    (url, fd["name"], urlparse(url).netloc.replace("www.", ""),
+                     1 if fd.get("official") else 0, clean(e.get("title", "")),
+                     summary, published, now()))
+                new += 1
+            except Exception:
+                pass  # duplicado
+    con.commit()
+    print(f"[ingest] {new} artículos nuevos")
+    return new
+
+if __name__ == "__main__":
+    ingest(load_config())

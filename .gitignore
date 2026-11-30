@@ -1,0 +1,8 @@
+data/
+public/
+run.log
+PAUSE
+__pycache__/
+tests/public/
+tests/test.db
+.env

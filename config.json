@@ -1,0 +1,38 @@
+{
+  "site_name": "KookyeCat",
+  "base_url": "https://kookyecat.es",
+  "lang": "es",
+  "output_dir": "public",
+  "db_path": "data/gamenews.db",
+  "model_writer": "claude-sonnet-5-5",
+  "model_verifier": "claude-haiku-5-5",
+  "window_hours": 48,
+  "min_domains": 2,
+  "max_per_run": 5,
+  "max_per_day": 30,
+  "cluster_jaccard": 0.3,
+  "cluster_min_shared": 3,
+  "max_shared_ngram": 7,
+  "hold_keywords": [
+    "fallece",
+    "muere",
+    "muerte",
+    "suicidio",
+    "demanda",
+    "denuncia",
+    "acoso",
+    "abuso",
+    "agresión",
+    "despidos",
+    "detenido"
+  ],
+  "rumor_keywords": [
+    "rumor",
+    "filtración",
+    "filtra",
+    "supuestamente",
+    "según fuentes",
+    "leak",
+    "leaked"
+  ]
+}

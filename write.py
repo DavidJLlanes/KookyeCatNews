@@ -1,0 +1,123 @@
+import json, re, sys
+from db import connect, load_config, now
+from llm import complete, parse_json
+from cluster import norm
+
+WRITER_SYSTEM = """Eres redactor de un medio de videojuegos en español de España.
+Recibes varias fuentes sobre la MISMA noticia. Escribe una pieza ORIGINAL que las sintetice.
+Reglas estrictas:
+- Usa SOLO hechos presentes en las fuentes. No inventes datos, fechas, cifras, citas ni opiniones.
+- Si las fuentes se contradicen, indícalo o deja fuera el dato dudoso.
+- No copies frases ni estructura de ninguna fuente: redacta con tus propias palabras.
+- Si la información es un rumor o filtración, dilo claramente en el texto y marca rumor=true.
+- Extensión: 100-220 palabras en 2-4 párrafos. Tono informativo, neutro, sin clickbait.
+- No menciones que eres una IA ni hables de 'las fuentes' en abstracto; sí puedes citar al medio ('según Eurogamer').
+Responde SOLO con JSON: {"title": str, "dek": str (1 frase), "paragraphs": [str], "rumor": bool}"""
+
+VERIFIER_SYSTEM = """Eres un VERIFICADOR de hechos. Recibes unas FUENTES y un ARTÍCULO.
+Comprueba que CADA afirmación factual del artículo (nombres, fechas, cifras, plataformas, atribuciones)
+está respaldada por las fuentes. Marca como no respaldada cualquier cosa que no aparezca en ellas.
+Responde SOLO con JSON: {"supported": bool, "unsupported_claims": [str]}"""
+
+def slugify(t):
+    s = "-".join(norm(t))[:70].strip("-")
+    return s or "noticia"
+
+def shingles(text, n):
+    w = norm(text)
+    return {" ".join(w[i:i+n]) for i in range(len(w) - n + 1)}
+
+def copies_source(body, articles, n):
+    mine = shingles(body, n)
+    for a in articles:
+        if mine & shingles(a["title"] + " " + a["summary"], n):
+            return True
+    return False
+
+def sources_block(arts):
+    out = []
+    for i, a in enumerate(arts, 1):
+        out.append(f"[{i}] {a['source']} ({a['domain']})\nTítulo: {a['title']}\nResumen: {a['summary']}")
+    return "\n\n".join(out)
+
+def eligible(arts, cfg):
+    domains = {a["domain"] for a in arts}
+    if any(a["official"] for a in arts):
+        return True, "fuente oficial"
+    if len(domains) >= cfg["min_domains"]:
+        return True, f"{len(domains)} dominios"
+    return False, "una sola fuente no oficial"
+
+def held_by_topic(arts, cfg):
+    blob = " ".join(a["title"] + " " + a["summary"] for a in arts).lower()
+    return next((k for k in cfg["hold_keywords"] if k in blob), None)
+
+def run(cfg):
+    con = connect(cfg)
+    day_ago = now() - 86400
+    done_today = con.execute(
+        "SELECT COUNT(*) FROM stories WHERE status='published' AND published_at>=?",
+        (day_ago,)).fetchone()[0]
+    budget = min(cfg["max_per_run"], cfg["max_per_day"] - done_today)
+    if budget <= 0:
+        print("[write] tope diario alcanzado")
+        return
+    cutoff = now() - cfg["window_hours"] * 3600
+    cands = con.execute("""
+        SELECT c.id FROM clusters c
+        WHERE c.status='new' AND NOT EXISTS (SELECT 1 FROM stories s WHERE s.cluster_id=c.id)
+        ORDER BY (SELECT MAX(published) FROM articles WHERE cluster_id=c.id) DESC""").fetchall()
+    made = 0
+    for row in cands:
+        if made >= budget:
+            break
+        cid = row["id"]
+        arts = [dict(a) for a in con.execute(
+            "SELECT * FROM articles WHERE cluster_id=? AND published>=?", (cid, cutoff))]
+        if not arts:
+            continue
+        ok, why = eligible(arts, cfg)
+        if not ok:
+            continue  # sigue 'new': puede ganar fuentes en próximas ejecuciones
+        kw = held_by_topic(arts, cfg)
+        if kw:
+            con.execute("UPDATE clusters SET status='held', reason=? WHERE id=?",
+                        (f"tema sensible: {kw}", cid))
+            print(f"[write] cluster {cid} retenido ({kw})")
+            continue
+        try:
+            raw = complete(cfg["model_writer"], WRITER_SYSTEM, sources_block(arts))
+            art = parse_json(raw)
+            body = "\n\n".join(art["paragraphs"])
+            wc = len(body.split())
+            if not (60 <= wc <= 350):
+                raise ValueError(f"longitud fuera de rango ({wc})")
+            if copies_source(body, arts, cfg["max_shared_ngram"]):
+                raise ValueError("coincidencia literal con una fuente")
+            ver = parse_json(complete(
+                cfg["model_verifier"], VERIFIER_SYSTEM,
+                f"FUENTES:\n{sources_block(arts)}\n\nARTÍCULO:\n{art['title']}\n{body}"))
+            if not ver.get("supported") or ver.get("unsupported_claims"):
+                raise ValueError(f"verificación fallida: {ver.get('unsupported_claims')}")
+        except Exception as e:
+            con.execute("UPDATE clusters SET status='rejected', reason=? WHERE id=?",
+                        (str(e)[:300], cid))
+            print(f"[write] cluster {cid} rechazado: {e}", file=sys.stderr)
+            continue
+        slug = slugify(art["title"])
+        if con.execute("SELECT 1 FROM stories WHERE slug=?", (slug,)).fetchone():
+            slug = f"{slug}-{cid}"
+        srcs = [{"name": a["source"], "url": a["url"], "title": a["title"]} for a in arts]
+        t = now()
+        con.execute(
+            "INSERT INTO stories(cluster_id,slug,title,dek,body,sources,rumor,status,created,published_at)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (cid, slug, art["title"], art.get("dek", ""), body, json.dumps(srcs, ensure_ascii=False),
+             1 if art.get("rumor") else 0, "published", t, t))
+        con.execute("UPDATE clusters SET status='done', reason=? WHERE id=?", (why, cid))
+        made += 1
+        print(f"[write] publicada: {slug}")
+    con.commit()
+
+if __name__ == "__main__":
+    run(load_config())
