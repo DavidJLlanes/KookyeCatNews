@@ -106,3 +106,14 @@ Cada noticia necesita al menos `min_images` (2) imágenes y admite hasta `max_im
 - **Marcado:** `NewsArticle` con `about` (VideoGame), `articleSection`, `keywords`, `wordCount`; `BreadcrumbList`; `article:section` y `article:tag`.
 - **IndexNow** (Bing, Yandex, Seznam, Naver): cada noticia nueva se notifica sola al publicarse; la clave se crea en `data/indexnow.key` y se publica como `/<clave>.txt`. Se desactiva con `"indexnow": false`. Google se alimenta del sitemap y del `news-sitemap.xml`.
 - **Control de calidad:** `python3 run.py seo` lista las noticias con avisos (title/description, imágenes, texto corto) y `python3 tests/seo_check.py public` audita el HTML generado.
+
+## Aspecto e interactividad (portada y noticias)
+- **Hero** tipográfico «Kookye Cat Games» (sin vídeo) con el `h1` como subtítulo.
+- **Tarjetas** con miniatura, tiempo de lectura, «hace X» (JS) y etiqueta de plataforma con color (Nintendo, PlayStation, Xbox, PC; rumor en ámbar).
+- **Pestañas de filtro** en la portada (`assets/js/site.js`): filtran al instante; sin JS son enlaces a cada sección.
+- **Buscador** `/buscar/` (noindex) sobre `search.json` estático (título, dek, juegos y plataformas, sin acentos). `WebSite` con `SearchAction`.
+- **Modo claro/oscuro** con interruptor (se recuerda en localStorage; oscuro por defecto).
+- **Noticia:** barra de progreso de lectura, botón «Compartir…» nativo (si el navegador lo soporta), tarjeta «Lo siguiente» y botón de subir.
+- **Reacciones:** contador destacado y animación al pulsar; la encuesta resalta la opción líder.
+- **Aviso de noticias nuevas:** la portada consulta `latest.json` cada 3 min (sin caché) y ofrece actualizar.
+- Mascota en el estado vacío y en la 404.

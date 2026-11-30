@@ -23,6 +23,7 @@
       poll.querySelectorAll('[data-opt]').forEach(function (b, i) {
         var pct = total ? Math.round(100 * d.poll[i] / total) : 0;
         b.querySelector('.bar').style.width = (mine !== null ? pct : 0) + '%';
+        b.classList.toggle('lead', mine !== null && total > 0 && d.poll[i] === Math.max.apply(null, d.poll));
         b.querySelector('.pct').textContent = mine !== null ? pct + '%' : '';
         b.setAttribute('aria-pressed', String(mine) === String(i) ? 'true' : 'false');
         b.disabled = mine !== null;
@@ -38,9 +39,18 @@
       body: body ? JSON.stringify(body) : undefined, credentials: 'omit'
     }).then(function (r) { if (!r.ok) throw 0; return r.json(); });
   }
+  function burst(b) {
+    var em = b.querySelector('.e').textContent;
+    for (var i = 0; i < 5; i++) {
+      var s = document.createElement('span'); s.className = 'burst'; s.textContent = em;
+      s.style.setProperty('--dx', (Math.random() * 90 - 45) + 'px'); s.style.animationDelay = (i * 40) + 'ms';
+      b.appendChild(s); setTimeout(function (n) { return function () { n.remove(); }; }(s), 1000);
+    }
+  }
   buttons.forEach(function (b) {
     b.addEventListener('click', function () {
       var k = b.dataset.kind, key = 'kc:' + slug + ':' + k, on = store.get(key) !== '1';
+      if (on && !matchMedia('(prefers-reduced-motion: reduce)').matches) burst(b);
       call('/react', { kind: k, on: on }).then(function (d) { on ? store.set(key, '1') : store.del(key); paint(d); }).catch(function () {});
     });
   });
@@ -49,12 +59,18 @@
       call('/vote', { option: i }).then(function (d) { store.set('kc:' + slug + ':vote', String(i)); paint(d); }).catch(function () {});
     });
   });
+  var nat = box.querySelector('[data-native]');
+  if (nat && navigator.share) {
+    nat.hidden = false;
+    nat.addEventListener('click', function () {
+      navigator.share({ url: location.origin + location.pathname, title: document.title }).catch(function () {});
+    });
+  }
   var copy = box.querySelector('[data-copy]');
   if (copy) copy.addEventListener('click', function () {
     var url = location.origin + location.pathname;
     var done = function () { copy.textContent = '¡Copiado!'; setTimeout(function () { copy.textContent = 'Copiar enlace'; }, 1800); };
-    if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) navigator.share({ url: url, title: document.title }).catch(function () {});
-    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(done).catch(function () {});
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(done).catch(function () {});
   });
   call('').then(paint).catch(function () {});
 })();

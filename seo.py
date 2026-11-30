@@ -72,7 +72,8 @@ def ld_home(cfg, base):
     org = {"@type": "Organization", "@id": base + "/#org", "name": cfg["site_name"], "url": base + "/",
            "logo": {"@type": "ImageObject", "url": f"{base}/assets/img/icon-512.png", "width": 512, "height": 512}}
     site = {"@type": "WebSite", "@id": base + "/#site", "url": base + "/", "name": cfg["site_name"], "inLanguage": "es-ES",
-            "publisher": {"@id": base + "/#org"}}
+            "publisher": {"@id": base + "/#org"},
+            "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": base + "/buscar/?q={search_term_string}"}, "query-input": "required name=search_term_string"}}
     return ld({"@context": "https://schema.org", "@graph": [org, site]})
 
 def ld_article(cfg, base, s, url, pics, srcs, secs):

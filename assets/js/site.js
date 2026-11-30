@@ -1,0 +1,136 @@
+/* Mejoras de interfaz. Todo es opcional: sin JS la web sigue funcionando. Sin cookies ni terceros. */
+(function () {
+  var d = document, de = d.documentElement;
+  function $(s, r) { return (r || d).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function norm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  /* tema claro / oscuro */
+  var tb = $('#theme');
+  if (tb) tb.addEventListener('click', function () {
+    var next = de.dataset.theme === 'light' ? 'dark' : 'light';
+    de.dataset.theme = next; store('kc:theme', next);
+    var m = $('meta[name=theme-color]'); if (m) m.content = next === 'light' ? '#f3f5fa' : '#000000';
+  });
+  var th = store('kc:theme'), m0 = $('meta[name=theme-color]');
+  if (th === 'light' && m0) m0.content = '#f3f5fa';
+
+  /* «hace X» en las tarjetas (el HTML estático trae la fecha completa) */
+  $$('.card time[datetime]').forEach(function (t) {
+    var s = (Date.now() - new Date(t.getAttribute('datetime')).getTime()) / 1000;
+    if (s < 0 || s > 172800) return;
+    t.textContent = s < 3600 ? 'hace ' + Math.max(1, Math.round(s / 60)) + ' min'
+      : s < 86400 ? 'hace ' + Math.round(s / 3600) + ' h' : 'hace 1 día';
+  });
+
+  /* filtro por plataforma en la portada (sin JS, las pestañas son enlaces a cada sección) */
+  var tabs = $('.tabs');
+  if (tabs && $('.grid')) {
+    var cards = $$('.grid .card'), none = $('.nofilter'), nl = $('#nofilter-link');
+    function apply(f, push) {
+      var shown = 0;
+      cards.forEach(function (c) {
+        var ok = !f || (' ' + c.dataset.secs + ' ').indexOf(' ' + f + ' ') > -1;
+        c.hidden = !ok; c.classList.remove('feat');
+        if (ok) { shown++; if (shown === 1) c.classList.add('feat'); }
+      });
+      $$('a[data-f]', tabs).forEach(function (a) { a.setAttribute('aria-current', a.dataset.f === f ? 'true' : 'false'); });
+      if (none) { none.hidden = shown > 0; if (nl) { nl.href = f ? '/' + f + '/' : '/'; nl.textContent = f ? 'Ver todas las de esta plataforma' : 'Ver todas'; } }
+      if (push) { try { history.replaceState(null, '', f ? '#' + f : location.pathname); } catch (e) {} }
+    }
+    tabs.addEventListener('click', function (ev) {
+      var a = ev.target.closest('a[data-f]');
+      if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+      ev.preventDefault(); apply(a.dataset.f, true);
+    });
+    var h = location.hash.slice(1);
+    if (h && $('a[data-f="' + h + '"]', tabs)) apply(h, false);
+  }
+
+  /* barra de progreso de lectura y botón de subir */
+  var bar = $('#progress'), top = d.createElement('button'), tick = false;
+  top.id = 'totop'; top.type = 'button'; top.setAttribute('aria-label', 'Volver arriba'); top.textContent = '↑';
+  d.body.appendChild(top);
+  top.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  function onScroll() {
+    tick = false;
+    var y = window.pageYOffset, art = $('article');
+    top.classList.toggle('on', y > 900);
+    if (bar && art) {
+      var r = art.getBoundingClientRect(), total = r.height - window.innerHeight * 0.6;
+      bar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, total > 0 ? -r.top / total : 1)) + ')';
+    }
+  }
+  addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  onScroll();
+
+  /* aviso de noticias nuevas (la portada es estática: se consulta latest.json cada pocos minutos) */
+  var home = $('main[data-latest]');
+  if (home && !/^\/(pagina|buscar)/.test(location.pathname)) {
+    var known = +home.dataset.latest || 0, shown = false;
+    function check() {
+      if (shown || d.hidden) return;
+      fetch('/latest.json', { cache: 'no-store', credentials: 'omit' }).then(function (r) { return r.json(); }).then(function (j) {
+        if (j && j.t > known && !shown) {
+          shown = true;
+          var b = d.createElement('button'); b.id = 'fresh'; b.type = 'button';
+          b.textContent = 'Hay noticias nuevas ↑ Actualizar';
+          b.addEventListener('click', function () { location.reload(); });
+          d.body.appendChild(b);
+        }
+      }).catch(function () {});
+    }
+    setInterval(check, 180000);
+    d.addEventListener('visibilitychange', function () { if (!d.hidden) check(); });
+  }
+
+  /* buscador */
+  var q = $('#q'), res = $('#sres'), info = $('#sinfo');
+  if (q && res) {
+    var data = null, loading = null;
+    function load() {
+      if (data) return Promise.resolve(data);
+      if (!loading) loading = fetch('/search.json', { credentials: 'omit' }).then(function (r) { return r.json(); }).then(function (j) {
+        j.forEach(function (x) { x._t = norm(x.t); x._g = norm(x.g + ' ' + x.p); x._d = norm(x.d); }); data = j; return j;
+      });
+      return loading;
+    }
+    function hl(text, terms) {
+      var out = esc(text), n = norm(text);
+      if (n.length !== text.length) return out;
+      terms.forEach(function (t) {
+        var i = n.indexOf(t); if (i < 0) return;
+        var seg = text.substr(i, t.length);
+        out = out.replace(esc(seg), '<mark>' + esc(seg) + '</mark>');
+      });
+      return out;
+    }
+    function run() {
+      var terms = norm(q.value).split(/\s+/).filter(function (t) { return t.length > 1; });
+      if (!terms.length) { res.innerHTML = ''; info.textContent = 'Escribe para buscar entre todas las noticias.'; return; }
+      load().then(function (list) {
+        var out = [];
+        list.forEach(function (x) {
+          var sc = 0, ok = true;
+          terms.forEach(function (t) {
+            var s = (x._t.indexOf(t) > -1 ? 5 : 0) + (x._g.indexOf(t) > -1 ? 4 : 0) + (x._d.indexOf(t) > -1 ? 1 : 0);
+            if (!s) ok = false; sc += s;
+          });
+          if (ok) out.push([sc, x]);
+        });
+        out.sort(function (a, b) { return b[0] - a[0] || b[1].ts - a[1].ts; });
+        info.textContent = out.length ? out.length + (out.length === 1 ? ' resultado' : ' resultados') : 'Sin resultados. Prueba con otro juego o plataforma.';
+        res.innerHTML = out.slice(0, 40).map(function (r) {
+          return '<li><a href="' + esc(r[1].u) + '"><b>' + hl(r[1].t, terms) + '</b><span>' + esc(r[1].d) + '</span></a></li>';
+        }).join('');
+      }).catch(function () { info.textContent = 'No se ha podido cargar el buscador. Inténtalo de nuevo.'; });
+    }
+    var tm;
+    q.addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(run, 120); });
+    var m = /[?&]q=([^&]*)/.exec(location.search);
+    if (m) { try { q.value = decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) {} run(); }
+    q.closest('form').addEventListener('submit', function (ev) { ev.preventDefault(); run(); });
+  }
+})();
