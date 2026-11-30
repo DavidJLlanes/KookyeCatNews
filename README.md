@@ -54,8 +54,12 @@ Cada push a `main` llega al sitio en menos de 5 minutos, sin claves SSH ni secre
 ## Duplicados
 Antes y después de redactar se compara cada historia con las publicadas en las últimas `dedupe_hours` (72 h) por palabras de titulares y de la noticia. Si coincide, el cluster queda como `duplicate` y no se publica (`run.py list` muestra con cuál coincide).
 
-## Verificación estricta
-El verificador debe copiar, para cada afirmación del texto (titular incluido), el fragmento literal de las fuentes que la respalda; el código comprueba que ese fragmento existe de verdad. Si falla, se reescribe hasta 2 veces indicando las afirmaciones sin respaldo y, si persiste, se rechaza. El redactor tiene prohibido usar comillas con traducciones e intensificadores que no estén en las fuentes. `run.py redo SLUG|all` rehace noticias antiguas con estas reglas.
+## Verificación
+Dos capas. (1) El verificador (LLM) lista las afirmaciones del texto y titular y da un veredicto por cada una (se admiten paráfrasis y traducción);
+las de atribución a medios y las de ausencia («no se detalla…», «las tres fuentes coinciden…») no se verifican. (2) Comprobaciones deterministas en código:
+cifras de 2+ dígitos que no estén en las fuentes, citas literales que no aparezcan, intensificadores («notable», «histórico»…) ausentes de las fuentes
+y evidencia fabricada. Si algo falla se reescribe hasta 2 veces indicando los problemas; si persiste se rechaza.
+`run.py redo SLUG|all` rehace noticias antiguas con las reglas actuales.
 
 ## Ajustes tras la primera revisión real
 - La evidencia puede ser el nombre del medio (para «según X»); el verificador ya no lista «lo que falta» como error.

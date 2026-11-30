@@ -57,8 +57,7 @@ def _mock(system, user):
         import re as _re
         m = _re.search(r"Título: (.+)", user)   # evidencia literal tomada de las fuentes
         ev = m.group(1) if m else ""
-        return json.dumps({"claims": [{"claim": "afirmación de prueba", "evidence": "" if "INVENTADO" in user else ev}],
-                           })
+        return json.dumps({"claims": [{"claim": "afirmación de prueba", "supported": "INVENTADO" not in user, "evidence": ev}]})
     return json.dumps({
         "title": "Resumen de prueba generado en modo mock",
         "dek": "Texto de ejemplo para validar el flujo completo.",

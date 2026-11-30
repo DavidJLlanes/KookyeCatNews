@@ -20,14 +20,15 @@ Reglas estrictas:
 - No menciones que eres una IA ni hables de 'las fuentes' en abstracto; sí puedes citar al medio ('según Eurogamer').
 Responde SOLO con JSON: {"title": str, "dek": str (1 frase), "paragraphs": [str], "rumor": bool}"""
 
-VERIFIER_SYSTEM = """Eres un VERIFICADOR de hechos, estricto. Recibes unas FUENTES y un ARTÍCULO (titular incluido).
-Lista TODAS las afirmaciones que el artículo hace (nombres, fechas, cifras, plataformas, atribuciones como «según X», causas,
-valoraciones y adjetivos). No omitas ninguna. NO incluyas comentarios sobre lo que falta en el artículo o en las fuentes.
-Para CADA afirmación copia LITERALMENTE de las FUENTES, sin traducir ni resumir (máx. 25 palabras), el fragmento que la respalda;
-para una atribución a un medio basta con el nombre del medio tal como aparece en las FUENTES.
-Si ninguna fuente la respalda con esas palabras exactas, deja "evidence" vacío. Una valoración o intensificador que las fuentes
-no usan, una cita entre comillas que no aparece literalmente, o un titular que afirme más que las fuentes, llevan "evidence" vacío.
-Responde SOLO con JSON: {"claims": [{"claim": str, "evidence": str}]}"""
+VERIFIER_SYSTEM = """Eres un VERIFICADOR de hechos, estricto. Recibes unas FUENTES (pueden estar en español o inglés) y un ARTÍCULO en español (titular incluido).
+Lista TODAS las afirmaciones factuales que hace el artículo (nombres, fechas, cifras, plataformas, atribuciones, causas, valoraciones).
+Para cada una indica "supported": true SOLO si las fuentes lo dicen (se admiten paráfrasis y traducción), y false si no.
+Son false: valoraciones o intensificadores que las fuentes no usan; un titular que afirme más que las fuentes (p. ej. dar como hecho
+lo que es una estimación o un rumor, o decir que algo se «retrasa» si solo se estima una fecha); atribuciones a una persona o medio
+que no constan; datos que las fuentes no contienen.
+En "evidence" copia, sin retocarlo, un fragmento corto de las FUENTES que lo respalda (vacío solo en atribuciones a medios).
+No incluyas comentarios sobre lo que falta en el artículo ni en las fuentes.
+Responde SOLO con JSON: {"claims": [{"claim": str, "supported": bool, "evidence": str}]}"""
 
 def slugify(t):
     s = "-".join(norm(t))[:70].strip("-")
@@ -79,35 +80,49 @@ META = re.compile(
     r"\bno (?:se )?(?:detall|concret|especific|precis|aclar|mencion|incluy|revel|ofrec|aport|facilit|indic)\w*"
     r"|\bsin (?:detallar|concretar|especificar|precisar)\b|\bqueda por (?:conocer|concretar|aclarar)\b"
     r"|\bhabrá que esperar\b|\bno (?:ha|han) sido (?:confirmad|verificad|detallad)\w*|\bsin confirmar\b"
-    r"|\bno aparec\w+ detallad\w+|\bno (?:ha|han) (?:confirmado|comentado|respondido)\b", re.I)
+    r"|\bno aparec\w+ detallad\w+|\bno (?:ha|han) (?:confirmado|comentado|respondido)\b"
+    r"|\bno hay (?:confirmaci|informaci|datos|detalles)\w*|\bpor (?:ahora|el momento)\b.*\bno\b"
+    r"|\b(?:las|los) (?:dos|tres|cuatro|ambas?|ambos|distintas?|diversas?) (?:fuentes|medios|publicaciones|informaciones)\b"
+    r"|\bcoinciden\b|\bfuentes (?:consultadas|disponibles)\b", re.I)
 
-def evidence_ok(ev, hay):
-    """La evidencia puede venir en varios fragmentos (separados por coma, «y», «...» o «;»); cada uno debe existir literalmente en las fuentes."""
-    parts = [p for p in re.split(r"\s*(?:\.\.\.|…|;|\||,|\by\b|\be\b)\s*", ev or "") if p.strip()]
-    if not parts:
-        return False
-    for p in parts:
-        t = norm(p)
-        if not t or (len(t) < 2 and (t[0] in STOP or len(t[0]) <= 2)):
-            return False
-        if (" " + " ".join(t) + " ") not in hay:
-            return False
-    return True
+INTENS = {"notable", "historico", "masivo", "espectacular", "impresionante", "enorme", "brutal", "increible",
+          "polemico", "rotundo", "apabullante", "demoledor", "fulgurante", "imparable", "mitico", "devastador",
+          "sorprendente", "escandaloso", "monumental", "titanico"}
+QUOTE = re.compile(r"[«\"“]([^»\"”]{12,})[»\"”]")
+
+def coverage(text, haytoks):
+    t = [w for w in norm(text) if w not in STOP and len(w) > 2]
+    return (sum(w in haytoks for w in t) / len(t)) if t else 1.0
 
 def verify(cfg, arts, art, body):
-    """Devuelve la lista de problemas (vacía = verificado). Cada afirmación necesita evidencia literal en las fuentes;
-    las afirmaciones de ausencia («no se detalla…») no son verificables y se ignoran."""
+    """Devuelve la lista de problemas (vacía = verificado).
+    1) El modelo da un veredicto por afirmación; 2) comprobaciones deterministas de lo más arriesgado:
+    cifras inventadas, citas literales, intensificadores ausentes de las fuentes y evidencia fabricada."""
     block = sources_block(arts)
-    ver = parse_json(complete(cfg, "verifier", VERIFIER_SYSTEM,
-                              f"FUENTES:\n{block}\n\nARTÍCULO:\n{art['title']}\n{body}"))
+    text = art["title"] + "\n" + body
+    ver = parse_json(complete(cfg, "verifier", VERIFIER_SYSTEM, f"FUENTES:\n{block}\n\nARTÍCULO:\n{text}"))
     claims = [c for c in (ver.get("claims") or []) if not META.search(c.get("claim", ""))]
-    if not claims:
-        return ["el verificador no devolvió afirmaciones verificables"]
-    hay = " " + " ".join(norm(block)) + " "
     problems = []
+    if not claims:
+        problems.append("el verificador no devolvió afirmaciones verificables")
+    hay = " " + " ".join(norm(block)) + " "
+    haytoks = set(norm(block))
     for c in claims:
-        if not evidence_ok(c.get("evidence", ""), hay):
-            problems.append(f"sin evidencia literal: {c.get('claim', '')[:140]} || evidencia dada: {str(c.get('evidence', ''))[:120]}")
+        if not c.get("supported"):
+            problems.append(f"no respaldada: {c.get('claim', '')[:140]}")
+        ev = str(c.get("evidence") or "")
+        if len(norm(ev)) >= 3 and coverage(ev, haytoks) < 0.5:
+            problems.append(f"evidencia no encontrada en las fuentes: {ev[:100]}")
+    mine = norm(text)
+    novel_int = sorted({w for w in mine if w in INTENS and w not in haytoks})
+    if novel_int:
+        problems.append(f"intensificadores que no están en las fuentes: {', '.join(novel_int)}")
+    novel_num = sorted({w for w in mine if w.isdigit() and len(w) >= 2 and w not in haytoks})
+    if novel_num:
+        problems.append(f"cifras que no están en las fuentes: {', '.join(novel_num)}")
+    for q in QUOTE.findall(text):
+        if (" " + " ".join(norm(q)) + " ") not in hay:
+            problems.append(f"cita literal no encontrada en las fuentes: «{q[:80]}»")
     return problems
 
 def log_reject(cfg, cid, title, reason):
