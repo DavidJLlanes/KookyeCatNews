@@ -26,18 +26,16 @@ img,video{max-width:100%}a{color:var(--cyan)}a:hover{color:#fff}
 .nav a{color:var(--mut);text-decoration:none}.nav a:hover{color:#fff}
 @media(max-width:520px){.nav .opt{display:none}.brand{font-size:1.05rem}}
 /* hero */
-.hero{position:relative;isolation:isolate;overflow:hidden;background:#000;height:clamp(520px,82svh,780px);display:flex;align-items:flex-start;border-bottom:1px solid var(--line)}
-.hero video,.hero .poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:-2}
-.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.80) 0%,rgba(0,0,0,.42) 34%,rgba(0,0,0,0) 60%,rgba(0,0,0,.6) 100%)}
-.hero .copy{padding-top:clamp(1.4rem,6vh,3.5rem);text-align:center;margin:0 auto;max-width:34rem}
+.hero{position:relative;isolation:isolate;overflow:hidden;background:#000;border-bottom:1px solid var(--line);padding:clamp(2.6rem,9vw,6rem) 0 clamp(2.4rem,8vw,5rem);text-align:center}
+.hero::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(60% 70% at 50% 0%,rgba(10,108,255,.42),rgba(0,58,153,.12) 55%,transparent 80%),radial-gradient(40% 50% at 85% 100%,rgba(47,208,255,.14),transparent 70%)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;opacity:.5;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 85%);mask-image:linear-gradient(180deg,#000,transparent 85%)}
 .eyebrow{font:700 .74rem var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--cyan)}
-.hero h1{font:800 clamp(1.9rem,8vw,3rem)/1.04 var(--head);margin:.5rem 0 0;letter-spacing:-.02em;text-wrap:balance;text-shadow:0 2px 24px rgba(0,0,0,.7)}
-.hero h1 b{color:var(--blue)}
-@media(min-width:900px){
- /* el gato ocupa el 40-66 % central del plano: el texto vive en el tercio izquierdo */
- .hero .copy{margin:0;text-align:left;padding-left:5vw;max-width:30vw}
- .hero h1{font-size:clamp(1.9rem,3vw,3.2rem)}
-}
+.hero-title{margin:.7rem 0 0;font:800 clamp(2.6rem,15.5vw,5.6rem)/.88 var(--head);letter-spacing:-.045em;text-transform:uppercase;color:#fff;display:flex;flex-direction:column;align-items:center;gap:.04em}
+.hero-title span{display:block;white-space:nowrap}
+.hero-title .g{color:var(--blue);text-shadow:.045em .045em 0 var(--blue-d),0 0 .5em rgba(10,108,255,.45)}
+@media(min-width:760px){.hero-title{flex-direction:row;justify-content:center;gap:.22em;line-height:.9;font-size:clamp(4rem,9vw,7rem)}}
+.hero h1{font:400 clamp(1rem,2.6vw,1.35rem)/1.5 var(--mono);color:var(--mut);margin:1.6rem auto 0;max-width:40rem;letter-spacing:0;text-wrap:balance}
+.hero h1 b{color:var(--fg);font-weight:700}
 .hero-bar{background:var(--panel);border-bottom:1px solid var(--line)}
 .hero-bar .wrap{display:flex;flex-wrap:wrap;gap:.8rem 1.4rem;align-items:center;justify-content:space-between;padding-top:1rem;padding-bottom:1rem}
 .hero-bar p{margin:0;color:var(--mut);font:400 .9rem/1.5 var(--mono)}
@@ -206,15 +204,6 @@ def interact_html(cfg, s, url):
     return (f'<section class="interact" id="interact" data-slug="{e(s["slug"])}" aria-label="Interacción">'
             f'<div id="live" hidden><h2>¿Qué te ha parecido?</h2><div class="react">{rx}</div>{poll}</div>{share}</section>')
 
-def hero_script():
-    # El póster pinta primero (es el LCP); el vídeo se pide cuando la página ha cargado y se omite con «reducir movimiento»
-    # o «ahorro de datos». Si no hay JS, queda el póster.
-    return """<script>(function(){var v=document.getElementById('hv');if(!v)return;
-var c=navigator.connection||{};
-if((window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)||c.saveData||/2g/.test(c.effectiveType||''))return;
-function go(){v.src=v.dataset.src;v.load();var p=v.play();if(p&&p.catch)p.catch(function(){});}
-if(document.readyState==='complete')setTimeout(go,200);else addEventListener('load',function(){setTimeout(go,200);});})();</script>"""
-
 def top_voted(cfg, days=7, limit=3):
     """[(slug, puntos)] de las noticias con más reacciones+votos en los últimos `days` días (lee data/interact.db)."""
     path = os.path.join(os.path.dirname(cfg["db_path"]) or ".", "interact.db")
@@ -368,9 +357,9 @@ def build(cfg):
     cards = [card(s, i, s["pics"], big=(i == 0), eager=(i == 0)) for i, s in enumerate(stories[:home_n])]
     grid = "".join(cards) or '<p class="empty">Aún no hay noticias. Vuelve en unos minutos.</p>'
     hero = f"""<section class="hero" aria-label="Presentación">
-<video id="hv" class="poster" muted loop playsinline preload="none" poster="/assets/img/hero-poster.webp" aria-hidden="true" tabindex="-1" data-src="/assets/video/hero.mp4"></video>
-<div class="wrap" style="width:100%"><div class="copy"><span class="eyebrow">Noticias de videojuegos</span>
-<h2 class="h1like">Lo que pasa en los videojuegos, <b>contado en español</b></h2></div></div></section>
+<div class="wrap"><span class="eyebrow">Nintendo · PlayStation · Xbox · PC</span>
+<p class="hero-title" aria-hidden="true"><span>Kookye Cat</span><span class="g">Games</span></p>
+<h1><b>Noticias de videojuegos en español</b>, contrastadas con varias fuentes</h1></div></section>
 <div class="hero-bar"><div class="wrap"><p>Cada historia, contrastada con varias fuentes y enlazada.</p><a class="btn" href="#noticias">Últimas noticias ↓</a></div></div>"""
     by = {s["slug"]: s for s in stories}
     tops = [(by[sl], n) for sl, n in top_voted(cfg) if sl in by][:3]
@@ -387,13 +376,8 @@ def build(cfg):
             f'<div class="grid">{grid}</div>{more}</div></main>')
     home_desc = "Noticias de videojuegos en español: Nintendo, PlayStation, Xbox y PC. Cada historia contrastada con varias fuentes y con enlace a todas."
     write(out, "", head(cfg, f"{cfg['site_name']}: noticias de videojuegos en español", home_desc, base + "/",
-                        extra=ld_home(cfg, base), next_=(f"{base}/pagina/2/" if total_pages > 1 else None), preload='<link rel="preload" as="image" href="/assets/img/hero-poster.webp" fetchpriority="high">', css_v=css_v)
-          + home + hero_script() + foot(cfg, live_secs))
-    # La portada debe tener un único <h1>: se promociona el titular del hero
-    p = os.path.join(out, "index.html")
-    t = open(p, encoding="utf-8").read().replace('<h2 class="h1like">', '<h1>').replace('contado en español</b></h2>', 'contado en español</b></h1>')
-    open(p, "w", encoding="utf-8").write(t)
-
+                        extra=ld_home(cfg, base), next_=(f"{base}/pagina/2/" if total_pages > 1 else None), css_v=css_v)
+          + home + foot(cfg, live_secs))
     # --- archivo paginado y secciones
     def listing(slug_base, title, h1, intro, items, canonical_base, noindex=False, schema=True, first_url=None, skip_first=False):
         pages_n = max(1, -(-len(items) // per_page))
