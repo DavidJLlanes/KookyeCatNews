@@ -912,6 +912,8 @@ FREE_PAGES = {
                           "Los juegos con más espectadores en este momento y los directos en español con más audiencia.", "Lo más visto en Twitch"),
     "mejor-valorados-critica": ("Juegos mejor valorados por la crítica: ranking de OpenCritic", "Mejor valorados por la <span>crítica</span>",
                                 "Los juegos populares y recién lanzados con mejor nota media de la crítica especializada, según OpenCritic.", "Mejor valorados"),
+    "mejor-valorados-mes": ("Mejores juegos del mes según la crítica: lanzamientos recientes mejor valorados", "Mejor valorados <span>del mes</span>",
+                            "Los juegos lanzados recientemente con mejor nota media de la crítica especializada, según OpenCritic.", "Mejores del mes"),
     "jugadores-steam-ahora": ("Jugadores en Steam ahora mismo: los juegos más jugados", "Jugadores en <span>Steam</span> ahora",
                               "Cuánta gente está jugando ahora mismo a los juegos destacados de Steam, ordenados de más a menos jugadores.", "Jugadores en Steam"),
 }
@@ -950,10 +952,10 @@ def prime_games():
     g = sorted((x for x in d.get("games", []) if x.get("name") and str(x.get("end", "")) >= hoy), key=lambda x: x["end"])
     return g, d.get("claim_url") or ""
 
-def _oc_best(cfg):
+def _oc_best(cfg, only=None):
     try:
         import opencritic
-        return opencritic.best(cfg)
+        return opencritic.best(cfg, only=only)
     except Exception:
         return [], 0
 
@@ -983,6 +985,7 @@ def free_avail(cfg):
             "juegos-free-to-play": len(v["ftg"] or []) >= 5,
             "twitch-mas-vistos": len((v["twitch"] or {}).get("games", [])) >= 5,
             "mejor-valorados-critica": len(_oc_best(cfg)[0]) >= 5,
+            "mejor-valorados-mes": len(_oc_best(cfg, "recent")[0]) >= 5,
             "jugadores-steam-ahora": len(v["players"] or []) >= 5}
 
 def free_page(cfg, base, css_v, foot_html, slug, avail):
@@ -1034,13 +1037,15 @@ def free_page(cfg, base, css_v, foot_html, slug, avail):
                    f'<b>{miles(x["viewers"])}</b> <small>espectadores</small>') for i, x in enumerate(es, 1)) + "</ol>"
         note = 'Datos de la API pública de Twitch, calculados sobre los directos más vistos del momento y actualizados cada pocos minutos. Twitch es una marca de Twitch Interactive, Inc.'
         names = [x["name"] for x in gm]
-    elif slug == "mejor-valorados-critica":
-        top, stamp = _oc_best(cfg)
-        intro = f'El juego mejor valorado ahora mismo por la crítica es {top[0]["name"]}, con una nota media de {top[0]["score"]} sobre 100.' if top else ""
+    elif slug in ("mejor-valorados-critica", "mejor-valorados-mes"):
+        mes = slug == "mejor-valorados-mes"
+        top, stamp = _oc_best(cfg, "recent" if mes else None)
+        intro = (f'El juego recién lanzado mejor valorado por la crítica es {top[0]["name"]}, con una nota media de {top[0]["score"]} sobre 100.' if mes else
+                 f'El juego mejor valorado ahora mismo por la crítica es {top[0]["name"]}, con una nota media de {top[0]["score"]} sobre 100.') if top else ""
         body = '<ol class="slist">' + "".join(li(i, f'<a class="gname" href="{e(oc_url(x))}" target="_blank" rel="nofollow noopener noreferrer">{e(x["name"])}</a>',
                                               f'<b>{x["score"]}</b> <small>{tier_es(x["tier"])}' + (f' · {x["rec"]} % lo recomienda' if x.get("rec") is not None else "") + '</small>',
                                               buy_links(cfg, x["name"])) for i, x in enumerate(top, 1)) + "</ol>"
-        note = ('Notas medias de la crítica especializada según <a href="https://opencritic.com/" target="_blank" rel="noopener">OpenCritic</a>, sobre los juegos populares y recién lanzados. '
+        note = ('Notas medias de la crítica especializada según <a href="https://opencritic.com/" target="_blank" rel="noopener">OpenCritic</a>, sobre los juegos ' + ('recién lanzados' if mes else 'populares y recién lanzados') + '. '
                 'La nota va de 0 a 100. ' + aff + 'OpenCritic y los nombres de los juegos son marcas de sus titulares.')
         names = [x["name"] for x in top]
     else:
@@ -1361,11 +1366,12 @@ def weekly_page(cfg, base, css_v, foot_html, stories):
     ok = len(pick) >= 5; url = f"{base}/resumen-semanal/"
     t1 = fecha_larga(time.time() - 6 * 86400)[0]; t2 = fecha_larga(time.time())[0]
     grid = "".join(card(x, i, x["pics"], eager=(i < 2)) for i, x in enumerate(pick))
+    wk_link = '<a href="/lanzamientos-esta-semana/">Lanzamientos de la semana</a>' if MENU_CAL else ""
     lead = f"Las noticias de videojuegos más destacadas de los últimos siete días, empezando por las que más han votado los lectores."
     ld = seo.ld(crumbs_ld(base, [("Inicio", base + "/"), ("Resumen semanal", url)])) if ok else ""
     body = (f'<main id="main" class="steampage"><section class="dhero"><div class="wrap"><span class="eyebrow">Del {e(t1)} al {e(t2)}</span><h1>Resumen <span>semanal</span></h1>'
             f'<p class="dlead">{e(lead)}</p></div></section><div class="wrap"><div class="grid" style="margin-top:1.6rem">{grid}</div>'
-            f'<nav class="stnav" aria-label="Más"><a href="/lanzamientos-esta-semana/">Lanzamientos de la semana</a><a href="/hoy-en-la-historia/">Hoy en la historia</a></nav></div></main>')
+            f'<nav class="stnav" aria-label="Más">{wk_link}<a href="/hoy-en-la-historia/">Hoy en la historia</a></nav></div></main>')
     return ok, head(cfg, title_tag("Resumen semanal de videojuegos: lo más importante de la semana", cfg["site_name"]), lead, url, extra=ld, css_v=css_v,
                     robots=(ROBOTS_OK if ok else "noindex,follow")) + body + foot_html
 

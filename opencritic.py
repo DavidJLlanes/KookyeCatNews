@@ -114,14 +114,14 @@ def index(cfg):
             out.setdefault(n, e)
     return out
 
-def best(cfg, limit=25):
+def best(cfg, limit=25, only=None):
     d = load(cfg); seen, out = set(), []
-    for k in LISTS:
+    for k in ([only] if only else LISTS):
         for e in (d.get(k) or {}).get("v", []):
             if e["id"] not in seen:
                 seen.add(e["id"]); out.append(e)
     out.sort(key=lambda e: (-e["score"], e["name"]))
-    return out[:limit], max([(d.get(k) or {}).get("t", 0) for k in LISTS] or [0])
+    return out[:limit], max([(d.get(k) or {}).get("t", 0) for k in ([only] if only else LISTS)] or [0])
 
 
 if __name__ == "__main__":       # diagnóstico: venv/bin/python opencritic.py test   (con la clave en el entorno)
