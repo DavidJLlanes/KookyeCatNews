@@ -37,9 +37,10 @@
   d.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('.sh-native, .sh-copy'); if (!b) return;
     if (b.classList.contains('sh-native')) { navigator.share({ text: b.dataset.text, url: b.dataset.url }).catch(function () {}); return; }
+    var full = (b.dataset.text ? b.dataset.text + '\n\n' : '') + b.dataset.url;
     var done = function () { var t = b.textContent; b.textContent = '¡Copiado!'; setTimeout(function () { b.textContent = t; }, 1500); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(b.dataset.url).then(done, function () {});
-    else { var i = d.createElement('input'); i.value = b.dataset.url; d.body.appendChild(i); i.select(); try { d.execCommand('copy'); done(); } catch (x) {} i.remove(); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(full).then(done, function () {});
+    else { var i = d.createElement('input'); i.value = full; d.body.appendChild(i); i.select(); try { d.execCommand('copy'); done(); } catch (x) {} i.remove(); }
   });
 
   /* menú hamburguesa: se cierra con Esc, al pulsar fuera o al elegir un enlace */

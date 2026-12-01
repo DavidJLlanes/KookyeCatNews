@@ -819,14 +819,15 @@ def efe_share(x, page_url):
     from urllib.parse import quote
     eid = f'e-{x["y"]}-{x["m"]:02d}-{x["d"]:02d}-{seo.slugify(x["t"])[:24]}'
     url = f"{page_url}#{eid}"
-    txt = f'El {x["d"]} de {MESES[x["m"] - 1]} de {x["y"]}: {x["t"]} Hoy en la historia de los videojuegos.'
+    txt = f'El {x["d"]} de {MESES[x["m"] - 1]} de {x["y"]}: {x["t"]}'
     q, u = quote(txt), quote(url)
     links = (f'<a href="https://wa.me/?text={q}%20{u}" target="_blank" rel="noopener noreferrer">WhatsApp</a>'
              f'<a href="https://twitter.com/intent/tweet?text={q}&amp;url={u}" target="_blank" rel="noopener noreferrer">X</a>'
+             f'<a href="https://www.threads.net/intent/post?text={q}%0A%0A{u}" target="_blank" rel="noopener noreferrer">Threads</a>'
              f'<a href="https://www.facebook.com/sharer/sharer.php?u={u}" target="_blank" rel="noopener noreferrer">Facebook</a>'
              f'<a href="https://t.me/share/url?url={u}&amp;text={q}" target="_blank" rel="noopener noreferrer">Telegram</a>'
              f'<button type="button" class="sh-native" data-text="{e(txt)}" data-url="{e(url)}" hidden>Compartir…</button>'
-             f'<button type="button" class="sh-copy" data-url="{e(url)}">Copiar enlace</button>')
+             f'<button type="button" class="sh-copy" data-text="{e(txt)}" data-url="{e(url)}">Copiar texto y enlace</button>')
     return eid, f'<span class="share" role="group" aria-label="Compartir esta efeméride">{links}</span>'
 
 def efemerides_page(cfg, base, css_v, foot_html):
