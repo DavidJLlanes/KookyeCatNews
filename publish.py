@@ -61,7 +61,7 @@ h1,h2,h3{font-family:var(--head);font-weight:800;letter-spacing:-.015em;line-hei
 .card.feat.has{padding:0;display:grid;border-color:var(--line);overflow:hidden}
 .card.feat.has>*{grid-area:1/1}
 .card.feat.has .thumb{margin:0;aspect-ratio:auto;min-height:clamp(380px,62vw,560px);height:100%}
-.card.feat.has .fb{align-self:end;padding:4.5rem clamp(1.1rem,3vw,2rem) clamp(1.1rem,2.6vw,1.8rem);background:linear-gradient(180deg,transparent,rgba(0,0,0,.78) 45%,rgba(0,0,0,.92));color:#fff;pointer-events:none}
+.card.feat.has .fb{position:relative;z-index:2;align-self:end;padding:4.5rem clamp(1.1rem,3vw,2rem) clamp(1.1rem,2.6vw,1.8rem);background:linear-gradient(180deg,transparent,rgba(0,0,0,.78) 45%,rgba(0,0,0,.92));color:#fff;pointer-events:none}
 .card.feat.has .fb a,.card.feat.has .fb h2 a{pointer-events:auto}
 .card.feat.has h2{font-size:clamp(1.85rem,4.6vw,3.2rem);line-height:1.04;margin:.55rem 0 .7rem;letter-spacing:-.025em;max-width:22ch}
 .card.feat.has h2 a,.card.feat.has p,.card.feat.has .meta{color:#fff}
