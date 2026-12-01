@@ -160,3 +160,8 @@ Votación de 1 a 10 a las 20 desarrolladoras de `devs.json`, accesible desde el 
 
 ## IGDB (calendario y fichas)
 `igdb.py` usa `IGDB_CLIENT_ID` e `IGDB_CLIENT_SECRET` de `/etc/gamenews.env` (app «Confidencial» en dev.twitch.tv). Cada 12 h guarda en `data/igdb.json` los juegos con fecha en los próximos 75 días y expectación (`hypes ≥ 3`) → `/calendario-lanzamientos/`; y consulta (máx. 8 por ejecución, caché 30 días en `data/igdb_games.json`) la ficha de los juegos citados en las noticias → bloque de datos en `/juegos/<slug>/` (la página pasa a indexarse). Solo se usan datos factuales; sin portadas ni resúmenes de IGDB. Atribución «Datos de IGDB.com» en pantalla. Probar: `set -a; . /etc/gamenews.env; set +a; venv/bin/python -c "import igdb;from db import load_config;igdb.refresh(load_config(),force=True)"`.
+
+### Fichas y calendario mensual
+- Cada juego del calendario IGDB tiene ficha en `/juegos/<slug>/`. Si tiene ≥ 2 noticias es la página de juego normal (indexable); si no, es una ficha con datos factuales, `noindex,follow` y fuera del sitemap.
+- Las fichas llevan título/descripción únicos, JSON-LD `VideoGame` + `BreadcrumbList`, juegos relacionados (mismo estudio o género) y enlace al calendario.
+- `/calendario-lanzamientos/` incluye al final un calendario mensual (HTML completo en servidor; `site.js` muestra un mes cada vez con flechas). En móvil se convierte en lista por días.

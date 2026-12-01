@@ -345,6 +345,20 @@ a.chip.p-nintendo{border-left-color:#c9363e}a.chip.p-playstation{border-left-col
 .efe .share a,.efe .share button{font:700 .66rem var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:.3rem .6rem;border:1px solid var(--line);background:transparent;color:var(--mut);text-decoration:none;cursor:pointer;transition:color .12s,border-color .12s}
 .efe .share a:hover,.efe .share button:hover{color:var(--hi);border-color:var(--blue)}.efe .share button[hidden]{display:none}
 .efe li:target{border-color:var(--blue);box-shadow:0 0 0 3px rgba(10,108,255,.3)}
+/* calendario mensual */
+.calwrap{margin:1rem 0 2rem}.cal-nav{display:none;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.8rem}
+.calwrap.js .cal-nav{display:flex}.cal-nav b{font:800 1.2rem var(--head);color:var(--hi);text-transform:capitalize}
+.cal-nav button{width:44px;height:44px;background:var(--panel);border:1px solid var(--line);color:var(--hi);font:800 1.1rem var(--mono);cursor:pointer;transition:border-color .12s}
+.cal-nav button:hover:not(:disabled){border-color:var(--blue)}.cal-nav button:disabled{opacity:.35;cursor:default}
+.calwrap.js .cal-month:not(.on){display:none}.cal-month h3{font:800 1.1rem var(--head);color:var(--hi);margin:1.2rem 0 .6rem}.calwrap.js .cal-month h3{display:none}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-wd{font:700 .7rem var(--mono);text-align:center;color:var(--mut);padding:.3rem 0}
+.cal-day{min-height:5.6rem;padding:.4rem .45rem;background:var(--panel);border:1px solid var(--line);font:400 .74rem/1.3 var(--body);overflow:hidden}
+.cal-day.empty{background:transparent;border-color:transparent}
+.cal-day.has{border-color:var(--blue-d,#0a3fb3)}.cal-day .dn{display:block;font:800 .72rem var(--mono);color:var(--mut);margin-bottom:.25rem}.cal-day.has .dn{color:var(--cyan)}.cal-day .dn i{display:none;font-style:normal}
+.cal-day ul{list-style:none;margin:0;padding:0;display:grid;gap:.2rem}.cal-day a,.cal-day li{color:var(--hi);text-decoration:none;overflow-wrap:anywhere}.cal-day a:hover{color:var(--cyan)}
+.cal-day details summary{cursor:pointer;color:var(--cyan);font:700 .7rem var(--mono);margin-top:.25rem}.cal-day details ul{margin-top:.2rem}
+@media(max-width:700px){.cal-grid{grid-template-columns:1fr}.cal-wd{display:none}.cal-day.empty{display:none}.cal-day{min-height:0;display:grid;grid-template-columns:4.6rem 1fr;gap:.7rem}.cal-day .dn{margin:0;font-size:.85rem}.cal-day .dn i{display:inline}.cal-day li{font-size:.95rem}}
 /* reacciones más visibles */
 .react button{padding:.65rem .95rem;font-size:.9rem;position:relative}
 .react button .e{font-size:1.35rem;transition:transform .15s}.react button:hover .e{transform:scale(1.2) rotate(-6deg)}
@@ -867,9 +881,79 @@ def ficha_html(info):
     if len(rows) < 2: return ""
     return ('<dl class="ficha">' + "".join(f"<div><dt>{k}</dt><dd>{e(v)}</dd></div>" for k, v in rows) + f'</dl><p class="note">{e(IGDB_NOTE)}</p>')
 
+def cal_items(cal):
+    return sorted((g for g in cal if g.get("ts") and g["ts"] >= time.time() - 86400), key=lambda g: g["ts"])
+
+def fecha_larga(ts):
+    from datetime import datetime, timezone
+    d = datetime.fromtimestamp(ts, timezone.utc)
+    return f"{d.day} de {MESES[d.month - 1]} de {d.year}", d
+
+def game_ld(g, url):
+    from datetime import datetime, timezone
+    o = {"@context": "https://schema.org", "@type": "VideoGame", "name": g["name"], "url": url,
+         "datePublished": datetime.fromtimestamp(g["ts"], timezone.utc).strftime("%Y-%m-%d")}
+    if g.get("plats"): o["gamePlatform"] = g["plats"][:8]
+    if g.get("genres"): o["genre"] = g["genres"][:4]
+    if g.get("dev"): o["author"] = [{"@type": "Organization", "name": n} for n in g["dev"]]
+    if g.get("pub"): o["publisher"] = [{"@type": "Organization", "name": n} for n in g["pub"]]
+    return o
+
+def crumbs_ld(base, trail):
+    return {"@context": "https://schema.org", "@type": "BreadcrumbList",
+            "itemListElement": [{"@type": "ListItem", "position": i, "name": n, "item": u} for i, (n, u) in enumerate(trail, 1)]}
+
+def ficha_page(cfg, base, css_v, foot_html, g, cal):
+    """Ficha de un juego del calendario sin noticias propias: datos factuales (IGDB) + juegos relacionados. Va con noindex (poco contenido propio)."""
+    slug = seo.slugify(g["name"]); url = f"{base}/juegos/{slug}/"
+    fl, d = fecha_larga(g["ts"])
+    futuro = g["ts"] >= time.time()
+    plats = ", ".join(g.get("plats", [])[:6]); gen = ", ".join(g.get("genres", [])[:3]); dev = ", ".join(g.get("dev", [])[:2])
+    desc = (f'{g["name"]} {"se lanza" if futuro else "se lanzó"} el {fl}' + (f" en {plats}" if plats else "") + "." +
+            (f" Género: {gen}." if gen else "") + (f" Estudio: {dev}." if dev else "") + " Ficha con fecha, plataformas y dónde comprarlo.")
+    rel = [x for x in cal if x is not g and x["name"] != g["name"] and ((g.get("dev") and set(g["dev"]) & set(x.get("dev", []))) or (set(g.get("genres", [])[:1]) & set(x.get("genres", []))))][:6]
+    rel_html = ("".join(f'<li><a href="/juegos/{seo.slugify(x["name"])}/">{e(x["name"])}</a> <span>{fecha_larga(x["ts"])[0]}</span></li>' for x in rel))
+    body = (f'<main id="main" class="steampage"><section class="dhero"><div class="wrap"><span class="eyebrow">Ficha de juego</span><h1>{e(g["name"])}</h1>'
+            f'<p class="dlead">{e("Lanzamiento: " + fl)}</p></div></section><div class="wrap">{ficha_html(g)}{buy_box(cfg, g["name"])}'
+            + (f'<h2 class="efe-m">Juegos relacionados</h2><ul class="calist rel">{rel_html}</ul>' if rel else "")
+            + '<p class="note dmeth"><a href="/calendario-lanzamientos/">← Volver al calendario de lanzamientos</a></p></div></main>')
+    ld = seo.ld(game_ld(g, url)) + seo.ld(crumbs_ld(base, [("Inicio", base + "/"), ("Calendario de lanzamientos", base + "/calendario-lanzamientos/"), (g["name"], url)]))
+    return head(cfg, title_tag(f'{g["name"]}: fecha de lanzamiento y plataformas', cfg["site_name"]), desc, url, extra=ld, css_v=css_v, robots="noindex,follow") + body + foot_html
+
+def month_grid(items, slugs):
+    """Calendario mensual: un bloque por mes con los juegos de cada día (todos en el HTML; site.js muestra un mes cada vez)."""
+    import calendar
+    from datetime import datetime, timezone
+    by = {}
+    for g in items:
+        d = datetime.fromtimestamp(g["ts"], timezone.utc)
+        by.setdefault((d.year, d.month), {}).setdefault(d.day, []).append(g)
+    now = datetime.now(timezone.utc); out = []
+    cur = (now.year, now.month) if (now.year, now.month) in by else sorted(by)[0]
+    months = sorted(by)
+    for (y, m) in months:
+        cells = ""
+        for wd in ("L", "M", "X", "J", "V", "S", "D"): cells += f'<div class="cal-wd" aria-hidden="true">{wd}</div>'
+        first_wd, ndays = calendar.monthrange(y, m)
+        cells += "".join('<div class="cal-day empty" aria-hidden="true"></div>' for _ in range(first_wd))
+        for day in range(1, ndays + 1):
+            gs = by[(y, m)].get(day, [])
+            def lk(g):
+                sl = seo.slugify(g["name"])
+                return f'<a href="/juegos/{sl}/">{e(g["name"])}</a>' if sl in slugs else e(g["name"])
+            inner = "".join(f"<li>{lk(g)}</li>" for g in gs[:2])
+            more = (f'<details><summary>+{len(gs) - 2} más</summary><ul>' + "".join(f"<li>{lk(g)}</li>" for g in gs[2:]) + "</ul></details>") if len(gs) > 2 else ""
+            cells += (f'<div class="cal-day{" has" if gs else " empty"}"><span class="dn">{day} <i>{MESES[m - 1][:3]}</i></span>'
+                      + (f"<ul>{inner}</ul>{more}" if gs else "") + "</div>")
+        out.append(f'<section class="cal-month{" on" if (y, m) == cur else ""}" data-m="{y}-{m:02d}" aria-label="{MESES[m - 1].capitalize()} {y}">'
+                   f'<h3>{MESES[m - 1].capitalize()} {y}</h3><div class="cal-grid">{cells}</div></section>')
+    nav = ('<div class="cal-nav" id="calnav"><button type="button" data-d="-1" aria-label="Mes anterior">←</button>'
+           '<b id="calname" aria-live="polite"></b><button type="button" data-d="1" aria-label="Mes siguiente">→</button></div>')
+    return f'<div class="calwrap" id="calwrap">{nav}{"".join(out)}</div>'
+
 def calendario_page(cfg, base, css_v, foot_html, cal, game_slugs):
     from datetime import datetime, timezone
-    items = sorted((g for g in cal if g.get("ts") and g["ts"] >= time.time() - 86400), key=lambda g: g["ts"])
+    items = cal_items(cal)
     if len(items) < 5: return None
     url = f"{base}/calendario-lanzamientos/"
     blocks, cur = "", None
@@ -884,13 +968,17 @@ def calendario_page(cfg, base, css_v, foot_html, cal, game_slugs):
         blocks += (f'<li><span class="cd">{d.day} {MESES[d.month - 1][:3]}</span><span class="cn">{name_html}<small>{e(meta)}</small></span>'
                    f'{buy_links(cfg, g["name"])}</li>')
     blocks += "</ul>"
-    ld = seo.ld({"@context": "https://schema.org", "@type": "ItemList", "name": "Calendario de lanzamientos de videojuegos", "url": url, "numberOfItems": len(items),
-                 "itemListElement": [{"@type": "ListItem", "position": i, "item": {"@type": "VideoGame", "name": g["name"]}} for i, g in enumerate(items[:50], 1)]})
-    body = (f'<main id="main" class="steampage"><section class="dhero"><div class="wrap"><span class="eyebrow">Próximos 75 días</span>'
+    first, last = fecha_larga(items[0]["ts"])[0], fecha_larga(items[-1]["ts"])[0]
+    desc = (f"Calendario de lanzamientos de videojuegos: {len(items)} juegos entre el {first} y el {last}, con fecha, plataformas y géneros. "
+            "Lista por meses y calendario mensual.")
+    ld = (seo.ld({"@context": "https://schema.org", "@type": "ItemList", "name": "Calendario de lanzamientos de videojuegos", "url": url, "numberOfItems": len(items),
+                  "itemListElement": [{"@type": "ListItem", "position": i, "item": game_ld(g, f"{base}/juegos/{seo.slugify(g['name'])}/")} for i, g in enumerate(items[:50], 1)]})
+          + seo.ld(crumbs_ld(base, [("Inicio", base + "/"), ("Calendario de lanzamientos", url)])))
+    body = (f'<main id="main" class="steampage"><section class="dhero"><div class="wrap"><span class="eyebrow">Actualizado {e(fecha_larga(time.time())[0])}</span>'
             f'<h1>Calendario de <span>lanzamientos</span></h1><p class="dlead">Los juegos más esperados que llegan en las próximas semanas, por fecha.</p></div></section>'
-            f'<div class="wrap">{blocks}<p class="note dmeth">{e(IGDB_NOTE)} {e(AFF_NOTE) if cfg.get("affiliates") else ""} Las marcas pertenecen a sus titulares.</p></div></main>')
-    return head(cfg, title_tag("Calendario de lanzamientos de videojuegos: próximos juegos", cfg["site_name"]),
-                "Calendario con los próximos lanzamientos de videojuegos: fechas, plataformas y géneros de los juegos más esperados.", url, extra=ld, css_v=css_v) + body + foot_html
+            f'<div class="wrap">{blocks}<h2 class="efe-m" style="margin-top:2.4rem">Calendario mensual</h2>{month_grid(items, game_slugs)}'
+            f'<p class="note dmeth">{e(IGDB_NOTE)} {e(AFF_NOTE) if cfg.get("affiliates") else ""} Las marcas pertenecen a sus titulares.</p></div></main>')
+    return head(cfg, title_tag("Calendario de lanzamientos de videojuegos: próximos juegos y fechas", cfg["site_name"]), desc, url, extra=ld, css_v=css_v) + body + foot_html
 
 def dev_stories(d, stories):
     names = [d["name"]] + list(d.get("known") or [])
@@ -1100,11 +1188,12 @@ def build(cfg):
         v["name"] = max(set(v["names"]), key=v["names"].count)
     import igdb as _igdb
     ig = _igdb.load(cfg)
+    cal_norm = {_igdb._norm(g["name"]): g for g in ig["cal"]}
     def game_info(v):
-        return ig["games"].get(_igdb._norm(v["name"]))
+        return ig["games"].get(_igdb._norm(v["name"])) or cal_norm.get(_igdb._norm(v["name"]))
     for v in game_map.values():
         v["ficha"] = ficha_html(game_info(v))
-    game_ok = {k: v for k, v in game_map.items() if len(v["stories"]) >= seo.MIN_INDEX_GAME or v["ficha"]}
+    game_ok = {k: v for k, v in game_map.items() if len(v["stories"]) >= seo.MIN_INDEX_GAME}
     by_sec = {k: [s for s in stories if k in s["secs"]] for k in SECTIONS}
     live_secs = [k for k in SECTIONS if by_sec[k]]
     global MENU_SECS, MENU_GAMES, MENU_CAL, DEVS_JS_V
@@ -1279,7 +1368,12 @@ def build(cfg):
         write(out, slug, head(cfg, title_tag(title, cfg["site_name"]), cut(re.sub(r"<[^>]+>", " ", content), 155), f"{base}/{slug}/", css_v=css_v)
               + f'<main id="main" class="doc"><p class="crumbs"><a href="/">Inicio</a></p><h1>{e(title)}</h1><div class="body">{content}</div></main>'
               + foot(cfg, live_secs))
-    cal_html = calendario_page(cfg, base, css_v, foot(cfg, live_secs), ig["cal"], set(game_ok))
+    ficha_slugs = set(game_map)                      # juegos con página de noticias (indexable o no)
+    for g in cal_items(ig["cal"]):
+        sl = seo.slugify(g["name"])
+        if sl and sl not in ficha_slugs:
+            write(out, f"juegos/{sl}", ficha_page(cfg, base, css_v, foot(cfg, live_secs), g, cal_items(ig["cal"]))); ficha_slugs.add(sl)
+    cal_html = calendario_page(cfg, base, css_v, foot(cfg, live_secs), ig["cal"], ficha_slugs)
     if cal_html: write(out, "calendario-lanzamientos", cal_html)
     efe = efemerides_page(cfg, base, css_v, foot(cfg, live_secs))
     if efe: write(out, "hoy-en-la-historia", efe)

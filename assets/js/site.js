@@ -17,6 +17,20 @@
   var th = store('kc:theme'), m0 = $('meta[name=theme-color]');
   if (th === 'light' && m0) m0.content = '#f3f5fa';
 
+  /* calendario mensual: muestra un mes cada vez (sin JS se ven todos apilados) */
+  var cw = d.getElementById('calwrap');
+  if (cw) {
+    var ms = [].slice.call(cw.querySelectorAll('.cal-month')), ix = Math.max(0, ms.findIndex(function (m) { return m.classList.contains('on'); }));
+    var nm = d.getElementById('calname'), bs = cw.querySelectorAll('.cal-nav button');
+    var show = function () {
+      ms.forEach(function (m, k) { m.classList.toggle('on', k === ix); });
+      nm.textContent = ms[ix].getAttribute('aria-label');
+      bs[0].disabled = ix === 0; bs[1].disabled = ix === ms.length - 1;
+    };
+    cw.classList.add('js'); show();
+    [].forEach.call(bs, function (b) { b.addEventListener('click', function () { ix = Math.min(ms.length - 1, Math.max(0, ix + (+b.dataset.d))); show(); }); });
+  }
+
   /* compartir efemérides: botón nativo (solo si el navegador lo soporta) y copiar enlace */
   var nat = d.querySelectorAll('.sh-native');
   if (navigator.share) [].forEach.call(nat, function (b) { b.hidden = false; });
