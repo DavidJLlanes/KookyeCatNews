@@ -1,7 +1,7 @@
 """Newsletter semanal con el estilo de la web (HTML apto para email) y envío por la API de MailerLite. Sin IA.
 
   python newsletter.py preview   genera public/email/semana.html (y las imágenes) para revisarlo en el navegador
-  python newsletter.py weekly    para el cron: genera la vista previa + la página de copiado (/email/copiar.html) y te avisa (ALERT_WEBHOOK / ALERT_EMAIL)
+  python newsletter.py weekly [--hour 16]   para el cron (con --hour solo actúa a esa hora de Madrid): genera la vista previa + la página de copiado (/email/copiar.html) y te avisa (ALERT_WEBHOOK / ALERT_EMAIL)
   python newsletter.py send      genera y envía la campaña (solo una vez por semana; --force para repetir)
 
 Envío (requiere plan de pago de MailerLite: en el gratuito la API no envía). En /etc/gamenews.env:
@@ -179,9 +179,19 @@ def send(cfg, force=False):
     json.dump({"week": week, "t": int(time.time()), "campaign": cid}, open(marker, "w"))
     print(f"[newsletter] campaña {cid} enviada")
 
+def _hora_ok(h):
+    """True si ahora son las `h` en punto en Madrid (el cron se lanza a dos horas UTC y así vale para horario de verano e invierno)."""
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.now(ZoneInfo("Europe/Madrid")).hour == int(h)
+    except Exception:
+        return True
+
 if __name__ == "__main__":
     cfg = load_config(os.environ.get("GAMENEWS_CONFIG", "config.json"))
     cmd = sys.argv[1] if len(sys.argv) > 1 else "preview"
+    if "--hour" in sys.argv and not _hora_ok(sys.argv[sys.argv.index("--hour") + 1]):
+        sys.exit(0)
     if cmd == "send": send(cfg, "--force" in sys.argv)
     elif cmd == "weekly": weekly(cfg)
     else: preview(cfg)
