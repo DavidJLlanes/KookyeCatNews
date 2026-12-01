@@ -235,6 +235,8 @@ a.chip.p-nintendo{border-left-color:#c9363e}a.chip.p-playstation{border-left-col
 .mpanel{position:absolute;right:1.25rem;top:calc(100% + 8px);width:min(320px,calc(100vw - 2.5rem));background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--blue);box-shadow:8px 8px 0 var(--blue-d);padding:.6rem;display:grid;gap:.15rem;z-index:60;animation:rise .18s ease}
 .mpanel a{display:flex;justify-content:space-between;align-items:center;gap:.6rem;color:var(--fg);text-decoration:none;font:700 .8rem var(--mono);text-transform:uppercase;letter-spacing:.07em;padding:.85rem .8rem;border:1px solid transparent}
 .mpanel a:hover{background:var(--deep);border-color:var(--line);color:var(--hi)}
+.mpanel{max-height:calc(100vh - 84px);max-height:calc(100dvh - 84px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--blue-d) transparent;-webkit-overflow-scrolling:touch}
+.mpanel a{padding:.72rem .8rem}
 .mpanel hr{border:0;border-top:1px solid var(--line);margin:.4rem 0;width:100%}
 .mpanel a.hot{background:linear-gradient(90deg,rgba(10,108,255,.22),transparent);border-color:var(--blue);color:var(--hi)}
 .mpanel em{font:700 .62rem var(--mono);background:var(--warn);color:#000;padding:.1rem .4rem;font-style:normal;letter-spacing:.08em}
