@@ -10,7 +10,10 @@ Se activa con "writer_v2": true en config.json. Si falla y "writer_v2_fallback" 
 import json, os, re, sys
 from llm import complete, parse_json
 from cluster import norm
-import fulltext, gamectx
+import fulltext, gamectx, style
+
+class NoMaterial(ValueError):
+    """Las fuentes no dan para una noticia: no se gasta más en ella."""
 
 def _w():
     import write
@@ -75,6 +78,8 @@ EXPERIENCE = re.compile(r"\b(?:hemos|he|han|has) (?:jugado|probado|analizado|vis
 INSULT = re.compile(r"\b(?:estafa|estafadores?|ladrones?|robo|mentirosos?|miserables?|sinverg[uü]enzas?|idiotas?|est[uú]pid\w+|basura|timo|cobardes?)\b", re.I)
 PRICE_TALK = re.compile(r"\b(?:caro|cara|caros|caras|barato|barata|baratos|baratas|precio|precios|euros?|cuesta\w*|abusiv\w+|car[ií]sim\w+|bolsillo|cartera)\b|€", re.I)
 PRICE_DATA = re.compile(r"€|euros?|\$|d[oó]lares|precio|gratis|gratuito|oferta|descuento|rebaj|m[ií]nimo hist", re.I)
+NARRATE = re.compile(r"\b(?:las|los) (?:dos|tres|cuatro|ambas?|ambos|distintas?|diversas?) (?:fuentes|medios|publicaciones|informaciones)\b|\bcoinciden\b|"
+                     r"\bfuentes (?:consultadas|disponibles)\b|\bhabr[aá] que esperar\b", re.I)
 FIRST_PL = re.compile(r"\b(?:nos|nuestr[oa]s?|nosotros|\w+(?:amos|emos|imos))\b", re.I)
 
 def target(n):
@@ -111,7 +116,7 @@ def extract_facts(cfg, arts):
         kind = f.get("kind") if f.get("kind") in ("hecho", "rumor", "opinion", "cita") else "hecho"
         facts.append({"id": len(facts) + 1, "fact": t, "kind": kind})
     if len(facts) < 3:
-        raise ValueError(f"hechos verificables insuficientes ({len(facts)}; descartados {dropped})")
+        raise NoMaterial(f"poco material: hechos verificables insuficientes ({len(facts)}; descartados {dropped})")
     games = [g.strip() for g in (out.get("games") or []) if isinstance(g, str) and 2 <= len(g.strip()) <= 60][:3]
     rumor = bool(out.get("rumor")) or any(f["kind"] == "rumor" for f in facts)
     return facts[:24], games, rumor
@@ -121,14 +126,16 @@ def ref_block(facts, ctx):
     lines += [f"C{i} {c}" for i, c in enumerate(ctx, 1)]
     return "\n".join(lines)
 
-def draft(cfg, facts, ctx, rumor, extra=""):
+def draft(cfg, facts, ctx, rumor, extra="", recent=([], [])):
     """Un borrador del redactor. Devuelve (art, body, opinión). Lanza ValueError si el JSON o la extensión no sirven."""
     W = _w()
     lo, hi, npar = target(len(facts))
     user = ("HECHOS (única base del texto de la noticia):\n" + "\n".join(f"F{f['id']} [{f['kind']}] {f['fact']}" for f in facts)
             + ("\n\nCONTEXTO (datos propios ya comprobados; úsalos solo si ayudan):\n" + "\n".join(f"C{i} {c}" for i, c in enumerate(ctx, 1)) if ctx else "\n\nCONTEXTO: no hay.")
             + f"\n\nLa noticia es {'un RUMOR o filtración (rumor=true)' if rumor else 'información confirmada salvo lo que los hechos marquen como rumor, opinión o estimación'}."
-            + f"\nEXTENSIÓN del texto de hechos: entre {lo} y {hi} palabras en {npar} párrafos. Si el material no da para tanto, escribe menos, sin relleno." + extra)
+            + f"\nEXTENSIÓN del texto de hechos: entre {lo} y {hi} palabras en {npar} párrafos. Si el material no da para tanto, escribe menos, sin relleno."
+            + (f"\nVARIEDAD: no empieces el titular como estos recientes: {'; '.join(recent[0])}." if recent[0] else "")
+            + (f"\nVARIEDAD: no empieces «opinion» como estas recientes: {'; '.join(recent[1])}." if recent[1] else "") + extra)
     art = parse_json(complete(cfg, "writer", WRITER2_SYSTEM, user, max_tokens=3000, temperature=0.5))
     paras = [p.strip() for p in (art.get("paragraphs") or []) if isinstance(p, str) and p.strip()]
     if not paras or not str(art.get("title") or "").strip():
@@ -171,8 +178,31 @@ def opinion_problems(op, ref_text):
         out.append("exclamaciones o comillas")
     return out
 
+def det_problems(arts, art, body, facts, ctx):
+    """Comprobaciones deterministas del texto de hechos (gratis): intensificadores, cifras y citas ajenos a los hechos y a las fuentes.
+    Se ejecutan ANTES de llamar al verificador: un borrador que ya falla aquí no merece pagar su verificación."""
+    W = _w()
+    reftoks = set(norm(ref_block(facts, ctx)))
+    srctxt = " " + " ".join(norm(" ".join(fulltext.text_of(a) for a in arts))) + " "
+    facts_text = "\n".join(x for x in (art["title"], art.get("dek"), art.get("seo_title"), art.get("meta")) if x) + "\n" + body
+    mine = norm(facts_text)
+    out = []
+    novel_int = sorted({w for w in mine if w in W.INTENS and w not in reftoks})
+    if novel_int:
+        out.append("intensificadores que no están en los hechos: " + ", ".join(novel_int))
+    novel_num = sorted({w for w in mine if w.isdigit() and len(w) >= 2 and w not in reftoks})
+    if novel_num:
+        out.append("cifras que no están en los hechos: " + ", ".join(novel_num))
+    for q in W.QUOTE.findall(facts_text):
+        if (" " + " ".join(norm(q)) + " ") not in srctxt:
+            out.append(f"cita literal no encontrada en las fuentes: «{q[:80]}»")
+    if NARRATE.search(body):
+        out.append("el texto narra qué publica cada medio o habla de «las fuentes» en abstracto")
+    return out
+
 def verify(cfg, arts, art, body, op, facts, ctx):
-    """(problemas del texto de hechos, problemas de la opinión). Solo los primeros obligan a reescribir; si la opinión falla, se publica sin ella."""
+    """Verificación con el modelo (la llamada cara). Devuelve (problemas del texto de hechos, problemas de la opinión).
+    Solo los primeros obligan a reescribir; si la opinión falla, se publica sin ella."""
     W = _w()
     ref = ref_block(facts, ctx)
     text = (f"TITULAR: {art['title']}\nENTRADILLA: {art.get('dek', '')}\nSEO: {art.get('seo_title') or ''}\nMETA: {art.get('meta') or ''}\nTEXTO:\n{body}"
@@ -183,31 +213,26 @@ def verify(cfg, arts, art, body, op, facts, ctx):
     if not claims:
         problems.append("el verificador no devolvió afirmaciones verificables")
     reftoks = set(norm(ref))
-    srctxt = " " + " ".join(norm(" ".join(fulltext.text_of(a) for a in arts))) + " "
     for c in claims:
         if not c.get("supported"):
             problems.append(f"no respaldada: {c.get('claim', '')[:140]}")
         ev = str(c.get("evidence") or "")
         if len(norm(ev)) >= 3 and W.coverage(ev, reftoks) < 0.5:
             problems.append(f"evidencia no encontrada en los hechos: {ev[:100]}")
-    facts_text = "\n".join(x for x in (art["title"], art.get("dek"), art.get("seo_title"), art.get("meta")) if x) + "\n" + body
-    mine = norm(facts_text)
-    novel_int = sorted({w for w in mine if w in W.INTENS and w not in reftoks})
-    if novel_int:
-        problems.append("intensificadores que no están en los hechos: " + ", ".join(novel_int))
-    novel_num = sorted({w for w in mine if w.isdigit() and len(w) >= 2 and w not in reftoks})
-    if novel_num:
-        problems.append("cifras que no están en los hechos: " + ", ".join(novel_num))
-    for q in W.QUOTE.findall(facts_text):
-        if (" " + " ".join(norm(q)) + " ") not in srctxt:
-            problems.append(f"cita literal no encontrada en las fuentes: «{q[:80]}»")
     oproblems = []
     if op:
         o = ver.get("opinion") if isinstance(ver.get("opinion"), dict) else {}
         if o.get("ok") is not True:
             oproblems += [str(x)[:140] for x in (o.get("issues") or ["el verificador no validó la opinión"])]
-        oproblems += opinion_problems(op, ref)
     return problems, oproblems
+
+def _save_call(cfg):
+    """Deja constancia (en llm_usage.jsonl, coste 0) de una llamada al verificador que no hizo falta."""
+    try:
+        from llm import _log_usage
+        _log_usage(cfg, "ahorro:verificador", "-", 0, 0)
+    except Exception:
+        pass
 
 def make(cfg, con, arts):
     """Pieza completa con el sistema v2. Devuelve (art, body, opinión, auditoría_json). Lanza ValueError si no hay pieza verificable."""
@@ -215,10 +240,12 @@ def make(cfg, con, arts):
     fulltext.enrich(cfg, con, arts)
     facts, games, rumor = extract_facts(cfg, arts)
     ctx = gamectx.lines(cfg, con, games, arts[0].get("cluster_id"))
+    ref = ref_block(facts, ctx)
+    recent = style.recent_openings(con)
     extra, last = "", "sin intentos"
     for attempt in range(3):
         try:
-            art, body, op = draft(cfg, facts, ctx, rumor, extra)
+            art, body, op = draft(cfg, facts, ctx, rumor, extra, recent)
         except ValueError as ex:
             last = f"borrador no válido: {ex}"
             extra = f"\n\nATENCIÓN: tu borrador anterior no era válido ({str(ex)[:160]}). Respeta el formato JSON y la extensión pedida."
@@ -228,6 +255,17 @@ def make(cfg, con, arts):
             last = f"coincidencia literal con una fuente: «{hit}»"
             extra = (f"\n\nATENCIÓN: tu borrador anterior copiaba literalmente de las fuentes, por ejemplo: «{hit}». Reescribe la pieza entera con otra "
                      "estructura y otro vocabulario, sin repetir secuencias de más de 5 palabras seguidas (nombres propios, cifras y fechas sí pueden coincidir).")
+            continue
+        oprob = opinion_problems(op, ref)       # la opinión que ya incumple las reglas se descarta sin pagar su verificación
+        if op and oprob:
+            print(f"[write] opinión descartada ({'; '.join(oprob)[:200]})")
+            op = ""
+        dp = det_problems(arts, art, body, facts, ctx)
+        if dp:                                    # ya falla sin IA: se reescribe sin gastar la llamada del verificador
+            _save_call(cfg)
+            last = "comprobación previa fallida: " + "; ".join(dp)[:1500]
+            extra = ("\n\nATENCIÓN: tu borrador anterior contenía afirmaciones SIN respaldo en los hechos: " + "; ".join(dp)[:600]
+                     + ". Reescribe la pieza eliminándolas o suavizándolas hasta que digan exactamente lo que dicen los hechos, sin comillas ni intensificadores.")
             continue
         problems, oproblems = verify(cfg, arts, art, body, op, facts, ctx)
         if not problems:

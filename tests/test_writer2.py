@@ -51,4 +51,60 @@ t = fulltext.extract(html, 5000)
 assert "Primer párrafo" in t and "Segundo párrafo" in t and "Menú" not in t and "Suscríbete" not in t
 assert len(fulltext.extract(html * 5, 300)) <= 300
 assert writer2.target(3) == (130, 230, "2-3") and writer2.target(9)[2] == "3-4" and writer2.target(20)[2] == "4-5"
+
+# 5) estilo sin IA
+import style
+assert style.strip_fillers("Cabe destacar que el juego llega en 2027. En definitiva, es una buena noticia.") == "El juego llega en 2027. Es una buena noticia."
+assert style.tidy("Hola ,mundo  y   más..  fin") == "Hola, mundo y más. Fin"
+assert style.tidy("Mira https://x.com/a y 10:30,5") == "Mira https://x.com/a y 10:30,5"
+assert style.tidy("a ,b") == "A, b" and style.tidy("Bueno... y ya") == "Bueno... y ya"
+art, body, op = style.clean_piece({"title": "Nuevo Zelda confirmado.", "dek": "Llega en 2027"}, "Es importante señalar que sale en 2027 .\n\nOtro párrafo.", "sin duda, nos parece bien")
+assert art["title"] == "Nuevo Zelda confirmado" and art["dek"] == "Llega en 2027." and body.startswith("Sale en 2027.") and op == "Nos parece bien", (art, body, op)
+
+# 6) comprobaciones previas al verificador (gratis)
+F = [{"id": 1, "fact": "El juego sale en primavera de 2027 para Switch 2.", "kind": "hecho"}, {"id": 2, "fact": "Cuesta 60 euros.", "kind": "hecho"}, {"id": 3, "fact": "Lo desarrolla Nintendo.", "kind": "hecho"}]
+good = {"title": "Nuevo juego para Switch 2", "dek": "Sale en 2027."}
+assert writer2.det_problems(ARTS, good, "El juego sale en primavera de 2027 y cuesta 60 euros.", F, []) == []
+bad = writer2.det_problems(ARTS, good, "Un lanzamiento histórico que costará 90 euros. Ambos medios coinciden en la fecha.", F, [])
+assert any("intensificadores" in p for p in bad) and any("cifras" in p for p in bad) and any("narra" in p for p in bad), bad
+assert any("cita" in p for p in writer2.det_problems(ARTS, good, "Dijo que «esto es una frase inventada que no consta» ayer.", F, []))
+assert isinstance(writer2.NoMaterial("x"), ValueError)
+
+# 7) un borrador que falla las comprobaciones previas NO llega al verificador (ahorro) y el siguiente sí
+import tempfile, sqlite3, time
+from db import connect
+tmp = tempfile.mkdtemp()
+cfg2 = {"db_path": os.path.join(tmp, "t.db"), "max_shared_ngram": 10, "model_writer": "m", "model_verifier": "v"}
+con = connect(cfg2)
+calls = {"facts": 0, "writer": 0, "verifier": 0}
+real_mock = llm._mock
+def counting(cfg, role, system, user, max_tokens=1500, temperature=0.3):
+    calls[role] += 1
+    out = real_mock(system, user)
+    if role == "writer" and calls["writer"] == 1:       # primer borrador: intensificador y cifra ajena a los hechos
+        d = json.loads(out); d["paragraphs"][0] += " Es un lanzamiento histórico que costará 90 euros."; return json.dumps(d)
+    return out
+writer2.complete = counting
+art, body, op, audit = writer2.make(cfg2, con, [dict(a, summary=a["summary"]) for a in ARTS])
+assert calls == {"facts": 1, "writer": 2, "verifier": 1}, calls
+assert "histórico" not in body and op
+usage = [json.loads(x) for x in open(os.path.join(tmp, "llm_usage.jsonl"))]
+assert [u["role"] for u in usage] == ["ahorro:verificador"], usage      # queda constancia de la verificación ahorrada
+
+# 8) candidatas: primero las de mejor material (oficial / varios dominios), no solo las más recientes
+t0 = int(time.time())
+def cl(cid, arts_):
+    con.execute("INSERT INTO clusters(id,created,status) VALUES(?,?,'new')", (cid, t0))
+    for i, (dom, off, summ, age) in enumerate(arts_):
+        con.execute("INSERT INTO articles(url,source,domain,official,title,summary,published,fetched,cluster_id) VALUES(?,?,?,?,?,?,?,?,?)",
+                    (f"https://{dom}/{cid}/{i}", dom, dom, off, "t", "x" * summ, t0 - age, t0, cid))
+cl(101, [("a.es", 0, 30, 60)])                                    # reciente pero flaca: una fuente, resumen casi vacío
+cl(102, [("b.es", 0, 500, 7 * 3600), ("c.es", 0, 500, 7 * 3600), ("d.es", 0, 500, 7 * 3600)])   # tres dominios, más antigua
+cl(103, [("e.es", 1, 600, 8 * 3600)])                             # fuente oficial
+con.commit()
+import write
+order = [r["id"] for r in write.rank_candidates({}, con, t0 - 48 * 3600)]
+assert order[:2] == [103, 102] or order[:2] == [102, 103], order
+assert order[-1] == 101, order
+assert [r["id"] for r in write.rank_candidates({"rank_candidates": False}, con, t0 - 48 * 3600)][0] == 101
 print("test_writer2: OK")

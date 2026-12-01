@@ -5,6 +5,8 @@ from db import connect, load_config, now
 from llm import complete, parse_json
 from cluster import norm, tokens, STOP
 import os
+import style
+import writer2
 
 WRITER_SYSTEM = """Eres redactor de un medio de videojuegos en español de España.
 Recibes varias fuentes sobre la MISMA noticia. Escribe una pieza ORIGINAL que las sintetice.
@@ -315,6 +317,21 @@ def make_v1(cfg, arts):
                  "hasta que digan exactamente lo que dicen las fuentes, y sin comillas ni intensificadores.")
     raise ValueError(last)
 
+def rank_candidates(cfg, con, cutoff):
+    """Clusters en cola, los de mejor material primero (fuente oficial, varios dominios, resúmenes con contenido, frescura).
+    Con "rank_candidates": false vuelve a ordenarse solo por fecha. Devuelve filas con la clave 'id'."""
+    rows = con.execute("""
+        SELECT c.id AS id, MAX(a.published) AS newest, COUNT(DISTINCT a.domain) AS doms, MAX(a.official) AS off, SUM(LENGTH(a.summary)) AS summ
+        FROM clusters c JOIN articles a ON a.cluster_id=c.id AND a.published>=?
+        WHERE c.status='new' AND NOT EXISTS (SELECT 1 FROM stories s WHERE s.cluster_id=c.id)
+        GROUP BY c.id""", (cutoff,)).fetchall()
+    if not cfg.get("rank_candidates", True):
+        return sorted(rows, key=lambda r: -(r["newest"] or 0))
+    t = now()
+    def score(r):
+        return 3 * (r["off"] or 0) + min(r["doms"] or 0, 4) + min((r["summ"] or 0) / 400, 2) + (1 if t - (r["newest"] or 0) < 6 * 3600 else 0)
+    return sorted(rows, key=lambda r: (-score(r), -(r["newest"] or 0)))
+
 def run(cfg):
     backfill_images(cfg)
     if is_peak(cfg):
@@ -331,10 +348,7 @@ def run(cfg):
         print("[write] tope diario alcanzado")
         return
     cutoff = now() - cfg["window_hours"] * 3600
-    cands = con.execute("""
-        SELECT c.id FROM clusters c
-        WHERE c.status='new' AND NOT EXISTS (SELECT 1 FROM stories s WHERE s.cluster_id=c.id)
-        ORDER BY (SELECT MAX(published) FROM articles WHERE cluster_id=c.id) DESC""").fetchall()
+    cands = rank_candidates(cfg, con, cutoff)
     made = 0
     tried = 0
     sets = recent_sets(con, cfg.get("dedupe_hours", 72))
@@ -379,18 +393,20 @@ def run(cfg):
             opinion, wv, audit = "", "v1", None
             if cfg.get("writer_v2"):
                 try:
-                    import writer2
                     art, body, opinion, audit = writer2.make(cfg, con, arts)
                     wv = "v2"
                 except Exception as e2:
                     log_reject(cfg, cid, " | ".join(a["title"] for a in arts)[:200], "v2: " + str(e2))
                     print(f"[write] cluster {cid}: writer_v2 falló ({str(e2)[:200]})", file=sys.stderr)
+                    if isinstance(e2, writer2.NoMaterial) and not cfg.get("writer_v2_thin_fallback", False):
+                        raise           # sin material no se gasta más: el redactor clásico tampoco daría una buena noticia
                     if not cfg.get("writer_v2_fallback", True):
                         raise
                     art = body = None
                     opinion, audit = "", None
             if art is None:
                 art, body = make_v1(cfg, arts)
+            art, body, opinion = style.clean_piece(art, body, opinion)
             dup = is_dup(tokset(art["title"], art.get("dek", "")), sets)
             if dup:
                 con.execute("UPDATE clusters SET status='duplicate', reason=? WHERE id=?", (f"similar a {dup}", cid))
