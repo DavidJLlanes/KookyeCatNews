@@ -279,15 +279,19 @@ def backfill_polls(cfg, limit=5):
     con.commit()
 
 def backfill_images(cfg):
-    """Historias ya publicadas sin imágenes: se intentan completar con las de sus fuentes."""
+    """Historias ya publicadas con menos imágenes de las necesarias (sin ninguna, o con una): se intentan completar con las de sus fuentes."""
     con = connect(cfg)
     outdir = os.path.join(os.path.dirname(cfg["db_path"]) or ".", "images")
-    for s in con.execute("SELECT id,cluster_id,slug FROM stories WHERE status='published' AND images IS NULL").fetchall():
+    need = cfg.get("min_images", 2)
+    for s in con.execute("SELECT id,cluster_id,slug,images FROM stories WHERE status='published'").fetchall():
+        have = len(json.loads(s["images"] or "[]"))
+        if have >= need:
+            continue
         arts = [dict(a) for a in con.execute("SELECT * FROM articles WHERE cluster_id=?", (s["cluster_id"],))]
-        pics = imgs.pick(arts, outdir, cfg.get("max_images", 3))
-        if pics:
+        pics = imgs.pick(arts, outdir, cfg.get("max_images", 2))
+        if len(pics) > have:
             con.execute("UPDATE stories SET images=? WHERE id=?", (json.dumps(pics), s["id"]))
-        print(f"[write] imágenes de {s['slug']}: {len(pics)}")
+        print(f"[write] imágenes de {s['slug']}: {have} -> {max(have, len(pics))}")
     con.commit()
 
 def run(cfg):
