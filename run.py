@@ -91,6 +91,11 @@ def main():
     except Exception as ex:
         print("[steam]", ex)
     try:
+        import freeapis
+        freeapis.refresh(cfg)     # Epic, GamerPower, FreeToGame, Twitch y jugadores de Steam (cada fuente con su caducidad)
+    except Exception as ex:
+        print("[free]", ex)
+    try:
         import igdb, sqlite3
         igdb.refresh(cfg)
         if igdb.creds():

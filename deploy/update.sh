@@ -13,6 +13,7 @@ if [ "$OLD" != "$NEW" ]; then
   fi
   venv/bin/python -c "import steam;from db import load_config;steam.refresh(load_config())" || true   # datos de Steam si faltan o tienen >3 h
   ( set -a; [ -f /etc/gamenews.env ] && . /etc/gamenews.env; set +a; venv/bin/python -c "import igdb;from db import load_config;igdb.refresh(load_config())" ) || true   # calendario IGDB si hay credenciales
+  ( set -a; [ -f /etc/gamenews.env ] && . /etc/gamenews.env; set +a; venv/bin/python -c "import freeapis;from db import load_config;freeapis.refresh(load_config())" ) || true   # juegos gratis, free to play, Twitch y jugadores de Steam
   venv/bin/python publish.py
 fi
 # Si cambió la configuración de Nginx de la web, se valida y se recarga (sin tocar nada si nginx -t falla)

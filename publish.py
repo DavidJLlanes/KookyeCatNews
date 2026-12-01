@@ -434,6 +434,9 @@ a,button,summary,[role=button]{cursor:pointer}
 [data-theme=light] .cal-day{background:#fff;border-color:var(--line)}[data-theme=light] .cal-day.has{background:linear-gradient(160deg,#e3eeff,#fff);border-color:#9bc0ff}
 [data-theme=light] .cal-day li{background:rgba(10,95,214,.06);color:var(--hi)}[data-theme=light] .calwrap{background:#fff}
 [data-theme=light] ::selection{background:rgba(10,95,214,.25);color:inherit}
+.slist.nonum li{grid-template-columns:2rem 1fr auto}.slist .pr small{color:var(--mut);font-size:.72rem}.slist .gname small{color:var(--mut);font:400 .72rem var(--mono);margin-left:.4rem}
+@media(max-width:620px){.slist .pr{white-space:normal;flex-wrap:wrap;justify-content:flex-end;text-align:right}}
+.steampage h2.efe-m{text-transform:none}
 /* reacciones más visibles */
 .react button{padding:.65rem .95rem;font-size:.9rem;position:relative}
 .react button .e{font-size:1.35rem;transition:transform .15s}.react button:hover .e{transform:scale(1.2) rotate(-6deg)}
@@ -500,6 +503,7 @@ DEVS_JS_V = "0"
 MENU_SECS = []
 MENU_GAMES = False
 MENU_CAL = False
+MENU_FREE = {}
 
 def menu_html():
     secs = "".join(f'<a href="/{k}/">{e(SECTIONS[k][0])}</a>' for k in MENU_SECS)
@@ -509,6 +513,7 @@ def menu_html():
             '<a class="hot" href="/mejor-desarrolladora/">Mejor desarrolladora <em>Votar</em></a>'
             '<a href="/mejor-saga/">Mejor saga</a><a href="/mejor-consola/">Mejor consola</a><a href="/hoy-en-la-historia/">Hoy en la historia</a>' + ('<a href="/calendario-lanzamientos/">Calendario de lanzamientos</a>' if MENU_CAL else "") + secs + games +
             '<hr><a href="/ofertas-steam/">Ofertas de Steam</a><a href="/mas-vendidos-steam/">Más vendidos en Steam</a><a href="/proximos-lanzamientos-steam/">Próximos lanzamientos</a>'
+            + ("".join(f'<a href="/{k}/">{e(FREE_PAGES[k][3])}</a>' for k in FREE_PAGES if MENU_FREE.get(k))) +
             '<hr><a href="/sobre-el-sitio/">Cómo funciona</a><a href="/correcciones/">Correcciones</a><a href="/contacto/">Contacto</a></nav></details>')
 
 def foot(cfg, secs=()):
@@ -888,6 +893,109 @@ def steam_page(cfg, base, css_v, foot_html, slug, data):
     return ok, (head(cfg, title_tag(title, cfg["site_name"]), lead, url, extra=ld, css_v=css_v,
                      robots=(ROBOTS_OK if ok else "noindex,follow")) + body + foot_html)
 
+# ---- APIs gratuitas: juegos gratis (Epic + GamerPower), free to play, Twitch y jugadores en Steam
+FREE_PAGES = {
+    "juegos-gratis": ("Juegos gratis esta semana: Epic Games Store y regalos de otras tiendas", "Juegos <span>gratis</span> esta semana",
+                      "Los juegos que puedes reclamar gratis ahora mismo en la Epic Games Store, los que llegan la semana próxima y otros regalos de Steam, GOG y más.", "Juegos gratis"),
+    "juegos-free-to-play": ("Mejores juegos free to play: los más populares ahora", "Los mejores juegos <span>free to play</span>",
+                            "Los juegos gratuitos más populares, con su género y plataforma. Gratis para jugar, sin pagar por descargarlos.", "Free to play"),
+    "twitch-mas-vistos": ("Lo más visto en Twitch ahora: juegos y streamers en español", "Lo más visto en <span>Twitch</span>",
+                          "Los juegos con más espectadores en este momento y los directos en español con más audiencia.", "Lo más visto en Twitch"),
+    "jugadores-steam-ahora": ("Jugadores en Steam ahora mismo: los juegos más jugados", "Jugadores en <span>Steam</span> ahora",
+                              "Cuánta gente está jugando ahora mismo a los juegos destacados de Steam, ordenados de más a menos jugadores.", "Jugadores en Steam"),
+}
+
+def miles(n):
+    return f"{int(n):,}".replace(",", ".")
+
+def fecha_iso(v, hora=False):
+    """'2026-12-08T16:00:00.000Z' o '2026-12-10 23:59:00' → '8 de diciembre' (hora de Madrid)."""
+    from datetime import datetime, timezone
+    try:
+        d = datetime.fromisoformat(str(v).replace("Z", "+00:00").replace(" ", "T"))
+        if d.tzinfo is None: d = d.replace(tzinfo=timezone.utc)
+        try:
+            from zoneinfo import ZoneInfo
+            d = d.astimezone(ZoneInfo("Europe/Madrid"))
+        except Exception:
+            pass
+        return f"{d.day} de {MESES[d.month - 1]}" + (f", {d:%H:%M}" if hora else "")
+    except Exception:
+        return ""
+
+def free_data(cfg):
+    import freeapis
+    d = freeapis.load(cfg)
+    return {k: (d.get(k) or {}).get("v") for k in ("epic", "gamerpower", "ftg", "twitch", "players")}, {k: (d.get(k) or {}).get("t") for k in d}
+
+def free_avail(cfg):
+    v, _ = free_data(cfg)
+    ep = v["epic"] or {}
+    return {"juegos-gratis": bool(ep.get("now")) or len(v["gamerpower"] or []) >= 3,
+            "juegos-free-to-play": len(v["ftg"] or []) >= 5,
+            "twitch-mas-vistos": len((v["twitch"] or {}).get("games", [])) >= 5,
+            "jugadores-steam-ahora": len(v["players"] or []) >= 5}
+
+def free_page(cfg, base, css_v, foot_html, slug, avail):
+    title, h1, lead, label = FREE_PAGES[slug]
+    v, ts = free_data(cfg); url = f"{base}/{slug}/"; ok = avail[slug]
+    aff = (AFF_NOTE + " " if cfg.get("affiliates") else "")
+    def li(n, name_html, right, extra=""):
+        return f'<li><span class="n">{n}</span>{name_html}<span class="pr">{right}</span>{extra}</li>'
+    intro, body, note, stamp, names = "", "", "", ts.get("epic"), []
+    if slug == "juegos-gratis":
+        ep = v["epic"] or {}; gp = v["gamerpower"] or []; stamp = max(ts.get("epic") or 0, ts.get("gamerpower") or 0) or None
+        def erow(x, nxt=False):
+            when = (f'del {fecha_iso(x["start"])} al {fecha_iso(x["end"])}' if nxt else f'hasta el {fecha_iso(x["end"], True)}')
+            return li("★", f'<a class="gname" href="{e(x["url"])}" target="_blank" rel="nofollow noopener noreferrer">{e(x["name"])}</a>',
+                      (f'<s>{e(x["price"])}</s>' if x.get("price") and x["price"] != "0" else "") + f'<b>{e(when)}</b>')
+        if ep.get("now"):
+            names = [x["name"] for x in ep["now"]]
+            intro = f'Esta semana la Epic Games Store regala {", ".join(names[:-1]) + " y " + names[-1] if len(names) > 1 else names[0]}. Reclámalos antes de que acabe la promoción: se quedan para siempre en tu biblioteca.'
+            body += f'<h2 class="efe-m">Gratis ahora en Epic Games Store</h2><ul class="slist nonum">{"".join(erow(x) for x in ep["now"])}</ul>'
+        if ep.get("next"):
+            body += f'<h2 class="efe-m">Próximamente gratis en Epic</h2><ul class="slist nonum">{"".join(erow(x, True) for x in ep["next"])}</ul>'
+        if gp:
+            rows = "".join(li("🎁", f'<a class="gname" href="{e(x["url"])}" target="_blank" rel="nofollow noopener noreferrer">{e(x["name"])}</a>',
+                              (f'<s>{e(x["worth"])}</s>' if x["worth"] else "") + f'<b>{e(x["platforms"])}</b>' + (f'<small>hasta el {e(fecha_iso(x["end"]))}</small>' if x["end"] and fecha_iso(x["end"]) else "")) for x in gp[:20])
+            body += f'<h2 class="efe-m">Más regalos de juegos</h2><ul class="slist nonum">{rows}</ul>'
+        note = ('Datos públicos de la Epic Games Store y de <a href="https://www.gamerpower.com/" target="_blank" rel="noopener">GamerPower</a>. '
+                'Las promociones pueden terminar antes o variar por país; confirma siempre en la tienda. Los precios tachados son los habituales del juego.')
+    elif slug == "juegos-free-to-play":
+        g = v["ftg"] or []; stamp = ts.get("ftg")
+        intro = f'El juego free to play más popular ahora mismo es {g[0]["name"]}, seguido de {g[1]["name"]}.' if len(g) > 1 else ""
+        body = '<ol class="slist">' + "".join(li(i, f'<a class="gname" href="{e(x["url"])}" target="_blank" rel="nofollow noopener noreferrer">{e(x["name"])}</a>',
+                                              f'<b>{e(x["genre"])}</b> <small>{e(x["platform"])}</small>') for i, x in enumerate(g, 1)) + "</ol>"
+        note = 'Datos de <a href="https://www.freetogame.com/" target="_blank" rel="noopener">FreeToGame.com</a>. Los juegos gratuitos pueden incluir compras dentro del juego.'
+        names = [x["name"] for x in g]
+    elif slug == "twitch-mas-vistos":
+        tw = v["twitch"] or {}; stamp = ts.get("twitch"); gm = tw.get("games", []); es = tw.get("es", [])
+        intro = (f'Ahora mismo {gm[0]["name"]} es el juego con más espectadores en Twitch ({miles(gm[0]["viewers"])} entre los directos más vistos).' if gm else "")
+        body = '<h2 class="efe-m">Juegos con más espectadores</h2><ol class="slist">' + "".join(
+            li(i, f'<span class="gname">{e(x["name"])}</span>', f'<b>{miles(x["viewers"])}</b> <small>espectadores</small>') for i, x in enumerate(gm, 1)) + "</ol>"
+        if es:
+            body += '<h2 class="efe-m">Directos en español con más audiencia</h2><ol class="slist">' + "".join(
+                li(i, f'<a class="gname" href="https://www.twitch.tv/{e(x["login"])}" target="_blank" rel="nofollow noopener noreferrer">{e(x["name"])}</a> <small>{e(x["game"])}</small>',
+                   f'<b>{miles(x["viewers"])}</b> <small>espectadores</small>') for i, x in enumerate(es, 1)) + "</ol>"
+        note = 'Datos de la API pública de Twitch, calculados sobre los directos más vistos del momento y actualizados cada pocos minutos. Twitch es una marca de Twitch Interactive, Inc.'
+        names = [x["name"] for x in gm]
+    else:
+        pl = v["players"] or []; stamp = ts.get("players")
+        intro = f'{pl[0]["name"]} lidera ahora mismo los juegos destacados de Steam, con {miles(pl[0]["players"])} jugadores conectados.' if pl else ""
+        body = '<ol class="slist">' + "".join(li(i, f'<a class="gname" href="https://store.steampowered.com/app/{x["id"]}/" target="_blank" rel="nofollow noopener noreferrer">{e(x["name"])}</a>',
+                                              f'<b>{miles(x["players"])}</b> <small>jugadores</small>', buy_links(cfg, x["name"])) for i, x in enumerate(pl, 1)) + "</ol>"
+        note = 'Jugadores conectados según la API pública de Steam, sobre los juegos más vendidos y en oferta del momento (no es el ranking de todo Steam). ' + aff + 'Steam es marca de Valve Corporation.'
+        names = [x["name"] for x in pl]
+    nav = '<nav class="stnav" aria-label="Más secciones">' + "".join(f'<a href="/{k}/"{" aria-current=\"page\"" if k == slug else ""}>{e(FREE_PAGES[k][3])}</a>' for k in FREE_PAGES if avail[k]) + '</nav>'
+    ld = seo.ld({"@context": "https://schema.org", "@type": "ItemList", "name": title, "url": url, "numberOfItems": len(names),
+                 "itemListElement": [{"@type": "ListItem", "position": i, "name": n} for i, n in enumerate(names[:20], 1)]}) if ok and names else ""
+    upd = fecha(stamp or time.time())
+    page = (f'<main id="main" class="steampage"><section class="dhero"><div class="wrap"><span class="eyebrow">{e(label)} · actualizado {e(upd)}</span><h1>{h1}</h1><p class="dlead">{e(lead)}</p></div></section>'
+            f'<div class="wrap">' + (f'<p class="sintro">{e(intro)}</p>{body}' if ok else '<p class="note">Los datos no están disponibles ahora mismo. Vuelve en unas horas.</p>')
+            + f'<p class="note dmeth">{note}</p>{nav}</div></main>')
+    return ok, head(cfg, title_tag(title, cfg["site_name"]), lead, url, extra=ld, css_v=css_v, robots=(ROBOTS_OK if ok else "noindex,follow")) + page + foot_html
+
+
 MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
 
 def efe_share(x, page_url):
@@ -1208,7 +1316,7 @@ def build(cfg):
     base = cfg["base_url"].rstrip("/")
     per_page = min(cfg.get("per_page", 20), 20)   # tope duro: nunca más de 20 noticias por pantalla
     stories = [dict(r) for r in con.execute("SELECT * FROM stories WHERE status='published' ORDER BY published_at DESC").fetchall()]
-    for d in ("noticias", "archivo", "pagina", "juegos", "estudios") + tuple(SECTIONS) + tuple(STEAM_PAGES) + tuple(r["path"] for r in rank_sets()) + ("hoy-en-la-historia", "calendario-lanzamientos"):
+    for d in ("noticias", "archivo", "pagina", "juegos", "estudios") + tuple(SECTIONS) + tuple(STEAM_PAGES) + tuple(FREE_PAGES) + tuple(r["path"] for r in rank_sets()) + ("hoy-en-la-historia", "calendario-lanzamientos"):
         shutil.rmtree(os.path.join(out, d), ignore_errors=True)
     os.makedirs(os.path.join(out, "noticias"), exist_ok=True)
     css_v = asset_ver_of(CSS)
@@ -1278,10 +1386,11 @@ def build(cfg):
     game_ok = {k: v for k, v in game_map.items() if len(v["stories"]) >= seo.MIN_INDEX_GAME}
     by_sec = {k: [s for s in stories if k in s["secs"]] for k in SECTIONS}
     live_secs = [k for k in SECTIONS if by_sec[k]]
-    global MENU_SECS, MENU_GAMES, MENU_CAL, DEVS_JS_V
+    global MENU_SECS, MENU_GAMES, MENU_CAL, MENU_FREE, DEVS_JS_V
     import igdb as _ig0
     MENU_SECS, MENU_GAMES = list(live_secs), bool(game_ok)
     MENU_CAL = sum(1 for g in _ig0.load(cfg)["cal"] if g.get("ts") and g["ts"] >= time.time() - 86400) >= 5
+    MENU_FREE = free_avail(cfg)
     DEVS_JS_V = seo.asset_ver("assets/js/devs.js")
 
     # --- noticias
@@ -1467,6 +1576,11 @@ def build(cfg):
         ok, html_ = steam_page(cfg, base, css_v, foot(cfg, live_secs), sl, sdata)
         write(out, sl, html_)
         if ok: steam_ok.append(sl)
+    free_ok = []; _av = free_avail(cfg)
+    for sl in FREE_PAGES:
+        ok, html_ = free_page(cfg, base, css_v, foot(cfg, live_secs), sl, _av)
+        write(out, sl, html_)
+        if ok: free_ok.append(sl)
     studio_ok = []
     for d in devs_all:
         found = dev_stories(d, stories)
@@ -1506,7 +1620,7 @@ def build(cfg):
     ent += [(f"{base}/juegos/", None, [])] if game_ok else []
     ent += [(f"{base}/juegos/{k}/", time.strftime("%Y-%m-%d", time.localtime(v["stories"][0]["published_at"])), []) for k, v in game_ok.items()]
     ent += [(f"{base}/{sl}/", None, []) for sl in pages] + [(f"{base}/{rs['path']}/", None, []) for rs in rsets_] + ([(f"{base}/hoy-en-la-historia/", None, [])] if efe else []) + ([(f"{base}/calendario-lanzamientos/", None, [])] if cal_html else [])
-    ent += [(f"{base}/{sl}/", None, []) for sl in steam_ok] + [(f"{base}/estudios/{sl}/", None, []) for sl in studio_ok]
+    ent += [(f"{base}/{sl}/", None, []) for sl in steam_ok + free_ok] + [(f"{base}/estudios/{sl}/", None, []) for sl in studio_ok]
     ent += [(f"{base}/noticias/{s['slug']}/", time.strftime("%Y-%m-%d", time.localtime(s["published_at"])),
              [f"{base}/media/{p['file']}" for p in s["pics"]]) for s in stories]
     with open(os.path.join(out, "sitemap.xml"), "w", encoding="utf-8") as f:

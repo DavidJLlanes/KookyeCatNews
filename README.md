@@ -165,3 +165,8 @@ Votación de 1 a 10 a las 20 desarrolladoras de `devs.json`, accesible desde el 
 - Cada juego del calendario IGDB tiene ficha en `/juegos/<slug>/`. Si tiene ≥ 2 noticias es la página de juego normal (indexable); si no, es una ficha con datos factuales, `noindex,follow` y fuera del sitemap.
 - Las fichas llevan título/descripción únicos, JSON-LD `VideoGame` + `BreadcrumbList`, juegos relacionados (mismo estudio o género) y enlace al calendario.
 - `/calendario-lanzamientos/` incluye al final un calendario mensual (HTML completo en servidor; `site.js` muestra un mes cada vez con flechas). En móvil se convierte en lista por días.
+
+### APIs gratuitas (sin IA): juegos gratis, free to play, Twitch y jugadores de Steam
+- `freeapis.py` guarda todo en `data/free.json`; cada fuente se refresca por separado y conserva su último dato bueno: Epic Games Store (3 h), GamerPower (3 h), FreeToGame (24 h), Twitch Helix (25 min, usa `IGDB_CLIENT_ID/SECRET`) y jugadores en Steam (1 h, `GetNumberOfCurrentPlayers`, sobre los juegos de `steam.json`).
+- Páginas: `/juegos-gratis/`, `/juegos-free-to-play/`, `/twitch-mas-vistos/`, `/jugadores-steam-ahora/`. Solo aparecen en el menú y el sitemap si hay datos suficientes; si no, `noindex`.
+- Atribución: enlace a GamerPower y FreeToGame en sus páginas; marcas de Twitch y Valve en las notas.
