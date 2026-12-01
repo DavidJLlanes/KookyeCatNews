@@ -708,6 +708,10 @@ def buy_box(cfg, name):
     b = buy_links(cfg, name, "buy")
     return f'<div class="buybox"><b>¿Quieres {e(name)}?</b>{b}<small>{e(AFF_NOTE)}</small></div>' if b else ""
 
+def buy_games(cfg, s):
+    """Cajas de compra de los juegos que aparecen en la noticia (hasta 2); vacío si no se detecta ninguno."""
+    return "".join(buy_box(cfg, g) for g in (s.get("game_list") or [])[:2])
+
 def eur(c, cur="EUR"):
     if c is None: return ""
     return (f"{c / 100:.2f}".replace(".", ",") + (" €" if cur == "EUR" else f" {cur}"))
@@ -1017,7 +1021,7 @@ def build(cfg):
                    f'<article><div class="meta"><time datetime="{iso(s["published_at"])}">{fecha(s["published_at"])}</time><span class="read">{read_min(s)} min de lectura</span>{plats(s, True)}{rumor}</div>'
                    f'<h1>{e(s["title"])}</h1><p class="dek">{e(s["dek"])}</p><div class="body">{body}</div>'
                    + (f'<p class="chips" style="margin-top:1.2rem">{chips}</p>' if chips else "") +
-                   f'{interact_html(cfg, s, url)}<aside class="srcbox"><h2>Fuentes</h2><ul>{lis}</ul></aside>'
+                   f'{buy_games(cfg, s)}{interact_html(cfg, s, url)}<aside class="srcbox"><h2>Fuentes</h2><ul>{lis}</ul></aside>'
                    f'<p class="note">Texto redactado con ayuda de IA a partir de las fuentes enlazadas y verificado automáticamente, sin revisión humana previa. '
                    f'¿Ves un error? <a href="/correcciones/">Avísanos</a>. <a href="/sobre-el-sitio/">Cómo funciona</a>.</p></article>{related}</main>')
         first = pics[0] if pics else None
