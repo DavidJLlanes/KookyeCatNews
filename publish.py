@@ -703,7 +703,7 @@ def build(cfg):
 
     # clasificar y preparar
     for s in stories:
-        s["pics"] = json.loads(s["images"] or "[]")
+        s["pics"] = json.loads(s["images"] or "[]")[:cfg.get("max_images", 2)]   # también recorta las noticias antiguas
         s["secs"] = sections_of(s)
         for k, p in enumerate(s["pics"], 1):          # nombre descriptivo: <slug>-<n>-<hash>.webp (SEO de imágenes)
             src = p["file"]
