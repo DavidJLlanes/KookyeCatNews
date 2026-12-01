@@ -403,6 +403,37 @@ body:after{content:"";position:fixed;inset:0;z-index:100;pointer-events:none;opa
 a,button,summary,[role=button]{cursor:pointer}
 @media(hover:none){.card:hover,.top a:hover,.btn:hover,.cal-day.has:hover{transform:none;box-shadow:none}.card:hover .thumb img{transform:none}}
 @media(prefers-reduced-motion:reduce){.hero .wrap>*,.grid>.card{animation:none!important}}
+/* premium II: transiciones entre páginas, 404, lectura */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.25s;animation-timing-function:var(--ease)}
+@keyframes imgin{from{opacity:0;filter:blur(10px);transform:scale(1.04)}to{opacity:1;filter:none;transform:none}}
+.thumb img,.pic img{animation:imgin .6s var(--ease) both}
+#progress{height:2px;background:linear-gradient(90deg,var(--blue),var(--cyan));box-shadow:0 0 10px rgba(47,208,255,.6)}
+#totop{border-radius:50%;opacity:0;transform:translateY(10px);transition:opacity .3s var(--ease),transform .3s var(--ease),border-color .2s}#totop.on{transform:none}
+.nf{text-align:center;padding:clamp(2.5rem,8vw,5rem) 0 4rem;position:relative;isolation:isolate}
+.nf:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(50% 55% at 50% 30%,rgba(10,108,255,.28),transparent 70%)}
+.nf-m{display:block;margin:0 auto;animation:float 4s ease-in-out infinite}@keyframes float{50%{transform:translateY(-8px)}}
+.nf-c{font:800 clamp(5rem,22vw,10rem)/.9 var(--head);margin:.2rem 0 0;letter-spacing:-.06em;background:linear-gradient(180deg,#5aa2ff,var(--blue) 60%,transparent);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nf h1{font:800 clamp(1.5rem,4vw,2.2rem) var(--head);color:var(--hi);margin:.6rem 0 .5rem;text-wrap:balance}.nf p{color:var(--mut)}
+.nf-l{list-style:none;margin:1.8rem 0 0;padding:0;display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center}
+.nf-l a{display:inline-block;padding:.5rem .9rem;border:1px solid var(--line);border-radius:999px;color:var(--fg);text-decoration:none;font:700 .74rem var(--mono);letter-spacing:.06em;text-transform:uppercase;transition:all .25s var(--ease)}.nf-l a:hover{border-color:var(--cyan);color:var(--hi);transform:translateY(-2px)}
+.doc .body blockquote{margin:1.4rem 0;padding:.3rem 0 .3rem 1.2rem;border-left:3px solid var(--blue);font-size:1.12em;color:var(--hi);font-style:italic}
+.doc .read .left{color:var(--cyan)}
+.toc{display:none}
+@media(min-width:1380px){.toc{display:block;position:fixed;left:calc(50% + 420px);top:7rem;width:200px;font:400 .78rem/1.4 var(--mono)}
+.toc b{display:block;font:700 .66rem var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mut);margin-bottom:.6rem}
+.toc a{display:block;padding:.3rem 0 .3rem .8rem;border-left:2px solid var(--line);color:var(--mut);text-decoration:none;transition:all .25s var(--ease)}.toc a:hover{color:var(--hi)}.toc a.on{border-color:var(--cyan);color:var(--hi)}}
+.selshare{position:absolute;z-index:120;transform:translate(-50%,-110%);background:var(--blue);color:#fff;border:0;border-radius:999px;padding:.45rem .9rem;font:700 .74rem var(--mono);letter-spacing:.06em;cursor:pointer;box-shadow:0 8px 22px -6px rgba(10,108,255,.8);animation:rise .2s var(--ease)}
+/* modo claro cuidado */
+[data-theme=light] body{background-image:radial-gradient(70% 40% at 50% -5%,rgba(10,108,255,.07),transparent 70%)}
+[data-theme=light] .site-head{box-shadow:0 1px 0 rgba(16,24,40,.06),0 10px 30px -22px rgba(16,24,40,.3)}
+[data-theme=light] .card{background:var(--panel);border-color:var(--line);box-shadow:0 1px 2px rgba(16,24,40,.05),0 14px 30px -20px rgba(16,24,40,.25)}
+[data-theme=light] .card.feat{background:linear-gradient(150deg,#fff,#eef3ff)}
+[data-theme=light] .card:hover,[data-theme=light] .top a:hover{box-shadow:0 18px 36px -16px rgba(10,95,214,.35),0 0 0 1px var(--blue)}
+[data-theme=light] .top a{background:linear-gradient(150deg,#fff,#eef3ff)}
+[data-theme=light] .cal-day{background:#fff;border-color:var(--line)}[data-theme=light] .cal-day.has{background:linear-gradient(160deg,#e3eeff,#fff);border-color:#9bc0ff}
+[data-theme=light] .cal-day li{background:rgba(10,95,214,.06);color:var(--hi)}[data-theme=light] .calwrap{background:#fff}
+[data-theme=light] ::selection{background:rgba(10,95,214,.25);color:inherit}
 /* reacciones más visibles */
 .react button{padding:.65rem .95rem;font-size:.9rem;position:relative}
 .react button .e{font-size:1.35rem;transition:transform .15s}.react button:hover .e{transform:scale(1.2) rotate(-6deg)}
@@ -670,8 +701,9 @@ def pic_tag(p, eager=False, sizes="100vw", cls=""):
     return (f'<img src="{src}"{ss} width="{p["w"]}" height="{p["h"]}" alt="" loading="{"eager" if eager else "lazy"}"'
             f'{" fetchpriority=\"high\"" if eager else ""} decoding="async">')
 
-def thumb_style(p):
-    return f' style="background:#{e(p["c"])}"' if p.get("c") else ""
+def thumb_style(p, slug=None):
+    st = (f'background:#{e(p["c"])};' if p.get("c") else "") + (f'view-transition-name:t-{e(slug)}' if slug else "")
+    return f' style="{st.rstrip(";")}"' if st else ""
 
 def rumor_tag(s):
     if not s["rumor"]:
@@ -712,7 +744,7 @@ def card(s, i, pics, big=False, eager=False):
     srcs = json.loads(s["sources"]); n = len(srcs)
     rumor = rumor_tag(s)
     url = f'/noticias/{e(s["slug"])}/'
-    thumb = (f'<a class="thumb" href="{url}" tabindex="-1" aria-hidden="true"{thumb_style(pics[0])}>'
+    thumb = (f'<a class="thumb" href="{url}" tabindex="-1" aria-hidden="true"{thumb_style(pics[0], s["slug"])}>'
              f'{pic_tag(pics[0], eager, "(min-width:1160px) 1080px, 100vw" if big else "(min-width:760px) 540px, 100vw")}</a>') if pics else ""
     meta = (f'<div class="meta"><time datetime="{iso(s["published_at"])}" title="{fecha(s["published_at"])}">{fecha(s["published_at"])}</time>'
             f'<span class="read">{read_min(s)} min lectura</span><span>{n} fuente{"s" if n != 1 else ""}</span>{plats(s)}{rumor}{duel_tag(s)}</div>')
@@ -1104,8 +1136,9 @@ def pic_tag(p, eager=False, sizes="100vw", cls=""):
     return (f'<img src="{src}"{ss} width="{p["w"]}" height="{p["h"]}" alt="" loading="{"eager" if eager else "lazy"}"'
             f'{" fetchpriority=\"high\"" if eager else ""} decoding="async">')
 
-def thumb_style(p):
-    return f' style="background:#{e(p["c"])}"' if p.get("c") else ""
+def thumb_style(p, slug=None):
+    st = (f'background:#{e(p["c"])};' if p.get("c") else "") + (f'view-transition-name:t-{e(slug)}' if slug else "")
+    return f' style="{st.rstrip(";")}"' if st else ""
 
 def rumor_tag(s):
     if not s["rumor"]:
@@ -1146,7 +1179,7 @@ def card(s, i, pics, big=False, eager=False):
     srcs = json.loads(s["sources"]); n = len(srcs)
     rumor = rumor_tag(s)
     url = f'/noticias/{e(s["slug"])}/'
-    thumb = (f'<a class="thumb" href="{url}" tabindex="-1" aria-hidden="true"{thumb_style(pics[0])}>'
+    thumb = (f'<a class="thumb" href="{url}" tabindex="-1" aria-hidden="true"{thumb_style(pics[0], s["slug"])}>'
              f'{pic_tag(pics[0], eager, "(min-width:1160px) 1080px, 100vw" if big else "(min-width:760px) 540px, 100vw")}</a>') if pics else ""
     meta = (f'<div class="meta"><time datetime="{iso(s["published_at"])}" title="{fecha(s["published_at"])}">{fecha(s["published_at"])}</time>'
             f'<span class="read">{read_min(s)} min lectura</span><span>{n} fuente{"s" if n != 1 else ""}</span>{plats(s)}{rumor}{duel_tag(s)}</div>')
@@ -1258,7 +1291,7 @@ def build(cfg):
         def fig(p, k, eager=False):
             alt = s["title"] if k == 0 else f"Imagen de {p['credit']} sobre: {cut(s['title'], 90)}"
             lazy = ' fetchpriority="high" decoding="async"' if eager else ' loading="lazy" decoding="async"'
-            return (f'<figure class="pic"><img src="/media/{e(p["file"])}" width="{p["w"]}" height="{p["h"]}" alt="{e(alt)}"{lazy}{(" style=\"background:#" + p["c"] + "\"") if p.get("c") else ""}>'
+            return (f'<figure class="pic"><img src="/media/{e(p["file"])}" width="{p["w"]}" height="{p["h"]}" alt="{e(alt)}"{lazy}{thumb_style(p, s["slug"] if k == 0 else None)}>'
                     f'<figcaption>Imagen: <a href="{e(p["url"])}" target="_blank" rel="nofollow noopener noreferrer">{e(p["credit"])}</a></figcaption></figure>')
         linked = set()
         def autolink(t):
@@ -1442,8 +1475,12 @@ def build(cfg):
     with open(os.path.join(out, "404.html"), "w", encoding="utf-8") as f:
         f.write(head(cfg, f"Página no encontrada | {cfg['site_name']}", "La página que buscas no existe o ha sido retirada.", base + "/404.html",
                      robots="noindex,follow", css_v=css_v)
-                + '<main id="main" class="doc"><img src="/assets/img/mascot.webp" width="110" height="162" alt="" style="display:block;margin-bottom:1rem"><h1>No hemos encontrado esa página</h1><p>Puede que la noticia se haya retirado o que el enlace esté mal escrito.</p>'
-                  '<p><a class="btn" href="/">Ir a la portada</a></p></main>' + foot(cfg, live_secs))
+                + ('<main id="main" class="nf"><div class="wrap"><img src="/assets/img/mascot.webp" width="130" height="191" alt="" class="nf-m">'
+                  '<p class="nf-c" aria-hidden="true">404</p><h1>Esta página se ha ido a otro nivel</h1>'
+                  '<p>La noticia puede haberse retirado o el enlace estar mal escrito. Prueba por aquí:</p>'
+                  '<p class="nf-b"><a class="btn" href="/">Ir a la portada</a></p>'
+                  '<ul class="nf-l">' + ('<li><a href="/calendario-lanzamientos/">Calendario de lanzamientos</a></li>' if MENU_CAL else '') + '<li><a href="/mejor-desarrolladora/">Mejor desarrolladora</a></li>'
+                  '<li><a href="/hoy-en-la-historia/">Hoy en la historia</a></li><li><a href="/ofertas-steam/">Ofertas Steam</a></li></ul></div></main>') + foot(cfg, live_secs))
     # --- buscador interno (índice estático) y marca de última noticia
     idx = [{"t": s["title"], "d": cut(s["dek"], 200), "u": f"/noticias/{s['slug']}/", "g": " ".join(s["game_list"]),
             "p": " ".join(SECTIONS[k][0] for k in s["secs"]), "ts": s["published_at"]} for s in stories[:2000]]

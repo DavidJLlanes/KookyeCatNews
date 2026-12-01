@@ -32,3 +32,6 @@ Steam sin IA (ofertas, más vendidos, próximos), estudios, imagen del podio, ra
 - [ ] Mascota con poses (necesita ilustraciones).
 - [ ] Revisar si las cajas de compra en todas las noticias penalizan el SEO; si es así, dejarlas solo en juegos y ofertas.
 - [ ] Revisar fiscalidad de las comisiones de afiliación y el plazo de ventas de Amazon.
+
+## Recordar al usuario
+- Repasar con David qué otras APIs gratuitas podemos aprovechar (CheapShark, Twitch top streams, YouTube trailers, etc.).

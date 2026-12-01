@@ -43,6 +43,46 @@
     else { var i = d.createElement('input'); i.value = full; d.body.appendChild(i); i.select(); try { d.execCommand('copy'); done(); } catch (x) {} i.remove(); }
   });
 
+
+  /* lectura: tiempo restante, índice lateral (≥3 apartados) y compartir la selección */
+  (function () {
+    var art = $('article'), body = art && $('.body', art); if (!body) return;
+    var rd = $('.read', art), mins = rd ? parseInt(rd.textContent, 10) : 0;
+    if (rd && mins) { var left = d.createElement('span'); left.className = 'left'; rd.appendChild(left);
+      var upd = function () { var r = art.getBoundingClientRect(), p = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - innerHeight)));
+        var l = Math.max(0, Math.ceil(mins * (1 - p))); left.textContent = p > 0.02 ? ' · quedan ' + l + ' min' : ''; };
+      addEventListener('scroll', upd, { passive: true }); upd(); }
+    var hs = [].slice.call(body.querySelectorAll('h2'));
+    if (hs.length >= 3) {
+      var nav = d.createElement('nav'); nav.className = 'toc'; nav.setAttribute('aria-label', 'En esta noticia');
+      nav.innerHTML = '<b>En esta noticia</b>';
+      hs.forEach(function (h, k) { if (!h.id) h.id = 'ap-' + (k + 1); var a = d.createElement('a'); a.href = '#' + h.id; a.textContent = h.textContent; nav.appendChild(a); });
+      d.body.appendChild(nav);
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) [].forEach.call(nav.children, function (a) { a.classList.toggle('on', a.hash === '#' + en.target.id); }); }); }, { rootMargin: '-20% 0px -70% 0px' });
+        hs.forEach(function (h) { io.observe(h); });
+      }
+    }
+    var btn = null;
+    function hide() { if (btn) { btn.remove(); btn = null; } }
+    d.addEventListener('mouseup', function () { setTimeout(function () {
+      var sel = getSelection(), t = sel ? sel.toString().trim() : '';
+      hide(); if (t.length < 20 || t.length > 240 || !sel.anchorNode || !body.contains(sel.anchorNode)) return;
+      var r = sel.getRangeAt(0).getBoundingClientRect();
+      btn = d.createElement('button'); btn.type = 'button'; btn.className = 'selshare'; btn.textContent = 'Compartir cita';
+      btn.style.left = (r.left + r.width / 2 + pageXOffset) + 'px'; btn.style.top = (r.top + pageYOffset) + 'px';
+      btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      btn.addEventListener('click', function () {
+        var u = location.href.split('#')[0], txt = '“' + t + '”';
+        if (navigator.share) navigator.share({ text: txt, url: u }).catch(function () {});
+        else window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(txt) + '&url=' + encodeURIComponent(u), '_blank', 'noopener');
+        hide();
+      });
+      d.body.appendChild(btn);
+    }, 10); });
+    d.addEventListener('scroll', hide, { passive: true });
+  })();
+
   /* menú hamburguesa: se cierra con Esc, al pulsar fuera o al elegir un enlace */
   var menu = $('#menu');
   if (menu) {
