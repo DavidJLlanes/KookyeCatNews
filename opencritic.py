@@ -66,6 +66,7 @@ def entry(x):
 
 def refresh(cfg, names=(), max_new=3):
     if not key():
+        print("[opencritic] sin OPENCRITIC_RAPIDAPI_KEY en el entorno: no se consulta")
         return
     d = load(cfg); changed = False
     try:
@@ -89,6 +90,8 @@ def refresh(cfg, names=(), max_new=3):
             games[n] = dict(e or {"miss": True}, t=int(time.time())); changed = True
     except Budget:
         pass
+    except urllib.error.HTTPError as ex:
+        print(f"[opencritic] la API respondió HTTP {ex.code}: {ex.read()[:200]!r}")
     except Exception as ex:
         print("[opencritic] sin datos nuevos:", ex)
     _save(cfg, d)      # también guarda el contador de llamadas
@@ -114,3 +117,22 @@ def best(cfg, limit=25):
                 seen.add(e["id"]); out.append(e)
     out.sort(key=lambda e: (-e["score"], e["name"]))
     return out[:limit], max([(d.get(k) or {}).get("t", 0) for k in LISTS] or [0])
+
+
+if __name__ == "__main__":       # diagnóstico: venv/bin/python opencritic.py test   (con la clave en el entorno)
+    import sys
+    if sys.argv[1:] == ["test"]:
+        host = os.environ.get("OPENCRITIC_RAPIDAPI_HOST", "opencritic-api.p.rapidapi.com").strip()
+        print("clave:", "sí (%d caracteres)" % len(key()) if key() else "NO: falta OPENCRITIC_RAPIDAPI_KEY", "| host:", host)
+        for path in ("/game/popular", "/game/recently-released"):
+            try:
+                req = urllib.request.Request(f"https://{host}{path}", headers={"X-RapidAPI-Key": key(), "X-RapidAPI-Host": host, "User-Agent": UA})
+                with urllib.request.urlopen(req, timeout=25) as r:
+                    body = json.loads(r.read().decode())
+                good = [e for e in (entry(x) for x in body) if e] if isinstance(body, list) else []
+                print(path, "→ HTTP 200,", len(body) if isinstance(body, list) else type(body).__name__, "juegos,", len(good), "con nota")
+                if body and not good: print("  primer elemento:", json.dumps(body[0])[:300])
+            except urllib.error.HTTPError as ex:
+                print(path, "→ HTTP", ex.code, ex.read()[:300])
+            except Exception as ex:
+                print(path, "→ error:", ex)
