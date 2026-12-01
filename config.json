@@ -73,8 +73,7 @@
     "email": "djl@djl.red",
     "pais": "España"
   },
-  "min_images": 0,
-  "official_images_only": true,
+  "min_images": 2,
   "max_images": 3,
   "per_page": 20
 }

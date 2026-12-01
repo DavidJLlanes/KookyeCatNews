@@ -1,4 +1,4 @@
-import html, json, os, shutil, sys, time
+import html, json, os, shutil, time
 from email.utils import formatdate
 from db import connect, load_config
 from pages import build_pages
@@ -666,43 +666,6 @@ def devs_page(cfg, base, css_v, foot_html):
                  url, extra=ld, css_v=css_v)
             + body + foot_html.replace("</body>", f'<script src="/assets/js/devs.js?v={DEVS_JS_V}" defer></script></body>'))
 
-COVER_HUE = {"nintendo": (230, 0, 18), "playstation": (0, 90, 230), "xbox": (16, 160, 60), "pc": (90, 120, 160), "rumores": (240, 170, 20), "general": (10, 108, 255)}
-
-def imgs_official():
-    import images
-    return images.official_sources()
-
-def make_cover(kind, label, dst):
-    """Portada propia 1200x675 (sin material ajeno) para noticias sin imagen oficial: degradado de la plataforma, rejilla y mascota."""
-    Image = _pil()
-    if not Image:
-        return False
-    from PIL import ImageDraw, ImageFont, ImageFilter
-    W, H = 1200, 675
-    try:
-        r, g, b = COVER_HUE.get(kind, COVER_HUE["general"])
-        bg = Image.new("RGB", (W, H), (6, 8, 14)); d = ImageDraw.Draw(bg)
-        glow = Image.new("RGB", (W, H), (0, 0, 0)); gd = ImageDraw.Draw(glow)
-        gd.ellipse((560, -260, 1360, 540), fill=(r, g, b)); gd.ellipse((-300, 300, 420, 900), fill=(r // 2, g // 2, b // 2))
-        bg = Image.blend(bg, glow.filter(ImageFilter.GaussianBlur(130)), 0.75); d = ImageDraw.Draw(bg)
-        for x in range(0, W, 48): d.line((x, 0, x, H), fill=(255, 255, 255, 0) if False else (24 + r // 12, 28 + g // 12, 38 + b // 12), width=1)
-        for y in range(0, H, 48): d.line((0, y, W, y), fill=(24 + r // 12, 28 + g // 12, 38 + b // 12), width=1)
-        ttf = os.path.join("assets", "src", "archivo-800.ttf")
-        if not os.path.exists(ttf): ttf = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-        big = ImageFont.truetype(ttf, 150 if len(label) < 9 else 112); small = ImageFont.truetype(ttf, 30)
-        tw = d.textlength(label.upper(), font=big)
-        d.text((W - tw - 70, H - 230), label.upper(), font=big, fill=(min(255, r + 40), min(255, g + 40), min(255, b + 40)))
-        d.text((70, H - 80), "KOOKYE CAT GAMES", font=small, fill=(230, 235, 245))
-        lg = os.path.join("assets", "img", "logo.webp")
-        if os.path.exists(lg):
-            m = Image.open(lg).convert("RGBA"); k = 330 / m.height; m = m.resize((round(m.width * k), 330), Image.NEAREST)
-            bg.paste(m, (110, 130), m)
-        bg.save(dst, "WEBP", quality=82, method=6)
-        return True
-    except Exception as ex:
-        print("[publish] portada propia:", ex, file=sys.stderr)
-        return False
-
 def pager_html(pg, n, prev, nxt):
     if n <= 1:
         return ""
@@ -738,13 +701,10 @@ def build(cfg):
     global SITE_JS_V
     SITE_JS_V = seo.asset_ver("assets/js/site.js")
 
-    off = imgs_official() if cfg.get("official_images_only", True) else None   # None = sin filtro
     # clasificar y preparar
     for s in stories:
         s["pics"] = json.loads(s["images"] or "[]")
         s["secs"] = sections_of(s)
-        if off is not None:
-            s["pics"] = [p for p in s["pics"] if p.get("credit") in off]
         for k, p in enumerate(s["pics"], 1):          # nombre descriptivo: <slug>-<n>-<hash>.webp (SEO de imágenes)
             src = p["file"]
             p["file"] = f"{s['slug'][:50].strip('-')}-{k}-{src[:6]}.webp"
@@ -755,16 +715,6 @@ def build(cfg):
                 if make_thumb(os.path.join(media_dst, p["file"]), os.path.join(media_dst, tn)):
                     p["t"] = tn; used.add(tn)
                 p["c"] = p.get("c") or avg_color(os.path.join(media_dst, p["file"]))
-    # solo imágenes de fuentes oficiales; el resto de noticias recibe una portada propia por plataforma
-    for s in stories:
-        if not s["pics"]:
-            kind = next((k for k in s["secs"] if k != "rumores"), "rumores" if "rumores" in s["secs"] else "general")
-            fn = f"portada-{kind}.webp"
-            if os.path.exists(os.path.join(media_dst, fn)) or make_cover(kind, SECTIONS[kind][0] if kind in SECTIONS else "Games", os.path.join(media_dst, fn)):
-                tn = f"portada-{kind}-640.webp"
-                if not os.path.exists(os.path.join(media_dst, tn)): make_thumb(os.path.join(media_dst, fn), os.path.join(media_dst, tn))
-                s["pics"] = [{"file": fn, "w": 1200, "h": 675, "t": tn, "c": "%02x%02x%02x" % tuple(v // 6 for v in COVER_HUE.get(kind, COVER_HUE["general"])), "gen": True}]
-                used.update((fn, tn))
     for fn in os.listdir(media_dst):                  # imágenes de noticias retiradas
         if fn not in used:
             os.remove(os.path.join(media_dst, fn))
@@ -797,7 +747,7 @@ def build(cfg):
     # --- noticias
     for s in stories:
         url = f"{base}/noticias/{s['slug']}/"
-        srcs = json.loads(s["sources"]); pics = [p for p in s["pics"] if not p.get("gen")]
+        srcs = json.loads(s["sources"]); pics = s["pics"]
         def fig(p, k, eager=False):
             alt = s["title"] if k == 0 else f"Imagen de {p['credit']} sobre: {cut(s['title'], 90)}"
             lazy = ' fetchpriority="high" decoding="async"' if eager else ' loading="lazy" decoding="async"'
@@ -992,7 +942,7 @@ def build(cfg):
     ent += [(f"{base}/juegos/{k}/", time.strftime("%Y-%m-%d", time.localtime(v["stories"][0]["published_at"])), []) for k, v in game_ok.items()]
     ent += [(f"{base}/{sl}/", None, []) for sl in pages] + [(f"{base}/mejor-desarrolladora/", None, [])]
     ent += [(f"{base}/noticias/{s['slug']}/", time.strftime("%Y-%m-%d", time.localtime(s["published_at"])),
-             [f"{base}/media/{p['file']}" for p in s["pics"] if not p.get("gen")]) for s in stories]
+             [f"{base}/media/{p['file']}" for p in s["pics"]]) for s in stories]
     with open(os.path.join(out, "sitemap.xml"), "w", encoding="utf-8") as f:
         f.write(seo.sitemap(base, ent))
     with open(os.path.join(out, "news-sitemap.xml"), "w", encoding="utf-8") as f:

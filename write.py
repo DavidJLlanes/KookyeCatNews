@@ -284,7 +284,7 @@ def backfill_images(cfg):
     outdir = os.path.join(os.path.dirname(cfg["db_path"]) or ".", "images")
     for s in con.execute("SELECT id,cluster_id,slug FROM stories WHERE status='published' AND images IS NULL").fetchall():
         arts = [dict(a) for a in con.execute("SELECT * FROM articles WHERE cluster_id=?", (s["cluster_id"],))]
-        pics = imgs.pick(arts, outdir, cfg.get("max_images", 3), cfg.get("official_images_only", True))
+        pics = imgs.pick(arts, outdir, cfg.get("max_images", 3))
         if pics:
             con.execute("UPDATE stories SET images=? WHERE id=?", (json.dumps(pics), s["id"]))
         print(f"[write] imágenes de {s['slug']}: {len(pics)}")
@@ -344,7 +344,7 @@ def run(cfg):
             print(f"[write] cluster {cid} duplicado de {dup}")
             continue
         min_img = cfg.get("min_images", 2)
-        pics = imgs.pick(arts, os.path.join(os.path.dirname(cfg["db_path"]) or ".", "images"), cfg.get("max_images", 3), cfg.get("official_images_only", True))
+        pics = imgs.pick(arts, os.path.join(os.path.dirname(cfg["db_path"]) or ".", "images"), cfg.get("max_images", 3))
         if len(pics) < min_img:
             print(f"[write] cluster {cid} en espera: {len(pics)} imagen(es), se necesitan {min_img}")
             continue  # sigue 'new': puede ganar artículos con imagen

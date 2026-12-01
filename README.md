@@ -75,7 +75,7 @@ Las afirmaciones de ausencia («las fuentes no detallan…») no se verifican y 
 
 
 ## Imágenes
-**Solo se usan imágenes de fuentes oficiales** (feeds marcados `"official": true` en `feeds.json`: PlayStation Blog, Xbox Wire, Steam News…). Las de otros medios nunca se descargan ni se muestran (`official_images_only` en `config.json`; `min_images` es 0). Las noticias sin imagen oficial reciben una **portada propia** por plataforma (`/media/portada-<plataforma>.webp`, generada con Pillow, sin material ajeno). Las oficiales se toman del propio feed (media:content, enclosure o `<img>`), se descargan una vez a `data/images/` como WebP (≤1200 px) y se sirven desde `/media/`, con crédito y enlace. Para añadir otra fuente oficial: nuevo feed con `"official": true`. Pendiente: tráilers oficiales de YouTube incrustados e imágenes de la API de Steam.
+Cada noticia necesita al menos `min_images` (2) imágenes y admite hasta `max_images` (3). Se toman del propio feed de cada fuente (media:content, enclosure o `<img>` del resumen), se descargan una vez a `data/images/` como WebP (≤1200 px) y se sirven desde `/media/`. Se descartan imágenes pequeñas (<600×300), logos/iconos y casi-duplicadas. Cada imagen muestra crédito y enlace a su fuente. Si un cluster no llega a 2 imágenes se queda en espera (no se redacta) hasta que otra fuente aporte una. Las noticias ya publicadas sin imágenes se completan automáticamente en la siguiente ejecución. Las imágenes son de sus titulares: si alguien pide retirarlas, `python3 run.py unpublish SLUG`.
 
 
 ## Interacción (reacciones, encuesta, compartir)
