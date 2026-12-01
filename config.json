@@ -74,6 +74,7 @@
     "pais": "España"
   },
   "min_images": 2,
+  "affiliates": {"instant_gaming": "Languedok", "amazon_tag": "languedok0d-21"},
   "max_images": 2,
   "per_page": 20
 }

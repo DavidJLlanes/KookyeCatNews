@@ -322,6 +322,13 @@ a.chip.p-nintendo{border-left-color:#c9363e}a.chip.p-playstation{border-left-col
 .dpromo-lnk{display:inline-block;margin-top:.8rem;font:800 .85rem var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--cyan);text-decoration:none}
 .dhero .emb{margin:0 auto 1rem;width:84px;height:84px}
 .sharebtn{margin-top:1rem;background:transparent;border:1px solid var(--blue);color:var(--hi);padding:.55rem 1rem;font:800 .75rem var(--mono);text-transform:uppercase;letter-spacing:.06em;cursor:pointer}.sharebtn:hover{background:var(--blue);color:#fff}
+/* compra con afiliación */
+.buy{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.buy .bl{font:700 .66rem var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.buy .b{font:800 .72rem var(--mono);text-transform:uppercase;letter-spacing:.05em;padding:.4rem .7rem;text-decoration:none;color:#fff;border:1px solid transparent;transition:transform .1s}
+.buy .b:hover{transform:translateY(-2px)}.buy .ig{background:#ff5400}.buy .am{background:#ffb020;color:#111}
+.slist li .buy{grid-column:2 / -1}
+.buybox{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin:1.2rem 0 0;padding:.9rem 1.1rem;background:var(--panel);border:1px solid var(--line);border-left:4px solid #ff5400}
+.buybox b{font:800 1.05rem var(--head);color:var(--hi)}.buybox small{flex-basis:100%;font:400 .72rem var(--mono);color:var(--mut)}
 /* reacciones más visibles */
 .react button{padding:.65rem .95rem;font-size:.9rem;position:relative}
 .react button .e{font-size:1.35rem;transition:transform .15s}.react button:hover .e{transform:scale(1.2) rotate(-6deg)}
@@ -683,6 +690,24 @@ def devs_page(cfg, base, css_v, foot_html, pod_img=None):
                  url, extra=ld, css_v=css_v, image=pod_img, img_wh=((1200, 630) if pod_img else None))
             + body + foot_html.replace("</body>", f'<script src="/assets/js/devs.js?v={DEVS_JS_V}" defer></script></body>'))
 
+AFF_NOTE = "Enlaces de afiliado: si compras desde ellos podemos recibir una comisión, sin coste extra para ti."
+
+def buy_links(cfg, name, cls="buy"):
+    """Botones de compra con afiliación (Instant Gaming y Amazon). Vacío si no hay ids en config.json → affiliates."""
+    from urllib.parse import quote_plus
+    af = cfg.get("affiliates") or {}
+    q = quote_plus(name)
+    out = []
+    if af.get("instant_gaming"):
+        out.append(f'<a class="b ig" href="https://www.instant-gaming.com/es/busquedas/?q={q}&amp;igr={e(af["instant_gaming"])}" target="_blank" rel="sponsored nofollow noopener noreferrer">Instant Gaming</a>')
+    if af.get("amazon_tag"):
+        out.append(f'<a class="b am" href="https://www.amazon.es/s?k={q}&amp;i=videogames&amp;tag={e(af["amazon_tag"])}" target="_blank" rel="sponsored nofollow noopener noreferrer">Amazon</a>')
+    return f'<span class="{cls}"><span class="bl">Comprar</span>{"".join(out)}</span>' if out else ""
+
+def buy_box(cfg, name):
+    b = buy_links(cfg, name, "buy")
+    return f'<div class="buybox"><b>¿Quieres {e(name)}?</b>{b}<small>{e(AFF_NOTE)}</small></div>' if b else ""
+
 def eur(c, cur="EUR"):
     if c is None: return ""
     return (f"{c / 100:.2f}".replace(".", ",") + (" €" if cur == "EUR" else f" {cur}"))
@@ -722,7 +747,7 @@ def steam_page(cfg, base, css_v, foot_html, slug, data):
             price = (f'<span class="pct">-{x["pct"]}%</span><s>{eur(x["orig"], x["cur"])}</s><b>{eur(x["final"], x["cur"])}</b>' if x["pct"] else f'<b>{eur(x["final"], x["cur"]) or "—"}</b>')
         else:
             price = f'<b>{e(x.get("date") or "Próximamente")}</b>'
-        rows.append(f'<li><span class="n">{i}</span><a class="gname" href="{link}" target="_blank" rel="nofollow noopener noreferrer">{e(x["name"])}</a><span class="pr">{price}</span></li>')
+        rows.append(f'<li><span class="n">{i}</span><a class="gname" href="{link}" target="_blank" rel="nofollow noopener noreferrer">{e(x["name"])}</a><span class="pr">{price}</span>{buy_links(cfg, x["name"])}</li>')
     upd = fecha((data or {}).get("t") or time.time())
     ld = seo.ld({"@context": "https://schema.org", "@type": "ItemList", "name": title, "url": url, "numberOfItems": len(items),
                  "itemListElement": [{"@type": "ListItem", "position": i, "name": x["name"], "url": f'https://store.steampowered.com/app/{x["id"]}/'} for i, x in enumerate(items, 1)]}) if ok else ""
@@ -731,7 +756,7 @@ def steam_page(cfg, base, css_v, foot_html, slug, data):
             + (f'<p class="sintro">{e(steam_intro(key, items))}</p><ol class="slist">{"".join(rows)}</ol>' if ok
                else '<p class="note">Los datos de Steam no están disponibles ahora mismo. Vuelve en unas horas.</p>')
             + '<p class="note dmeth">Datos públicos de Steam, actualizados automáticamente cada pocas horas. Los precios y descuentos pueden cambiar o variar según el país; '
-              'confirma siempre el precio final en la tienda. No somos afiliados de Steam ni de ninguna tienda. '
+              'confirma siempre el precio final en la tienda. ' + (AFF_NOTE + ' Como afiliado de Amazon, obtengo ingresos por las compras adscritas que cumplan los requisitos aplicables. ' if cfg.get("affiliates") else 'No somos afiliados de ninguna tienda. ') +
               'Steam y los nombres de los juegos son marcas de sus titulares.</p>'
             + '<nav class="stnav" aria-label="Más de Steam">' + "".join(f'<a href="/{k}/"{" aria-current=\"page\"" if k == slug else ""}>{e(v[1].split(":")[0])}</a>' for k, v in STEAM_PAGES.items()) + '</nav></div></main>')
     return ok, (head(cfg, title_tag(title, cfg["site_name"]), lead, url, extra=ld, css_v=css_v,
@@ -1059,7 +1084,7 @@ def build(cfg):
                         extra=ld_home(cfg, base), next_=(f"{base}/pagina/2/" if total_pages > 1 else None), css_v=css_v)
           + home + foot(cfg, live_secs))
     # --- archivo paginado y secciones
-    def listing(slug_base, title, h1, intro, items, canonical_base, noindex=False, schema=True, first_url=None, skip_first=False):
+    def listing(slug_base, title, h1, intro, items, canonical_base, noindex=False, schema=True, first_url=None, skip_first=False, extra_html=""):
         pages_n = max(1, -(-len(items) // per_page))
         first_url = first_url or f"{canonical_base}/"
         for pg in range(2 if skip_first else 1, pages_n + 1):
@@ -1071,7 +1096,7 @@ def build(cfg):
             ttl = title if pg == 1 else f"{title} · página {pg}"
             grid = "".join(card(s, i, s["pics"], eager=(i < 2)) for i, s in enumerate(chunk)) or '<p class="empty">Aún no hay noticias en esta sección.</p>'
             body = (f'<main id="main"><div class="wrap"><p class="crumbs" style="margin-top:1.6rem"><a href="/">Inicio</a> / {e(h1)}</p>'
-                    f'<h1 class="lead-title">{e(h1)}{"" if pg == 1 else f" · página {pg}"}</h1><p class="intro">{e(intro)}</p>'
+                    f'<h1 class="lead-title">{e(h1)}{"" if pg == 1 else f" · página {pg}"}</h1><p class="intro">{e(intro)}</p>{extra_html if pg == 1 else ""}'
                     f'<div class="grid" style="margin-top:1.6rem">{grid}</div>{pager_html(pg, pages_n, prev, nxt)}</div></main>')
             write(out, rel, head(cfg, title_tag(ttl, cfg["site_name"]), cut(intro, 140) + ("" if pg == 1 else f" Página {pg}."), url,
                                  extra=(ld_list(cfg, base, h1, url, chunk) if schema and chunk else ""),
@@ -1094,11 +1119,11 @@ def build(cfg):
     for gs, v in game_ok.items():
         listing(f"juegos/{gs}", f"Noticias de {v['name']}", f"Noticias de {v['name']}",
                 f"Todas las noticias sobre {v['name']} publicadas en {cfg['site_name']}, de la más reciente a la más antigua, contrastadas con varias fuentes.",
-                v["stories"], f"{base}/juegos/{gs}")
+                v["stories"], f"{base}/juegos/{gs}", extra_html=buy_box(cfg, v["name"]))
     for gs, v in game_map.items():
         if gs not in game_ok:      # una sola noticia: la página existe pero no se indexa
             listing(f"juegos/{gs}", f"Noticias de {v['name']}", f"Noticias de {v['name']}",
-                    f"Noticias sobre {v['name']} en {cfg['site_name']}.", v["stories"], f"{base}/juegos/{gs}", noindex=True)
+                    f"Noticias sobre {v['name']} en {cfg['site_name']}.", v["stories"], f"{base}/juegos/{gs}", noindex=True, extra_html=buy_box(cfg, v["name"]))
     if game_ok:
         gl = sorted(game_ok.items(), key=lambda kv: (-len(kv[1]["stories"]), kv[1]["name"].lower()))
         chips = "".join(f'<a class="chip" href="/juegos/{k}/">{e(v["name"])} · {len(v["stories"])}</a>' for k, v in gl)

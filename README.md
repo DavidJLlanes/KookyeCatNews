@@ -149,3 +149,6 @@ Votación de 1 a 10 a las 20 desarrolladoras de `devs.json`, accesible desde el 
 - **Estudios** (`/estudios/<slug>/`): una página por desarrolladora de `devs.json` que tenga noticias (busca su nombre o sus juegos en titular/entradilla); sin noticias no se crea ni entra en el sitemap.
 - **Imagen del podio**: `/og/ranking-<hash>.jpg` se regenera al publicar con el top 3 real (media ponderada, `data/interact.db`) y es la imagen social de `/mejor-desarrolladora/`; botón «Compartir el ranking».
 - **Encuestas y duelos**: ahora un voto por IP y encuesta, permanente (HMAC de la IP en la tabla `pvotes`; las reacciones siguen siendo alternables).
+
+## Afiliación
+`config.json → affiliates` (`instant_gaming`: parámetro `igr`; `amazon_tag`: etiqueta de asociado). Con ellos, `publish.py` añade botones «Comprar» (Instant Gaming y Amazon, enlaces de búsqueda con `rel="sponsored nofollow"`) en las filas de las páginas de Steam y una caja en cada página de juego, con el aviso de afiliado (también en el aviso legal, con la frase que exige Amazon). Para quitarla, borrar la clave `affiliates`.

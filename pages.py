@@ -92,6 +92,7 @@ Esto es lo que ocurre entre que un medio publica una noticia y aparece aquí:</p
 <p>{E['sitio']} ofrece noticias de videojuegos en español elaboradas con ayuda de inteligencia artificial a partir de fuentes enlazadas en cada pieza.</p>
 <h2>Propiedad intelectual</h2>
 <p>Los textos de este sitio son redacciones propias, elaboradas a partir de datos de fuentes enlazadas. Las imágenes de cada noticia proceden de los canales públicos de esas mismas fuentes, se muestran con crédito y enlace a la fuente de origen y pertenecen a sus titulares. Las marcas, logotipos, nombres de juegos y contenidos de terceros pertenecen a sus respectivos titulares y se citan únicamente con fines informativos. La mascota y la identidad visual de Kookye Cat son propiedad de su autor.</p>
+<p><strong>Enlaces de afiliado.</strong> Algunas páginas (ofertas de Steam, más vendidos y fichas de juegos) incluyen botones de compra con enlaces de afiliado de Instant Gaming y Amazon. Si compras a través de ellos podemos recibir una comisión, sin coste adicional para ti; no influye en el precio ni en el contenido de las noticias. Como afiliado de Amazon, obtengo ingresos por las compras adscritas que cumplan los requisitos aplicables.</p>
 <h2>Responsabilidad</h2>
 <ul>
 <li>Los contenidos se generan automáticamente y se publican sin revisión humana previa. Pese a los controles automáticos, pueden contener errores u omisiones; para cualquier decisión, consulta las fuentes originales.</li>
