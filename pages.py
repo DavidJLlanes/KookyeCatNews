@@ -32,7 +32,7 @@ def build_pages(cfg):
     mail = f'<a href="mailto:{E["email"]}">{E["email"]}</a>' if v["email"] else ""
     lugar = ", ".join(x for x in (v["domicilio"] or v["ciudad"], v["pais"]) if x)
     resp = E["titular"] + (f" (NIF {E['nif']})" if v["nif"] else "") + (f", con domicilio en {e(v['domicilio'])}" if v["domicilio"] else (f", con sede en {e(v['ciudad'])}" if v["ciudad"] else ""))
-    NL = bool(cfg.get("newsletter_action"))
+    NL = bool(cfg.get("newsletter_action") or cfg.get("newsletter"))
     NL_BASE = ("<li><strong>Newsletter:</strong> enviarte el resumen semanal de noticias. Base: tu consentimiento (art. 6.1.a RGPD), que das al marcar la casilla y que confirmas por correo (doble confirmación). "
                "Conservamos tu correo hasta que te des de baja, algo que puedes hacer en cualquier momento con el enlace que incluye cada envío.</li>") if NL else ""
     NL_DEST = ("<p>Para la newsletter usamos <strong>MailerLite</strong> (MailerLite Limited, Irlanda, y su matriz MailerLite Inc., EE. UU.) como encargado del tratamiento: guarda tu correo y envía los mensajes. "

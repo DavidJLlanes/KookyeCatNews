@@ -7,6 +7,7 @@ Votación de desarrolladoras (devs.json): un voto de 1 a 10 por IP y desarrollad
 import hashlib, hmac, json, os, re, secrets, sqlite3, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
+import urllib.error, urllib.request
 from db import load_config
 
 KINDS = ("like", "hype", "wow", "meh", "angry")
@@ -112,6 +113,19 @@ def snapshot(con, slug):
     return {"reactions": {k: rows.get(f"r:{k}", 0) for k in KINDS},
             "poll": [rows.get(f"p:{i}", 0) for i in range(polls().get(slug) or 0)]}
 
+def _env(name):
+    """Variable de entorno o, si no está, la línea NAME=valor de /etc/gamenews.env (el servicio no carga ese archivo)."""
+    v = os.environ.get(name, "").strip()
+    if v: return v
+    try:
+        for ln in open("/etc/gamenews.env", encoding="utf-8"):
+            ln = ln.strip()
+            if ln.startswith("export "): ln = ln[7:]
+            if ln.startswith(name + "="): return ln.split("=", 1)[1].strip().strip("'\"")
+    except OSError:
+        pass
+    return ""
+
 class H(BaseHTTPRequestHandler):
     server_version = "kc-api"
     def log_message(self, *a): pass
@@ -213,6 +227,36 @@ class H(BaseHTTPRequestHandler):
                                 "mine": bool(con.execute("SELECT 1 FROM want WHERE slug=? AND h=?", (slug, h)).fetchone())})
             finally:
                 con.close()
+    def subscribe(self):
+        """Alta en la newsletter vía API de MailerLite (token en /etc/gamenews.env → MAILERLITE_API_KEY, opcional MAILERLITE_GROUP_ID).
+        El correo solo se envía a MailerLite; aquí no se guarda nada ni se registra la IP."""
+        org = self.headers.get("Origin")
+        if org and urlparse(org).netloc not in HOSTS: return self.send(404, {"error": "no"})
+        if self.limited("s" + self.who()): return self.send(429, {"error": "Demasiados intentos. Prueba en un minuto."})
+        key = _env("MAILERLITE_API_KEY")
+        if not key: return self.send(503, {"error": "La newsletter no está disponible ahora mismo."})
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > 400: raise ValueError
+            email = str(json.loads(self.rfile.read(n) or b"{}").get("email") or "").strip().lower()
+        except Exception:
+            return self.send(400, {"error": "Petición no válida."})
+        if not re.match(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[^@\s.]{2,}$", email) or len(email) > 254:
+            return self.send(400, {"error": "Escribe un correo válido."})
+        body = {"email": email}
+        gid = _env("MAILERLITE_GROUP_ID")
+        if gid: body["groups"] = [gid]
+        req = urllib.request.Request("https://connect.mailerlite.com/api/subscribers", data=json.dumps(body).encode(), method="POST",
+                                     headers={"Authorization": "Bearer " + key, "Content-Type": "application/json", "Accept": "application/json", "User-Agent": "kc-api"})
+        try:
+            urllib.request.urlopen(req, timeout=15).read()
+        except urllib.error.HTTPError as ex:
+            print("[subscribe] MailerLite HTTP", ex.code, ex.read()[:200], file=sys.stderr)
+            return self.send(502 if ex.code != 422 else 400, {"error": "No hemos podido suscribirte. Revisa el correo e inténtalo de nuevo." if ex.code == 422 else "Error temporal. Inténtalo más tarde."})
+        except Exception as ex:
+            print("[subscribe]", ex, file=sys.stderr)
+            return self.send(502, {"error": "Error temporal. Inténtalo más tarde."})
+        self.send(200, {"ok": 1})
     def aff_click(self):
         """Contador anónimo de clics en enlaces de compra: solo (día, página, tienda) → n. No se guarda IP, hash ni nada del visitante."""
         org = self.headers.get("Origin")
@@ -241,6 +285,8 @@ class H(BaseHTTPRequestHandler):
             return self.want()
         if urlparse(self.path).path.rstrip("/") == "/api/c":
             return self.aff_click()
+        if urlparse(self.path).path.rstrip("/") == "/api/s":
+            return self.subscribe()
         rr = self.rank_route()
         if rr and rr[1]:
             return self.dev_vote(rr[0])

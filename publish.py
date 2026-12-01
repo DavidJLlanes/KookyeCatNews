@@ -461,6 +461,7 @@ a,button,summary,[role=button]{cursor:pointer}
 .nlf{display:flex;flex-wrap:wrap;gap:.6rem}.nlf input[type=email]{flex:1 1 220px;min-width:0;padding:.75rem .9rem;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--hi);font:400 .95rem var(--body,inherit)}
 .nlf input[type=email]:focus{outline:2px solid var(--cyan);outline-offset:1px}.nlf button{border:0;cursor:pointer}
 .nlc{flex:1 0 100%;font-size:.78rem;color:var(--mut)}.nlc input{margin-right:.4rem}.nlc a{color:var(--cyan)}
+.nlm{flex:1 0 100%;margin:0;font-size:.82rem;color:var(--cyan)}.nlm.err{color:#ff8a80}.nlm:empty{display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:720px){.nl{grid-template-columns:1fr}}
 /* reacciones más visibles */
@@ -546,14 +547,15 @@ def menu_html():
 def news_form(cfg):
     """Suscripción a la newsletter (MailerLite). Solo aparece si config.json → newsletter_action tiene la URL de acción del formulario."""
     act = (cfg.get("newsletter_action") or "").strip()
-    if not act.startswith("https://assets.mailerlite.com/"):
+    api = bool(cfg.get("newsletter"))
+    if not api and not act.startswith("https://assets.mailerlite.com/"):
         return ""
+    extra = "" if api else '<input type="hidden" name="ml-submit" value="1"><input type="hidden" name="anticsrf" value="true">'
     return (f'<section class="newsbox" aria-labelledby="nl-t"><div class="wrap"><div class="nl"><div><h2 id="nl-t">Resumen semanal por email</h2>'
             f'<p>Lo más importante de la semana en videojuegos, cada semana en tu correo. Sin spam y te das de baja cuando quieras.</p></div>'
-            f'<form class="nlf" action="{e(act)}" method="post"><label class="sr" for="nl-e">Tu correo electrónico</label>'
+            f'<form class="nlf" {'data-api="1" action="/gracias-newsletter/"' if api else f'action="{e(act)}" method="post"'}><label class="sr" for="nl-e">Tu correo electrónico</label>'
             f'<input id="nl-e" type="email" name="fields[email]" placeholder="tu@correo.com" autocomplete="email" required>'
-            f'<input type="hidden" name="ml-submit" value="1"><input type="hidden" name="anticsrf" value="true">'
-            f'<button class="btn" type="submit">Suscribirme</button>'
+            f'{extra}<button class="btn" type="submit">Suscribirme</button><p class="nlm" role="status" aria-live="polite"></p>'
             f'<label class="nlc"><input type="checkbox" required> Acepto recibir la newsletter y la <a href="/privacidad/">política de privacidad</a>.</label></form></div></div></section>')
 
 def foot(cfg, secs=()):
@@ -1903,7 +1905,7 @@ def build(cfg):
         esp_ok, esp_html = esperados_page(cfg, base, css_v, foot(cfg, live_secs), ig["cal"], ficha_slugs); write(out, "mas-esperados", esp_html)
     else:
         esp_ok = False
-    if cfg.get("newsletter_action"):
+    if cfg.get("newsletter_action") or cfg.get("newsletter"):
         write(out, "gracias-newsletter", head(cfg, title_tag("Gracias por suscribirte", cfg["site_name"]), "Confirma tu suscripción desde el correo que te hemos enviado.", f"{base}/gracias-newsletter/", css_v=css_v, robots="noindex,follow")
               + '<main id="main" class="doc"><p class="crumbs"><a href="/">Inicio</a></p><h1>¡Casi listo!</h1><div class="body"><p>Te hemos enviado un correo para confirmar tu suscripción. '
                 'Abre el mensaje y pulsa el botón de confirmar; si no lo ves, mira en la carpeta de spam.</p><p><a class="btn" href="/">Volver al inicio</a></p></div></main>' + foot(cfg, live_secs))

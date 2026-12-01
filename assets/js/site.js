@@ -105,6 +105,20 @@
     call().then(paint).catch(function () {});
   })();
 
+
+  /* newsletter: alta vía /api/s (MailerLite) sin salir de la página */
+  (function () {
+    var f = d.querySelector('.nlf[data-api]'); if (!f) return;
+    var m = f.querySelector('.nlm'), b = f.querySelector('button');
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault(); m.className = 'nlm'; m.textContent = 'Enviando…'; b.disabled = true;
+      fetch('/api/s', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: f.querySelector('input[type=email]').value }), credentials: 'omit' })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) { if (x.ok) { location.href = '/gracias-newsletter/'; return; } throw new Error(x.j.error || ''); })
+        .catch(function (e) { m.className = 'nlm err'; m.textContent = (e && e.message) || 'Error temporal. Inténtalo más tarde.'; b.disabled = false; });
+    });
+  })();
+
   /* menú hamburguesa: se cierra con Esc, al pulsar fuera o al elegir un enlace */
   var menu = $('#menu');
   if (menu) {
