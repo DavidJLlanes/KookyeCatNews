@@ -960,10 +960,17 @@ def _oc_best(cfg):
 def oc_url(x):
     return f'https://opencritic.com/game/{x["id"]}/{seo.slugify(x["name"])}'
 
+TIERS_ES = {"mighty": "Imprescindible", "strong": "Muy bueno", "fair": "Aceptable", "weak": "Flojo"}
+
+def tier_es(t):
+    """Nivel de OpenCritic en español, con el original al pasar el ratón."""
+    es = TIERS_ES.get(str(t).strip().lower())
+    return f'<span title="Nivel OpenCritic: {e(t)}">{es}</span>' if es else e(t)
+
 def oc_html(entry):
     """Cuadro con la nota de la crítica (OpenCritic) para una ficha."""
     if not entry: return ""
-    bits = [e(entry["tier"])] if entry.get("tier") else []
+    bits = [tier_es(entry["tier"])] if entry.get("tier") else []
     if entry.get("rec") is not None: bits.append(f'{entry["rec"]} % lo recomienda')
     if entry.get("n"): bits.append(f'{entry["n"]} análisis')
     return (f'<div class="ocbox"><span class="ocs" aria-label="Nota media de la crítica">{entry["score"]}</span><div><b>Nota de la crítica</b>'
@@ -1031,7 +1038,7 @@ def free_page(cfg, base, css_v, foot_html, slug, avail):
         top, stamp = _oc_best(cfg)
         intro = f'El juego mejor valorado ahora mismo por la crítica es {top[0]["name"]}, con una nota media de {top[0]["score"]} sobre 100.' if top else ""
         body = '<ol class="slist">' + "".join(li(i, f'<a class="gname" href="{e(oc_url(x))}" target="_blank" rel="nofollow noopener noreferrer">{e(x["name"])}</a>',
-                                              f'<b>{x["score"]}</b> <small>{e(x["tier"])}' + (f' · {x["rec"]} % lo recomienda' if x.get("rec") is not None else "") + '</small>',
+                                              f'<b>{x["score"]}</b> <small>{tier_es(x["tier"])}' + (f' · {x["rec"]} % lo recomienda' if x.get("rec") is not None else "") + '</small>',
                                               buy_links(cfg, x["name"])) for i, x in enumerate(top, 1)) + "</ol>"
         note = ('Notas medias de la crítica especializada según <a href="https://opencritic.com/" target="_blank" rel="noopener">OpenCritic</a>, sobre los juegos populares y recién lanzados. '
                 'La nota va de 0 a 100. ' + aff + 'OpenCritic y los nombres de los juegos son marcas de sus titulares.')
