@@ -24,7 +24,7 @@
     var nm = d.getElementById('calname'), bs = cw.querySelectorAll('.cal-nav button');
     var show = function () {
       ms.forEach(function (m, k) { m.classList.toggle('on', k === ix); });
-      nm.textContent = ms[ix].getAttribute('aria-label');
+      var n = ms[ix].dataset.n; nm.innerHTML = ''; nm.appendChild(d.createTextNode(ms[ix].getAttribute('aria-label'))); var sm = d.createElement('small'); sm.textContent = n + (n === '1' ? ' lanzamiento' : ' lanzamientos'); nm.appendChild(sm);
       bs[0].disabled = ix === 0; bs[1].disabled = ix === ms.length - 1;
     };
     cw.classList.add('js'); show();

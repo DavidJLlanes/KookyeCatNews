@@ -346,19 +346,27 @@ a.chip.p-nintendo{border-left-color:#c9363e}a.chip.p-playstation{border-left-col
 .efe .share a:hover,.efe .share button:hover{color:var(--hi);border-color:var(--blue)}.efe .share button[hidden]{display:none}
 .efe li:target{border-color:var(--blue);box-shadow:0 0 0 3px rgba(10,108,255,.3)}
 /* calendario mensual */
-.calwrap{margin:1rem 0 2rem}.cal-nav{display:none;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.8rem}
-.calwrap.js .cal-nav{display:flex}.cal-nav b{font:800 1.2rem var(--head);color:var(--hi);text-transform:capitalize}
-.cal-nav button{width:44px;height:44px;background:var(--panel);border:1px solid var(--line);color:var(--hi);font:800 1.1rem var(--mono);cursor:pointer;transition:border-color .12s}
-.cal-nav button:hover:not(:disabled){border-color:var(--blue)}.cal-nav button:disabled{opacity:.35;cursor:default}
-.calwrap.js .cal-month:not(.on){display:none}.cal-month h3{font:800 1.1rem var(--head);color:var(--hi);margin:1.2rem 0 .6rem}.calwrap.js .cal-month h3{display:none}
-.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.cal-wd{font:700 .7rem var(--mono);text-align:center;color:var(--mut);padding:.3rem 0}
-.cal-day{min-height:5.6rem;padding:.4rem .45rem;background:var(--panel);border:1px solid var(--line);font:400 .74rem/1.3 var(--body);overflow:hidden}
-.cal-day.empty{background:transparent;border-color:transparent}
-.cal-day.has{border-color:var(--blue-d,#0a3fb3)}.cal-day .dn{display:block;font:800 .72rem var(--mono);color:var(--mut);margin-bottom:.25rem}.cal-day.has .dn{color:var(--cyan)}.cal-day .dn i{display:none;font-style:normal}
-.cal-day ul{list-style:none;margin:0;padding:0;display:grid;gap:.2rem}.cal-day a,.cal-day li{color:var(--hi);text-decoration:none;overflow-wrap:anywhere}.cal-day a:hover{color:var(--cyan)}
-.cal-day details summary{cursor:pointer;color:var(--cyan);font:700 .7rem var(--mono);margin-top:.25rem}.cal-day details ul{margin-top:.2rem}
-@media(max-width:700px){.cal-grid{grid-template-columns:1fr}.cal-wd{display:none}.cal-day.empty{display:none}.cal-day{min-height:0;display:grid;grid-template-columns:4.6rem 1fr;gap:.7rem}.cal-day .dn{margin:0;font-size:.85rem}.cal-day .dn i{display:inline}.cal-day li{font-size:.95rem}}
+.calwrap{margin:1rem 0 2rem;padding:1.1rem;background:linear-gradient(160deg,#0b1226,#070a14 60%);border:1px solid var(--line);position:relative;overflow:hidden}
+.calwrap:before{content:"";position:absolute;inset:-40% -20% auto auto;width:60%;height:80%;background:radial-gradient(closest-side,rgba(0,150,255,.16),transparent);pointer-events:none}
+.cal-nav{display:none;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem;position:relative}
+.calwrap.js .cal-nav{display:flex}.cal-nav b{font:800 1.5rem var(--head);color:var(--hi);text-transform:capitalize;text-align:center;flex:1}
+.cal-nav b small{display:block;font:700 .68rem var(--mono);letter-spacing:.14em;color:var(--cyan);text-transform:uppercase;margin-top:.15rem}
+.cal-nav button{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--hi);font:800 1.1rem var(--mono);cursor:pointer;transition:all .15s}
+.cal-nav button:hover:not(:disabled){border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,200,255,.15);transform:scale(1.06)}.cal-nav button:disabled{opacity:.3;cursor:default}
+.calwrap.js .cal-month:not(.on){display:none}.cal-month{position:relative;animation:calin .25s ease}@keyframes calin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.cal-month h3{font:800 1.2rem var(--head);color:var(--hi);margin:1.2rem 0 .6rem}.calwrap.js .cal-month h3{display:none}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-wd{font:700 .7rem var(--mono);letter-spacing:.12em;text-align:center;color:var(--mut);padding:.35rem 0}.cal-wd.we{color:#7a8fd6}
+.cal-day{min-height:6.2rem;padding:.45rem .5rem;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);border-radius:8px;font:400 .76rem/1.3 var(--body);overflow:hidden;transition:transform .12s,border-color .12s,background .12s}
+.cal-day.we{background:rgba(120,140,255,.05)}.cal-day.empty{background:transparent;border-color:transparent}.cal-day.past{opacity:.45}
+.cal-day.has{background:linear-gradient(160deg,rgba(0,110,255,.22),rgba(0,200,255,.06));border-color:rgba(0,170,255,.45)}
+.cal-day.has:hover{transform:translateY(-2px);border-color:var(--cyan);box-shadow:0 6px 18px rgba(0,120,255,.25)}
+.cal-day.today{box-shadow:0 0 0 2px var(--cyan),0 0 18px rgba(0,200,255,.35)}.cal-day.today .dn:after{content:"HOY";margin-left:.4rem;padding:.05rem .35rem;background:var(--cyan);color:#001;border-radius:4px;font-size:.6rem}
+.cal-day .dn{display:block;font:800 .8rem var(--mono);color:var(--mut);margin-bottom:.3rem}.cal-day.has .dn{color:var(--hi)}.cal-day .dn i{display:none;font-style:normal;color:var(--cyan)}
+.cal-day ul{list-style:none;margin:0;padding:0;display:grid;gap:.25rem}.cal-day li{display:flex;flex-direction:column;padding:.2rem .35rem;background:rgba(0,0,0,.35);border-left:3px solid var(--cyan);border-radius:3px;color:var(--hi);overflow-wrap:anywhere;font-weight:600}
+.cal-day li small{font:600 .62rem var(--mono);color:#8fb4ff;letter-spacing:.04em}.cal-day a{color:var(--hi);text-decoration:none}.cal-day a:hover{color:var(--cyan)}
+.cal-day details summary{cursor:pointer;color:var(--cyan);font:700 .7rem var(--mono);margin-top:.3rem}.cal-day details ul{margin-top:.25rem}
+@media(max-width:700px){.calwrap{padding:.7rem}.cal-grid{grid-template-columns:1fr}.cal-wd{display:none}.cal-day.empty,.cal-day.none{display:none}.cal-day.today.none{display:grid}.cal-day{min-height:0;display:grid;grid-template-columns:4.8rem 1fr;gap:.7rem;align-items:start}.cal-day .dn{margin:0;font-size:.9rem}.cal-day .dn i{display:block;font-size:.7rem}.cal-day.today .dn:after{display:block;margin:.2rem 0 0;width:fit-content}.cal-day li{font-size:.95rem}.cal-nav b{font-size:1.25rem}}
 /* reacciones más visibles */
 .react button{padding:.65rem .95rem;font-size:.9rem;position:relative}
 .react button .e{font-size:1.35rem;transition:transform .15s}.react button:hover .e{transform:scale(1.2) rotate(-6deg)}
@@ -934,19 +942,23 @@ def month_grid(items, slugs):
     months = sorted(by)
     for (y, m) in months:
         cells = ""
-        for wd in ("L", "M", "X", "J", "V", "S", "D"): cells += f'<div class="cal-wd" aria-hidden="true">{wd}</div>'
+        for wi, wd in enumerate(("L", "M", "X", "J", "V", "S", "D")): cells += f'<div class="cal-wd{" we" if wi > 4 else ""}" aria-hidden="true">{wd}</div>'
         first_wd, ndays = calendar.monthrange(y, m)
         cells += "".join('<div class="cal-day empty" aria-hidden="true"></div>' for _ in range(first_wd))
         for day in range(1, ndays + 1):
             gs = by[(y, m)].get(day, [])
             def lk(g):
                 sl = seo.slugify(g["name"])
-                return f'<a href="/juegos/{sl}/">{e(g["name"])}</a>' if sl in slugs else e(g["name"])
+                n = f'<a href="/juegos/{sl}/">{e(g["name"])}</a>' if sl in slugs else e(g["name"])
+                pl = ", ".join(g.get("plats", [])[:3])
+                return n + (f"<small>{e(pl)}</small>" if pl else "")
             inner = "".join(f"<li>{lk(g)}</li>" for g in gs[:2])
             more = (f'<details><summary>+{len(gs) - 2} más</summary><ul>' + "".join(f"<li>{lk(g)}</li>" for g in gs[2:]) + "</ul></details>") if len(gs) > 2 else ""
-            cells += (f'<div class="cal-day{" has" if gs else " empty"}"><span class="dn">{day} <i>{MESES[m - 1][:3]}</i></span>'
+            wk = (first_wd + day - 1) % 7
+            cls = (" has" if gs else " none") + (" we" if wk > 4 else "") + (" today" if (y, m, day) == (now.year, now.month, now.day) else "") + (" past" if (y, m, day) < (now.year, now.month, now.day) else "")
+            cells += (f'<div class="cal-day{cls}"><span class="dn">{day} <i>{MESES[m - 1][:3]}</i></span>'
                       + (f"<ul>{inner}</ul>{more}" if gs else "") + "</div>")
-        out.append(f'<section class="cal-month{" on" if (y, m) == cur else ""}" data-m="{y}-{m:02d}" aria-label="{MESES[m - 1].capitalize()} {y}">'
+        out.append(f'<section class="cal-month{" on" if (y, m) == cur else ""}" data-m="{y}-{m:02d}" data-n="{sum(len(v) for v in by[(y, m)].values())}" aria-label="{MESES[m - 1].capitalize()} {y}">'
                    f'<h3>{MESES[m - 1].capitalize()} {y}</h3><div class="cal-grid">{cells}</div></section>')
     nav = ('<div class="cal-nav" id="calnav"><button type="button" data-d="-1" aria-label="Mes anterior">←</button>'
            '<b id="calname" aria-live="polite"></b><button type="button" data-d="1" aria-label="Mes siguiente">→</button></div>')
