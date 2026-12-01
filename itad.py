@@ -1,7 +1,7 @@
 """Mínimos históricos de precio (IsThereAnyDeal) para la página «Mínimos históricos». Sin IA.
 Clave gratuita en /etc/gamenews.env → ITAD_API_KEY (se crea en https://isthereanydeal.com/apps/). Se guarda en data/deals.json;
 si la API falla se conserva lo anterior. Diagnóstico: `venv/bin/python itad.py test` (con la clave en el entorno)."""
-import json, os, time, urllib.parse, urllib.request
+import json, os, time, urllib.error, urllib.parse, urllib.request
 
 UA = "KookyeCatNewsBot/1.0 (+https://kookyecat.es)"
 API = "https://api.isthereanydeal.com/deals/v2"
@@ -37,7 +37,7 @@ def parse(d):
         title = (it.get("title") or "").strip()
         if not title or price is None or not reg or reg <= 0 or low is None:
             continue
-        if it.get("type") not in (None, "game") or price > low + 0.005:
+        if it.get("type") != "game" or price > low + 0.011:
             continue
         cut = int(dl.get("cut") or round(100 * (1 - price / reg)))
         if cut < 20:
@@ -46,6 +46,15 @@ def parse(d):
                     "shop": ((dl.get("shop") or {}).get("name") or "").strip(), "exp": dl.get("expiry") or ""})
     out.sort(key=lambda x: (-x["cut"], x["title"]))
     return out
+
+def _page(offset):
+    """Una página de ofertas, de mayor a menor descuento (si la API rechazara ese orden, se pide sin él)."""
+    p = {"key": key(), "country": "ES", "limit": 200, "offset": offset}
+    try:
+        return _get(dict(p, sort="-cut"))
+    except urllib.error.HTTPError as ex:
+        print(f"[itad] sort=-cut rechazado (HTTP {ex.code}); se usa el orden por defecto")
+        return _get(p)
 
 def _get(params):
     url = API + "?" + urllib.parse.urlencode(params)
@@ -60,8 +69,8 @@ def refresh(cfg):
         return
     try:
         items, offset = [], 0
-        for _ in range(3):                                   # hasta 600 ofertas (3 llamadas)
-            d = _get({"key": key(), "country": "ES", "limit": 200, "offset": offset})
+        for _ in range(5):                                   # hasta 1000 ofertas (5 llamadas)
+            d = _page(offset)
             items += parse(d)
             if not d.get("hasMore"):
                 break
@@ -81,8 +90,9 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["test"]:
         if not key():
             sys.exit("Falta ITAD_API_KEY en el entorno")
-        d = _get({"key": key(), "country": "ES", "limit": 50})
+        d = _page(0)
         li = d.get("list") or []
+        print("tipos:", sorted({str(x.get("type")) for x in li}), "| descuentos del primero y último:", (li[0].get("deal") or {}).get("cut") if li else None, (li[-1].get("deal") or {}).get("cut") if li else None)
         print("ofertas recibidas:", len(li), "| hasMore:", d.get("hasMore"))
         if li:
             print("primer elemento:", json.dumps(li[0], ensure_ascii=False)[:700])
