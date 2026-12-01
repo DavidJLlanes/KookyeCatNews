@@ -383,6 +383,26 @@ a.chip.p-nintendo{border-left-color:#c9363e}a.chip.p-playstation{border-left-col
 .top .rk{background:linear-gradient(180deg,var(--cyan),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
 .btn{border-radius:10px;box-shadow:0 8px 22px -6px rgba(10,108,255,.7)}.btn:hover{transform:translateY(-2px);box-shadow:0 12px 28px -6px rgba(10,108,255,.85)}
 .hero{border-bottom-color:transparent}
+/* toque premium: movimiento ease-out, cristal, grano fino, entrada escalonada */
+:root{--ease:cubic-bezier(.22,1,.36,1)}
+html{-webkit-tap-highlight-color:transparent;text-rendering:optimizeLegibility}
+::selection{background:rgba(47,208,255,.35);color:#fff}
+body{background-image:radial-gradient(70% 40% at 50% -5%,rgba(10,108,255,.10),transparent 70%);background-repeat:no-repeat}
+.site-head{background:color-mix(in srgb,var(--headbg) 78%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom-color:transparent;box-shadow:0 1px 0 rgba(255,255,255,.06),0 10px 30px -18px rgba(0,0,0,.8)}
+.card,.top a,.btn,.chip,.nav a,.cal-day,.cal-nav button{transition-timing-function:var(--ease);transition-duration:.28s}
+.card{box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 12px 28px -18px rgba(0,0,0,.9)}
+.card .thumb img{transition:transform .7s var(--ease)}.card:hover .thumb img{transform:scale(1.045)}
+.card h2,.lead-title,.dhero h1{text-wrap:balance}.card p{text-wrap:pretty}
+.sec-title::after{background:linear-gradient(90deg,var(--line),transparent)}
+.hero-title .g{background:linear-gradient(180deg,#5aa2ff,var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 .35em rgba(10,108,255,.5))}
+[data-theme=light] .hero-title .g{background:none;color:var(--blue);filter:none;text-shadow:.045em .045em 0 var(--blue-d)}
+body:after{content:"";position:fixed;inset:0;z-index:100;pointer-events:none;opacity:.035;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.hero .wrap>*{animation:rise .7s var(--ease) both}.hero .wrap>*:nth-child(2){animation-delay:.08s}.hero .wrap>*:nth-child(3){animation-delay:.16s}.hero .wrap>*:nth-child(n+4){animation-delay:.24s}
+.grid>.card{animation:rise .6s var(--ease) both}.grid>.card:nth-child(2){animation-delay:.06s}.grid>.card:nth-child(3){animation-delay:.12s}.grid>.card:nth-child(4){animation-delay:.18s}.grid>.card:nth-child(n+5){animation-delay:.24s}
+a,button,summary,[role=button]{cursor:pointer}
+@media(hover:none){.card:hover,.top a:hover,.btn:hover,.cal-day.has:hover{transform:none;box-shadow:none}.card:hover .thumb img{transform:none}}
+@media(prefers-reduced-motion:reduce){.hero .wrap>*,.grid>.card{animation:none!important}}
 /* reacciones más visibles */
 .react button{padding:.65rem .95rem;font-size:.9rem;position:relative}
 .react button .e{font-size:1.35rem;transition:transform .15s}.react button:hover .e{transform:scale(1.2) rotate(-6deg)}
