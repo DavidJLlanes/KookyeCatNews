@@ -1,0 +1,362 @@
+{
+ "sets": [
+  {
+   "id": "sagas",
+   "path": "mejor-saga",
+   "folder": "ranking/sagas",
+   "noun": "sagas",
+   "art": "las",
+   "h1a": "La mejor",
+   "h1b": "saga",
+   "title": "Mejor saga de videojuegos de la historia: vota a las 20 grandes",
+   "desc": "Vota del 1 al 10 a las 20 sagas de videojuegos más importantes de la historia y consulta el ranking de los lectores de Kookye Cat Games.",
+   "ldname": "Ranking de la mejor saga de videojuegos",
+   "ldtype": "Thing",
+   "ogtitle": "LA MEJOR SAGA",
+   "label": "saga",
+   "lead": "Puntúa del 1 al 10 a las {n} sagas más grandes de los videojuegos.",
+   "share": "La mejor saga de videojuegos",
+   "items": [
+    {
+     "slug": "zelda",
+     "name": "The Legend of Zelda",
+     "meta": "Nintendo · desde 1986",
+     "line": "Breath of the Wild · Ocarina of Time",
+     "mono": "Z",
+     "hue": 7
+    },
+    {
+     "slug": "mario",
+     "name": "Super Mario",
+     "meta": "Nintendo · desde 1985",
+     "line": "Super Mario Bros. · Mario Kart · Odyssey",
+     "mono": "M",
+     "hue": 25
+    },
+    {
+     "slug": "pokemon",
+     "name": "Pokémon",
+     "meta": "Game Freak y Nintendo · desde 1996",
+     "line": "Rojo y Azul · Oro y Plata · Escarlata y Púrpura",
+     "mono": "P",
+     "hue": 43
+    },
+    {
+     "slug": "final-fantasy",
+     "name": "Final Fantasy",
+     "meta": "Square Enix · desde 1987",
+     "line": "Final Fantasy VII · X · XVI",
+     "mono": "FF",
+     "hue": 61
+    },
+    {
+     "slug": "metal-gear",
+     "name": "Metal Gear",
+     "meta": "Konami · desde 1987",
+     "line": "Metal Gear Solid · Snake Eater",
+     "mono": "MG",
+     "hue": 79
+    },
+    {
+     "slug": "resident-evil",
+     "name": "Resident Evil",
+     "meta": "Capcom · desde 1996",
+     "line": "Resident Evil 2 · 4 · Village",
+     "mono": "RE",
+     "hue": 97
+    },
+    {
+     "slug": "gta",
+     "name": "Grand Theft Auto",
+     "meta": "Rockstar Games · desde 1997",
+     "line": "GTA III · San Andreas · V",
+     "mono": "GT",
+     "hue": 115
+    },
+    {
+     "slug": "the-witcher",
+     "name": "The Witcher",
+     "meta": "CD Projekt · desde 2007",
+     "line": "El Brujo 3: Caza Salvaje",
+     "mono": "W",
+     "hue": 133
+    },
+    {
+     "slug": "dark-souls",
+     "name": "Dark Souls",
+     "meta": "FromSoftware · desde 2011",
+     "line": "Dark Souls · Bloodborne · Elden Ring",
+     "mono": "DS",
+     "hue": 151
+    },
+    {
+     "slug": "halo",
+     "name": "Halo",
+     "meta": "Bungie y 343 · desde 2001",
+     "line": "Combat Evolved · Halo 3 · Reach",
+     "mono": "H",
+     "hue": 169
+    },
+    {
+     "slug": "god-of-war",
+     "name": "God of War",
+     "meta": "Santa Monica Studio · desde 2005",
+     "line": "God of War · Ragnarök",
+     "mono": "GW",
+     "hue": 187
+    },
+    {
+     "slug": "assassins-creed",
+     "name": "Assassin's Creed",
+     "meta": "Ubisoft · desde 2007",
+     "line": "AC II · Black Flag · Valhalla",
+     "mono": "AC",
+     "hue": 205
+    },
+    {
+     "slug": "call-of-duty",
+     "name": "Call of Duty",
+     "meta": "Activision · desde 2003",
+     "line": "Modern Warfare · Black Ops · Warzone",
+     "mono": "CD",
+     "hue": 223
+    },
+    {
+     "slug": "mass-effect",
+     "name": "Mass Effect",
+     "meta": "BioWare · desde 2007",
+     "line": "Mass Effect 2 · Legendary Edition",
+     "mono": "ME",
+     "hue": 241
+    },
+    {
+     "slug": "half-life",
+     "name": "Half-Life",
+     "meta": "Valve · desde 1998",
+     "line": "Half-Life 2 · Alyx",
+     "mono": "HL",
+     "hue": 259
+    },
+    {
+     "slug": "metroid",
+     "name": "Metroid",
+     "meta": "Nintendo · desde 1986",
+     "line": "Super Metroid · Metroid Prime · Dread",
+     "mono": "MT",
+     "hue": 277
+    },
+    {
+     "slug": "street-fighter",
+     "name": "Street Fighter",
+     "meta": "Capcom · desde 1987",
+     "line": "Street Fighter II · V · 6",
+     "mono": "SF",
+     "hue": 295
+    },
+    {
+     "slug": "persona",
+     "name": "Persona",
+     "meta": "Atlus · desde 1996",
+     "line": "Persona 3 · 4 · 5",
+     "mono": "PS",
+     "hue": 313
+    },
+    {
+     "slug": "sonic",
+     "name": "Sonic the Hedgehog",
+     "meta": "Sega · desde 1991",
+     "line": "Sonic 3 · Adventure · Frontiers",
+     "mono": "S",
+     "hue": 331
+    },
+    {
+     "slug": "doom",
+     "name": "Doom",
+     "meta": "id Software · desde 1993",
+     "line": "Doom · Doom Eternal",
+     "mono": "D",
+     "hue": 349
+    }
+   ]
+  },
+  {
+   "id": "consolas",
+   "path": "mejor-consola",
+   "folder": "ranking/consolas",
+   "noun": "consolas",
+   "art": "las",
+   "h1a": "La mejor",
+   "h1b": "consola",
+   "title": "Mejor consola de la historia: vota a las 20 más importantes",
+   "desc": "Vota del 1 al 10 a las 20 consolas más importantes de la historia y consulta el ranking de los lectores de Kookye Cat Games.",
+   "ldname": "Ranking de la mejor consola de videojuegos",
+   "ldtype": "Thing",
+   "ogtitle": "LA MEJOR CONSOLA",
+   "label": "consola",
+   "lead": "Puntúa del 1 al 10 a las {n} consolas que han marcado la historia.",
+   "share": "La mejor consola de la historia",
+   "items": [
+    {
+     "slug": "nes",
+     "name": "NES / Famicom",
+     "meta": "Nintendo · 1983",
+     "line": "Super Mario Bros. · Zelda · Metroid",
+     "mono": "NES",
+     "hue": 7
+    },
+    {
+     "slug": "snes",
+     "name": "Super Nintendo",
+     "meta": "Nintendo · 1990",
+     "line": "Super Metroid · Chrono Trigger",
+     "mono": "SN",
+     "hue": 25
+    },
+    {
+     "slug": "n64",
+     "name": "Nintendo 64",
+     "meta": "Nintendo · 1996",
+     "line": "Super Mario 64 · Ocarina of Time",
+     "mono": "64",
+     "hue": 43
+    },
+    {
+     "slug": "gamecube",
+     "name": "GameCube",
+     "meta": "Nintendo · 2001",
+     "line": "Metroid Prime · Wind Waker",
+     "mono": "GC",
+     "hue": 61
+    },
+    {
+     "slug": "wii",
+     "name": "Wii",
+     "meta": "Nintendo · 2006",
+     "line": "Wii Sports · Mario Galaxy",
+     "mono": "Wii",
+     "hue": 79
+    },
+    {
+     "slug": "switch",
+     "name": "Nintendo Switch",
+     "meta": "Nintendo · 2017",
+     "line": "Breath of the Wild · Mario Kart 8",
+     "mono": "NS",
+     "hue": 97
+    },
+    {
+     "slug": "game-boy",
+     "name": "Game Boy",
+     "meta": "Nintendo · 1989",
+     "line": "Tetris · Pokémon Rojo y Azul",
+     "mono": "GB",
+     "hue": 115
+    },
+    {
+     "slug": "nintendo-ds",
+     "name": "Nintendo DS",
+     "meta": "Nintendo · 2004",
+     "line": "Nintendogs · Brain Training",
+     "mono": "DS",
+     "hue": 133
+    },
+    {
+     "slug": "playstation",
+     "name": "PlayStation",
+     "meta": "Sony · 1994",
+     "line": "Final Fantasy VII · Metal Gear Solid",
+     "mono": "PS",
+     "hue": 151
+    },
+    {
+     "slug": "ps2",
+     "name": "PlayStation 2",
+     "meta": "Sony · 2000",
+     "line": "GTA San Andreas · God of War",
+     "mono": "PS2",
+     "hue": 169
+    },
+    {
+     "slug": "ps3",
+     "name": "PlayStation 3",
+     "meta": "Sony · 2006",
+     "line": "The Last of Us · Uncharted 2",
+     "mono": "PS3",
+     "hue": 187
+    },
+    {
+     "slug": "ps4",
+     "name": "PlayStation 4",
+     "meta": "Sony · 2013",
+     "line": "Bloodborne · God of War",
+     "mono": "PS4",
+     "hue": 205
+    },
+    {
+     "slug": "ps5",
+     "name": "PlayStation 5",
+     "meta": "Sony · 2020",
+     "line": "Astro Bot · Returnal",
+     "mono": "PS5",
+     "hue": 223
+    },
+    {
+     "slug": "xbox",
+     "name": "Xbox",
+     "meta": "Microsoft · 2001",
+     "line": "Halo · Fable",
+     "mono": "X",
+     "hue": 241
+    },
+    {
+     "slug": "xbox-360",
+     "name": "Xbox 360",
+     "meta": "Microsoft · 2005",
+     "line": "Halo 3 · Gears of War",
+     "mono": "360",
+     "hue": 259
+    },
+    {
+     "slug": "xbox-one",
+     "name": "Xbox One",
+     "meta": "Microsoft · 2013",
+     "line": "Forza Horizon 4 · Halo 5",
+     "mono": "XO",
+     "hue": 277
+    },
+    {
+     "slug": "mega-drive",
+     "name": "Mega Drive",
+     "meta": "Sega · 1988",
+     "line": "Sonic · Streets of Rage",
+     "mono": "MD",
+     "hue": 295
+    },
+    {
+     "slug": "dreamcast",
+     "name": "Dreamcast",
+     "meta": "Sega · 1998",
+     "line": "Shenmue · Jet Set Radio",
+     "mono": "DC",
+     "hue": 313
+    },
+    {
+     "slug": "atari-2600",
+     "name": "Atari 2600",
+     "meta": "Atari · 1977",
+     "line": "Pitfall! · Space Invaders",
+     "mono": "A",
+     "hue": 331
+    },
+    {
+     "slug": "psp",
+     "name": "PSP",
+     "meta": "Sony · 2004",
+     "line": "God of War: Chains of Olympus · Monster Hunter Freedom",
+     "mono": "PSP",
+     "hue": 349
+    }
+   ]
+  }
+ ]
+}

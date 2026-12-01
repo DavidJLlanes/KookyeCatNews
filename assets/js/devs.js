@@ -3,6 +3,7 @@
   var grid = document.getElementById('dgrid');
   if (!grid) return;
   var d = document, cards = [].slice.call(grid.querySelectorAll('.dev'));
+  var API = grid.dataset.api || '/api/devs', SHARE = grid.dataset.share || 'La mejor desarrolladora de videojuegos';
   var state = { stats: {}, mine: {} }, api = false, sort = 'rank', pending = {};
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (s, r) { return (r || d).querySelector(s); };
@@ -81,7 +82,7 @@
     var total = cards.length;
     $('#vcount').textContent = mineN; $('#vbar').style.width = (100 * mineN / total) + '%';
     var fin = $('#dfin'); fin.hidden = mineN < total;
-    $('#dshare').href = 'https://wa.me/?text=' + encodeURIComponent('He puntuado a las ' + total + ' mejores desarrolladoras en Kookye Cat Games. ¿Cuál es tu favorita? ' + location.href);
+    $('#dshare').href = 'https://wa.me/?text=' + encodeURIComponent('He puntuado ' + total + ' en «' + SHARE + '» en Kookye Cat Games. ¿Cuál es tu favorita? ' + location.href);
     podium(rk);
     var list;
     if (sort === 'az') list = cards.slice().sort(function (a, b) { return a.dataset.name.localeCompare(b.dataset.name, 'es'); });
@@ -95,7 +96,7 @@
   function post(c) {
     var ok = $('.ok', c), s = pending[c.dataset.slug];
     ok.disabled = true;
-    fetch('/api/devs/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit',
+    fetch(API + '/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit',
       body: JSON.stringify({ dev: c.dataset.slug, score: s }) })
       .then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (j) { state = { stats: j.stats, mine: j.mine }; delete pending[c.dataset.slug]; ok.hidden = true; render(c); })
@@ -119,11 +120,11 @@
   });
   var sb = $('#sharerank');
   if (sb) sb.addEventListener('click', function () {
-    var data = { title: 'La mejor desarrolladora de videojuegos', text: 'Vota y mira el ranking de los lectores', url: location.origin + location.pathname };
+    var data = { title: SHARE, text: 'Vota y mira el ranking de los lectores', url: location.origin + location.pathname };
     if (navigator.share) navigator.share(data).catch(function () {});
     else window.open('https://wa.me/?text=' + encodeURIComponent(data.text + ' ' + data.url), '_blank', 'noopener');
   });
-  fetch('/api/devs', { credentials: 'omit', cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+  fetch(API, { credentials: 'omit', cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
     .then(function (j) { state = { stats: j.stats || {}, mine: j.mine || {} }; api = true; render(); })
     .catch(function () { $('#devnote').hidden = false; });
 })();

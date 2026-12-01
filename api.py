@@ -40,6 +40,18 @@ def devs():
         pass
     return _devs["v"]
 
+_rk = {"m": 0, "v": {}}
+def rsets():
+    """id de ranking -> slugs válidos (rankings.json; 'devs' sale de devs.json). Se relee si cambia."""
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rankings.json")
+    try:
+        m = os.path.getmtime(p)
+        if m != _rk["m"]:
+            _rk.update(m=m, v={r["id"]: {i["slug"] for i in r["items"]} for r in json.load(open(p, encoding="utf-8"))["sets"]})
+    except (OSError, ValueError, KeyError):
+        pass
+    return _rk["v"]
+
 def devkey():
     p = os.path.join(DATA, "api.devkey")
     try:
@@ -51,9 +63,12 @@ def devkey():
             f.write(k.hex())
         return k
 
-def dev_snapshot(con, h):
-    stats = {d: [n, s] for d, n, s in con.execute("SELECT dev, COUNT(*), SUM(score) FROM devvotes GROUP BY dev")}
-    mine = dict(con.execute("SELECT dev, score FROM devvotes WHERE h=?", (h,)).fetchall())
+def dev_snapshot(con, h, rset="devs"):
+    """Votos de un ranking. 'devs' usa las claves sin prefijo; los demás rankings guardan '<id>:<slug>' en la misma tabla."""
+    pre = "" if rset == "devs" else rset + ":"
+    ok = lambda d: d.startswith(pre) if pre else ":" not in d
+    stats = {d[len(pre):]: [n, s] for d, n, s in con.execute("SELECT dev, COUNT(*), SUM(score) FROM devvotes GROUP BY dev") if ok(d)}
+    mine = {d[len(pre):]: v for d, v in con.execute("SELECT dev, score FROM devvotes WHERE h=?", (h,)).fetchall() if ok(d)}
     return {"stats": stats, "mine": mine}
 
 def salt():
@@ -119,11 +134,21 @@ class H(BaseHTTPRequestHandler):
         if not m or not SLUG.match(m.group(1)) or m.group(1) not in polls():
             return None
         return m.group(1), m.group(2)
+    def rank_route(self):
+        """('devs'|id, es_voto) para /api/devs[/vote] y /api/rank/<id>[/vote]; None si no es de rankings."""
+        p = urlparse(self.path).path.rstrip("/")
+        if p in ("/api/devs", "/api/devs/vote"):
+            return "devs", p.endswith("/vote")
+        m = re.match(r"^/api/rank/([a-z0-9-]+)(/vote)?$", p)
+        if m and m.group(1) in rsets():
+            return m.group(1), bool(m.group(2))
+        return None
     def do_GET(self):
-        if urlparse(self.path).path.rstrip("/") == "/api/devs":
+        rr = self.rank_route()
+        if rr and not rr[1]:
             with LOCK:
                 con = idb()
-                try: self.send(200, dev_snapshot(con, self.dev_who()))
+                try: self.send(200, dev_snapshot(con, self.dev_who(), rr[0]))
                 finally: con.close()
             return
         r = self.route()
@@ -132,7 +157,7 @@ class H(BaseHTTPRequestHandler):
             con = idb()
             try: self.send(200, snapshot(con, r[0]))
             finally: con.close()
-    def dev_vote(self):
+    def dev_vote(self, rset="devs"):
         org = self.headers.get("Origin")
         if org and urlparse(org).netloc not in HOSTS:
             return self.send(404, {"error": "no"})
@@ -145,21 +170,23 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             return self.send(400, {"error": "petición no válida"})
         dev, score = body.get("dev"), body.get("score")
-        if dev not in devs() or not isinstance(score, int) or isinstance(score, bool) or not 1 <= score <= 10:
+        valid = devs() if rset == "devs" else rsets().get(rset, set())
+        if dev not in valid or not isinstance(score, int) or isinstance(score, bool) or not 1 <= score <= 10:
             return self.send(400, {"error": "voto no válido"})
         with LOCK:
             con = idb()
             try:
-                cur = con.execute("INSERT OR IGNORE INTO devvotes VALUES(?,?,?,?)", (h, dev, score, int(time.time())))
+                cur = con.execute("INSERT OR IGNORE INTO devvotes VALUES(?,?,?,?)", (h, dev if rset == "devs" else f"{rset}:{dev}", score, int(time.time())))
                 con.commit()
-                out = dev_snapshot(con, h)
+                out = dev_snapshot(con, h, rset)
                 out["dup"] = cur.rowcount == 0     # ya había votado a esta desarrolladora desde esta IP
                 self.send(200, out)
             finally:
                 con.close()
     def do_POST(self):
-        if urlparse(self.path).path.rstrip("/") == "/api/devs/vote":
-            return self.dev_vote()
+        rr = self.rank_route()
+        if rr and rr[1]:
+            return self.dev_vote(rr[0])
         r = self.route()
         org = self.headers.get("Origin")
         if not r or not r[1] or (org and urlparse(org).netloc not in HOSTS):

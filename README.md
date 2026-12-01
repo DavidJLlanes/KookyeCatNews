@@ -152,3 +152,8 @@ Votación de 1 a 10 a las 20 desarrolladoras de `devs.json`, accesible desde el 
 
 ## Afiliación
 `config.json → affiliates` (`instant_gaming`: parámetro `igr`; `amazon_tag`: etiqueta de asociado). Con ellos, `publish.py` añade botones «Comprar» (Instant Gaming y Amazon, enlaces de búsqueda con `rel="sponsored nofollow"`) en las filas de las páginas de Steam y una caja en cada página de juego, con el aviso de afiliado (también en el aviso legal, con la frase que exige Amazon). Para quitarla, borrar la clave `affiliates`.
+
+## Rankings, efemérides y pendientes
+- `rankings.json`: rankings votables adicionales (sagas, consolas); el de desarrolladoras sale de `devs.json`. Cada uno genera `/<path>/` (p. ej. `/mejor-saga/`), su API `/api/rank/<id>` (votos en la misma tabla con clave `<id>:<slug>`) y su imagen de podio. Para crear otro: añadir un bloque a `rankings.json` (ids/slug únicos) y desplegar.
+- `efemerides.json` → `/hoy-en-la-historia/` (sin IA, el «hoy» se actualiza en cada publicación).
+- Backlog y pendientes: `PENDIENTES.md`.
