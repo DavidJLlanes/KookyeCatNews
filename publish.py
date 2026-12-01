@@ -446,6 +446,15 @@ a,button,summary,[role=button]{cursor:pointer}
 .btn.ghost{background:transparent;color:var(--hi);border:1px solid var(--line);box-shadow:none;border-radius:10px}.btn.ghost:hover{border-color:var(--cyan);box-shadow:none;transform:translateY(-2px)}
 .icsrow{margin:.6rem 0 1rem}
 .faq{margin:1.6rem 0}.faq h2{font-size:1.15rem;margin:0 0 .6rem}.faq h3{font-size:.98rem;margin:1rem 0 .2rem}.faq p{margin:0;color:var(--mut)}
+.slist.deals li{grid-template-columns:2.4rem 1fr auto;grid-template-areas:"n m p" "a a a";row-gap:.7rem;padding:1rem 1.1rem;border-radius:12px;border-left:3px solid var(--cyan)}
+.deals .n{grid-area:n}.deals .dm{grid-area:m;display:flex;flex-direction:column;gap:.2rem;min-width:0}.deals .dp{grid-area:p}.deals .dact{grid-area:a}
+.deals .dt{font:700 1.02rem/1.3 var(--head);color:var(--hi);overflow-wrap:anywhere}.deals .dshop{font:400 .72rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.deals .dp{display:flex;align-items:baseline;gap:.55rem;justify-content:flex-end;flex-wrap:wrap}.deals .dp b{font:800 1.35rem var(--head);color:var(--hi)}.deals .dp s{font:400 .82rem var(--mono);color:var(--mut)}
+.deals .dp .pct{align-self:center;border-radius:6px;padding:.2rem .5rem}
+.deals .dact{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;padding-top:.7rem;border-top:1px dashed var(--line)}
+.deals .dact .buy{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;grid-column:auto}
+.btn.sm{padding:.42rem .75rem;font-size:.7rem;border-radius:8px}
+@media(max-width:620px){.slist.deals li{grid-template-columns:2rem 1fr;grid-template-areas:"n m" "p p" "a a"}.deals .dp{justify-content:flex-start;padding-left:2rem}}
 /* reacciones más visibles */
 .react button{padding:.65rem .95rem;font-size:.9rem;position:relative}
 .react button .e{font-size:1.35rem;transition:transform .15s}.react button:hover .e{transform:scale(1.2) rotate(-6deg)}
@@ -1067,9 +1076,13 @@ def free_page(cfg, base, css_v, foot_html, slug, avail):
         dl, stamp = _deals(cfg)
         dl = dl[:30]
         intro = f'La mayor rebaja que está en su mínimo histórico es {dl[0]["title"]}, con un {dl[0]["cut"]} % de descuento ({eur_es(dl[0]["price"])}).' if dl else ""
-        body = '<ol class="slist">' + "".join(li(i, e(x["title"]),
-                                              f'<b>{eur_es(x["price"])}</b> <small><s>{eur_es(x["regular"])}</s> · −{x["cut"]} %' + (f' · {e(x["shop"])}' if x["shop"] else "") + '</small>',
-                                              (f'<a class="b" href="https://isthereanydeal.com/game/{e(x["slug"])}/info/" target="_blank" rel="nofollow noopener noreferrer">Ver precios</a>' if x["slug"] else "") + buy_links(cfg, x["title"])) for i, x in enumerate(dl, 1)) + "</ol>"
+        def drow(i, x):
+            info = f'<a class="btn ghost sm" href="https://isthereanydeal.com/game/{e(x["slug"])}/info/" target="_blank" rel="nofollow noopener noreferrer">Comparar tiendas</a>' if x["slug"] else ""
+            return (f'<li class="deal"><span class="n">{i}</span><div class="dm"><span class="dt">{e(x["title"])}</span>'
+                    + (f'<span class="dshop">{e(x["shop"])}</span>' if x["shop"] else "")
+                    + f'</div><div class="dp"><span class="pct">−{x["cut"]} %</span><b>{eur_es(x["price"])}</b><s>{eur_es(x["regular"])}</s></div>'
+                    f'<div class="dact">{info}{buy_links(cfg, x["title"])}</div></li>')
+        body = '<ol class="slist deals">' + "".join(drow(i, x) for i, x in enumerate(dl, 1)) + "</ol>"
         note = ('Precios en euros según <a href="https://isthereanydeal.com/" target="_blank" rel="noopener">IsThereAnyDeal</a>, que compara tiendas de PC. «Mínimo histórico» significa que el precio actual no ha sido más bajo en esa tienda desde que hay registro. '
                 'Las ofertas cambian y pueden terminar sin aviso: confirma el precio en la tienda. ' + aff + 'Las marcas pertenecen a sus titulares.')
         names = [x["title"] for x in dl]
