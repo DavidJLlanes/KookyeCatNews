@@ -15,8 +15,9 @@ if [ ! -f /etc/nginx/kookyecat-stats.htpasswd ]; then
 fi
 touch /etc/gamenews.env; chmod 600 /etc/gamenews.env
 grep -q '^ALERT_EMAIL=' /etc/gamenews.env || echo '# ALERT_EMAIL=tu@correo.es      # y/o ALERT_WEBHOOK=https://ntfy.sh/tu-canal' >> /etc/gamenews.env
-CRON=$(crontab -l 2>/dev/null | grep -v -e 'deploy/backup.sh' -e 'deploy/healthcheck.sh' -e 'deploy/stats.sh' || true)
-printf '%s\n%s\n%s\n%s\n' "$CRON" \
+CRON=$(crontab -l 2>/dev/null | grep -v -e 'deploy/backup.sh' -e 'deploy/healthcheck.sh' -e 'deploy/stats.sh' -e 'newsletter.py' || true)
+printf '%s\n%s\n%s\n%s\n%s\n' "$CRON" \
+  "0 8 * * 1 cd $SITE && set -a && . /etc/gamenews.env && set +a && venv/bin/python newsletter.py weekly >> $SITE/newsletter.log 2>&1" \
   "30 3 * * * $SITE/deploy/backup.sh >> $SITE/backup.log 2>&1" \
   "17 * * * * $SITE/deploy/healthcheck.sh >> $SITE/health.log 2>&1" \
   "*/30 * * * * $SITE/deploy/stats.sh >> $SITE/stats.log 2>&1" | crontab -

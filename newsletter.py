@@ -1,6 +1,7 @@
 """Newsletter semanal con el estilo de la web (HTML apto para email) y envío por la API de MailerLite. Sin IA.
 
   python newsletter.py preview   genera public/email/semana.html (y las imágenes) para revisarlo en el navegador
+  python newsletter.py weekly    para el cron: genera la vista previa + la página de copiado (/email/copiar.html) y te avisa (ALERT_WEBHOOK / ALERT_EMAIL)
   python newsletter.py send      genera y envía la campaña (solo una vez por semana; --force para repetir)
 
 Envío (requiere plan de pago de MailerLite: en el gratuito la API no envía). En /etc/gamenews.env:
@@ -120,6 +121,35 @@ def preview(cfg):
     print(f"[newsletter] vista previa: {cfg['base_url'].rstrip('/')}/email/semana.html")
     return sub, page
 
+def weekly(cfg):
+    """Modo gratuito: deja el correo listo y avisa. En /email/copiar.html hay un botón que copia el HTML para pegarlo en una campaña «HTML personalizado» de MailerLite."""
+    sub, page = preview(cfg)
+    if not page:
+        return
+    base = cfg["base_url"].rstrip("/"); d = os.path.join(cfg["output_dir"], "email")
+    P = "font-family:system-ui,Arial,sans-serif"
+    open(os.path.join(d, "copiar.html"), "w", encoding="utf-8").write(f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Copiar newsletter</title></head>
+<body style="margin:0;background:{BG};color:{TXT};{P};padding:20px"><div style="max-width:640px;margin:0 auto"><h1 style="font-size:22px">Newsletter de esta semana</h1>
+<p style="color:{MUT}">Asunto: <b style="color:{TXT}">{e(sub)}</b></p>
+<ol style="color:{MUT};line-height:1.7"><li>Pulsa <b>Copiar HTML</b>.</li><li>En MailerLite: <b>Campañas → Crear campaña → Regular</b>, pega el asunto y elige el editor <b>HTML personalizado</b>.</li><li>Pega el código, elige el grupo y envía.</li></ol>
+<p><button id="b" style="background:{BLUE};color:#fff;border:0;border-radius:8px;padding:14px 20px;font:700 14px Arial;cursor:pointer">Copiar HTML</button> <a href="{base}/email/semana.html" style="color:{CYAN};margin-left:12px">Ver vista previa</a></p>
+<textarea id="h" readonly style="width:100%;height:240px;background:{PANEL};color:{MUT};border:1px solid {LINE};border-radius:8px;padding:10px;font:12px monospace">{html.escape(page)}</textarea>
+<script>document.getElementById('b').onclick=function(){{var t=document.getElementById('h');t.select();t.setSelectionRange(0,999999);var ok=function(){{document.getElementById('b').textContent='¡Copiado!'}};
+if(navigator.clipboard){{navigator.clipboard.writeText(t.value).then(ok).catch(function(){{document.execCommand('copy');ok()}})}}else{{document.execCommand('copy');ok()}}}};</script></div></body></html>""")
+    msg = f"Newsletter lista: {sub}. Cópiala y envíala desde {base}/email/copiar.html"
+    print("[newsletter]", msg)
+    wh = os.environ.get("ALERT_WEBHOOK", "").strip()
+    if wh:
+        try:
+            urllib.request.urlopen(urllib.request.Request(wh, data=msg.encode(), headers={"Title": "Kookye Cat Games", "Click": f"{base}/email/copiar.html"}), timeout=10).read()
+        except Exception as ex:
+            print("[newsletter] aviso por webhook fallido:", ex)
+    mail = os.environ.get("ALERT_EMAIL", "").strip()
+    if mail:
+        import shutil, subprocess
+        if shutil.which("mail"):
+            subprocess.run(["mail", "-s", "Kookye Cat Games: newsletter lista", mail], input=msg.encode(), timeout=20)
+
 def _api(path, key, body):
     req = urllib.request.Request("https://connect.mailerlite.com/api" + path, data=json.dumps(body).encode(), method="POST",
                                  headers={"Authorization": "Bearer " + key, "Content-Type": "application/json", "Accept": "application/json", "User-Agent": "kc-newsletter"})
@@ -152,4 +182,6 @@ def send(cfg, force=False):
 if __name__ == "__main__":
     cfg = load_config(os.environ.get("GAMENEWS_CONFIG", "config.json"))
     cmd = sys.argv[1] if len(sys.argv) > 1 else "preview"
-    send(cfg, "--force" in sys.argv) if cmd == "send" else preview(cfg)
+    if cmd == "send": send(cfg, "--force" in sys.argv)
+    elif cmd == "weekly": weekly(cfg)
+    else: preview(cfg)
