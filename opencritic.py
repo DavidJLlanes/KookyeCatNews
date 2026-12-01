@@ -44,7 +44,7 @@ def _call(d, path):
     c["n"] += 1
     req = urllib.request.Request(f"https://{host}{path}", headers={"X-RapidAPI-Key": key(), "X-RapidAPI-Host": host, "User-Agent": UA, "Accept": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=25) as r:
+        with urllib.request.urlopen(req, timeout=60) as r:
             return json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as ex:
         if ex.code in (401, 403, 429):
@@ -70,11 +70,16 @@ def refresh(cfg, names=(), max_new=3):
         return
     d = load(cfg); changed = False
     try:
-        for k, path in LISTS.items():
+        for k, path in LISTS.items():          # cada lista es independiente: si una falla (timeout, etc.) se guardan las demás
             cur = d.get(k) or {}
             if time.time() - cur.get("t", 0) < LIST_TTL:
                 continue
-            items = [e for e in (entry(x) for x in (_call(d, path) or [])) if e]
+            try:
+                items = [e for e in (entry(x) for x in (_call(d, path) or [])) if e]
+            except (Budget, urllib.error.HTTPError):
+                raise
+            except Exception as ex:
+                print(f"[opencritic] {path}: {ex}"); continue
             if items:
                 d[k] = {"t": int(time.time()), "v": items}; changed = True
         games = d.setdefault("games", {}); known = {e["name"] for k in LISTS for e in (d.get(k) or {}).get("v", [])}
@@ -127,7 +132,7 @@ if __name__ == "__main__":       # diagnóstico: venv/bin/python opencritic.py t
         for path in ("/game/popular", "/game/recently-released"):
             try:
                 req = urllib.request.Request(f"https://{host}{path}", headers={"X-RapidAPI-Key": key(), "X-RapidAPI-Host": host, "User-Agent": UA})
-                with urllib.request.urlopen(req, timeout=25) as r:
+                with urllib.request.urlopen(req, timeout=60) as r:
                     body = json.loads(r.read().decode())
                 good = [e for e in (entry(x) for x in body) if e] if isinstance(body, list) else []
                 print(path, "→ HTTP 200,", len(body) if isinstance(body, list) else type(body).__name__, "juegos,", len(good), "con nota")
