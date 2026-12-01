@@ -439,6 +439,10 @@ a,button,summary,[role=button]{cursor:pointer}
 .slist.nonum li{grid-template-columns:2rem 1fr auto}.slist .pr small{color:var(--mut);font-size:.72rem}.slist .gname small{color:var(--mut);font:400 .72rem var(--mono);margin-left:.4rem}
 @media(max-width:620px){.slist .pr{white-space:normal;flex-wrap:wrap;justify-content:flex-end;text-align:right}}
 .steampage h2.efe-m{text-transform:none}
+.ocbox{display:flex;align-items:center;gap:1rem;margin:1rem 0;padding:.9rem 1.1rem;background:linear-gradient(150deg,rgba(0,110,255,.16),transparent);border:1px solid var(--line);border-radius:12px}
+.ocs{flex:none;display:grid;place-items:center;width:3.6rem;height:3.6rem;border-radius:50%;background:var(--blue);color:#fff;font:800 1.5rem var(--head);box-shadow:0 0 0 4px rgba(10,108,255,.25)}
+.ocbox b{display:block;color:var(--hi)}.ocbox small{display:block;color:var(--mut);font:400 .78rem var(--mono);margin:.15rem 0 .3rem}.ocbox a{font:700 .74rem var(--mono);color:var(--cyan);text-decoration:none}
+.calist.rel li{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem 1rem}.calist.rel li a{font:700 1rem var(--head);color:var(--hi);text-decoration:none}.calist.rel li a:hover{color:var(--cyan)}.calist.rel li span{color:var(--mut);font:400 .8rem var(--mono)}
 /* reacciones más visibles */
 .react button{padding:.65rem .95rem;font-size:.9rem;position:relative}
 .react button .e{font-size:1.35rem;transition:transform .15s}.react button:hover .e{transform:scale(1.2) rotate(-6deg)}
@@ -903,6 +907,8 @@ FREE_PAGES = {
                             "Los juegos gratuitos más populares, con su género y plataforma. Gratis para jugar, sin pagar por descargarlos.", "Free to play"),
     "twitch-mas-vistos": ("Lo más visto en Twitch ahora: juegos y streamers en español", "Lo más visto en <span>Twitch</span>",
                           "Los juegos con más espectadores en este momento y los directos en español con más audiencia.", "Lo más visto en Twitch"),
+    "mejor-valorados-critica": ("Juegos mejor valorados por la crítica: ranking de OpenCritic", "Mejor valorados por la <span>crítica</span>",
+                                "Los juegos populares y recién lanzados con mejor nota media de la crítica especializada, según OpenCritic.", "Mejor valorados"),
     "jugadores-steam-ahora": ("Jugadores en Steam ahora mismo: los juegos más jugados", "Jugadores en <span>Steam</span> ahora",
                               "Cuánta gente está jugando ahora mismo a los juegos destacados de Steam, ordenados de más a menos jugadores.", "Jugadores en Steam"),
 }
@@ -941,12 +947,32 @@ def prime_games():
     g = sorted((x for x in d.get("games", []) if x.get("name") and str(x.get("end", "")) >= hoy), key=lambda x: x["end"])
     return g, d.get("claim_url") or ""
 
+def _oc_best(cfg):
+    try:
+        import opencritic
+        return opencritic.best(cfg)
+    except Exception:
+        return [], 0
+
+def oc_url(x):
+    return f'https://opencritic.com/game/{x["id"]}/{seo.slugify(x["name"])}'
+
+def oc_html(entry):
+    """Cuadro con la nota de la crítica (OpenCritic) para una ficha."""
+    if not entry: return ""
+    bits = [e(entry["tier"])] if entry.get("tier") else []
+    if entry.get("rec") is not None: bits.append(f'{entry["rec"]} % lo recomienda')
+    if entry.get("n"): bits.append(f'{entry["n"]} análisis')
+    return (f'<div class="ocbox"><span class="ocs" aria-label="Nota media de la crítica">{entry["score"]}</span><div><b>Nota de la crítica</b>'
+            f'<small>{" · ".join(bits)}</small><a href="{e(oc_url(entry))}" target="_blank" rel="nofollow noopener noreferrer">Ver análisis en OpenCritic →</a></div></div>')
+
 def free_avail(cfg):
     v, _ = free_data(cfg)
     ep = v["epic"] or {}
     return {"juegos-gratis": bool(ep.get("now")) or len(v["gamerpower"] or []) >= 3 or bool(prime_games()[0]),
             "juegos-free-to-play": len(v["ftg"] or []) >= 5,
             "twitch-mas-vistos": len((v["twitch"] or {}).get("games", [])) >= 5,
+            "mejor-valorados-critica": len(_oc_best(cfg)[0]) >= 5,
             "jugadores-steam-ahora": len(v["players"] or []) >= 5}
 
 def free_page(cfg, base, css_v, foot_html, slug, avail):
@@ -998,6 +1024,15 @@ def free_page(cfg, base, css_v, foot_html, slug, avail):
                    f'<b>{miles(x["viewers"])}</b> <small>espectadores</small>') for i, x in enumerate(es, 1)) + "</ol>"
         note = 'Datos de la API pública de Twitch, calculados sobre los directos más vistos del momento y actualizados cada pocos minutos. Twitch es una marca de Twitch Interactive, Inc.'
         names = [x["name"] for x in gm]
+    elif slug == "mejor-valorados-critica":
+        top, stamp = _oc_best(cfg)
+        intro = f'El juego mejor valorado ahora mismo por la crítica es {top[0]["name"]}, con una nota media de {top[0]["score"]} sobre 100.' if top else ""
+        body = '<ol class="slist">' + "".join(li(i, f'<a class="gname" href="{e(oc_url(x))}" target="_blank" rel="nofollow noopener noreferrer">{e(x["name"])}</a>',
+                                              f'<b>{x["score"]}</b> <small>{e(x["tier"])}' + (f' · {x["rec"]} % lo recomienda' if x.get("rec") is not None else "") + '</small>',
+                                              buy_links(cfg, x["name"])) for i, x in enumerate(top, 1)) + "</ol>"
+        note = ('Notas medias de la crítica especializada según <a href="https://opencritic.com/" target="_blank" rel="noopener">OpenCritic</a>, sobre los juegos populares y recién lanzados. '
+                'La nota va de 0 a 100. ' + aff + 'OpenCritic y los nombres de los juegos son marcas de sus titulares.')
+        names = [x["name"] for x in top]
     else:
         pl = v["players"] or []; stamp = ts.get("players")
         intro = f'{pl[0]["name"]} lidera ahora mismo los juegos destacados de Steam, con {miles(pl[0]["players"])} jugadores conectados.' if pl else ""
@@ -1107,6 +1142,21 @@ def crumbs_ld(base, trail):
     return {"@context": "https://schema.org", "@type": "BreadcrumbList",
             "itemListElement": [{"@type": "ListItem", "position": i, "name": n, "item": u} for i, (n, u) in enumerate(trail, 1)]}
 
+def oc_entry(cfg, name):
+    global _OC
+    try:
+        if _OC is None:
+            import opencritic
+            _OC = opencritic.index(cfg)
+        return _OC.get(_igdb_norm(name))
+    except Exception:
+        return None
+
+_OC = None
+def _igdb_norm(n):
+    import opencritic
+    return opencritic._norm(n)
+
 def ficha_page(cfg, base, css_v, foot_html, g, cal):
     """Ficha de un juego del calendario sin noticias propias: datos factuales (IGDB) + juegos relacionados. Va con noindex (poco contenido propio)."""
     slug = seo.slugify(g["name"]); url = f"{base}/juegos/{slug}/"
@@ -1118,7 +1168,7 @@ def ficha_page(cfg, base, css_v, foot_html, g, cal):
     rel = [x for x in cal if x is not g and x["name"] != g["name"] and ((g.get("dev") and set(g["dev"]) & set(x.get("dev", []))) or (set(g.get("genres", [])[:1]) & set(x.get("genres", []))))][:6]
     rel_html = ("".join(f'<li><a href="/juegos/{seo.slugify(x["name"])}/">{e(x["name"])}</a> <span>{fecha_larga(x["ts"])[0]}</span></li>' for x in rel))
     body = (f'<main id="main" class="steampage"><section class="dhero"><div class="wrap"><span class="eyebrow">Ficha de juego</span><h1>{e(g["name"])}</h1>'
-            f'<p class="dlead">{e("Lanzamiento: " + fl)}</p></div></section><div class="wrap">{ficha_html(g)}{buy_box(cfg, g["name"])}'
+            f'<p class="dlead">{e("Lanzamiento: " + fl)}</p></div></section><div class="wrap">{ficha_html(g)}{oc_html(oc_entry(cfg, g["name"]))}{buy_box(cfg, g["name"])}'
             + (f'<h2 class="efe-m">Juegos relacionados</h2><ul class="calist rel">{rel_html}</ul>' if rel else "")
             + '<p class="note dmeth"><a href="/calendario-lanzamientos/">← Volver al calendario de lanzamientos</a></p></div></main>')
     ld = seo.ld(game_ld(g, url)) + seo.ld(crumbs_ld(base, [("Inicio", base + "/"), ("Calendario de lanzamientos", base + "/calendario-lanzamientos/"), (g["name"], url)]))
@@ -1401,7 +1451,7 @@ def build(cfg):
     def game_info(v):
         return ig["games"].get(_igdb._norm(v["name"])) or cal_norm.get(_igdb._norm(v["name"]))
     for v in game_map.values():
-        v["ficha"] = ficha_html(game_info(v))
+        v["ficha"] = ficha_html(game_info(v)) + oc_html(oc_entry(cfg, v["name"]))
     game_ok = {k: v for k, v in game_map.items() if len(v["stories"]) >= seo.MIN_INDEX_GAME}
     by_sec = {k: [s for s in stories if k in s["secs"]] for k in SECTIONS}
     live_secs = [k for k in SECTIONS if by_sec[k]]

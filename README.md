@@ -171,3 +171,7 @@ Votación de 1 a 10 a las 20 desarrolladoras de `devs.json`, accesible desde el 
 - Páginas: `/juegos-gratis/`, `/juegos-free-to-play/`, `/twitch-mas-vistos/`, `/jugadores-steam-ahora/`. Solo aparecen en el menú y el sitemap si hay datos suficientes; si no, `noindex`.
 - Atribución: enlace a GamerPower y FreeToGame en sus páginas; marcas de Twitch y Valve en las notas.
 - **Prime Gaming:** Amazon no tiene API pública del catálogo y GamerPower no lo cubre. La lista va a mano en `prime.json` (nombre, tienda de canje, fecha de fin); los caducados se ocultan solos. Hay que actualizarla una vez al mes.
+
+### OpenCritic (vía RapidAPI)
+- `opencritic.py` (clave en `/etc/gamenews.env` → `OPENCRITIC_RAPIDAPI_KEY`; opcional `OPENCRITIC_RAPIDAPI_HOST` y `OPENCRITIC_MAX_CALLS_DAY`, 20 por defecto). Guarda en `data/opencritic.json` las listas «populares» y «recién lanzados» (cada 12 h) y busca por nombre los juegos de las últimas noticias (máx. 3 por ejecución, caché de 30 días). Un 401/403/429 detiene las llamadas hasta el día siguiente.
+- Muestra la nota en las fichas (cuadro «Nota de la crítica») y en la página `/mejor-valorados-critica/`.

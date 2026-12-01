@@ -96,6 +96,14 @@ def main():
     except Exception as ex:
         print("[free]", ex)
     try:
+        import opencritic, sqlite3 as _sq
+        if opencritic.key():
+            _c = _sq.connect(cfg["db_path"])
+            _names = [g for (j,) in _c.execute("SELECT games FROM stories WHERE status='published' ORDER BY published_at DESC LIMIT 60") for g in json.loads(j or "[]")]
+            _c.close(); opencritic.refresh(cfg, _names)
+    except Exception as ex:
+        print("[opencritic]", ex)
+    try:
         import igdb, sqlite3
         igdb.refresh(cfg)
         if igdb.creds():
