@@ -367,6 +367,22 @@ a.chip.p-nintendo{border-left-color:#c9363e}a.chip.p-playstation{border-left-col
 .cal-day li small{font:600 .62rem var(--mono);color:#8fb4ff;letter-spacing:.04em}.cal-day a{color:var(--hi);text-decoration:none}.cal-day a:hover{color:var(--cyan)}
 .cal-day details summary{cursor:pointer;color:var(--cyan);font:700 .7rem var(--mono);margin-top:.3rem}.cal-day details ul{margin-top:.25rem}
 @media(max-width:700px){.calwrap{padding:.7rem}.cal-grid{grid-template-columns:1fr}.cal-wd{display:none}.cal-day.empty,.cal-day.none{display:none}.cal-day.today.none{display:grid}.cal-day{min-height:0;display:grid;grid-template-columns:4.8rem 1fr;gap:.7rem;align-items:start}.cal-day .dn{margin:0;font-size:.9rem}.cal-day .dn i{display:block;font-size:.7rem}.cal-day.today .dn:after{display:block;margin:.2rem 0 0;width:fit-content}.cal-day li{font-size:.95rem}.cal-nav b{font-size:1.25rem}}
+/* refresh visual (referencias Inspo: bento, superficies con degradado, brillo suave) */
+.grid{gap:1.1rem}
+@media(min-width:1000px){.grid{grid-template-columns:repeat(6,1fr)}.grid .card{grid-column:span 2}.grid .card.feat{grid-column:span 4;grid-row:span 2}.grid .card.feat+.card{grid-column:span 2}}
+.card{border-radius:14px;overflow:hidden;background:linear-gradient(165deg,color-mix(in srgb,var(--panel) 88%,var(--blue) 12%),var(--panel) 55%);border-color:color-mix(in srgb,var(--line) 80%,var(--blue) 20%)}
+.card:hover{transform:translateY(-4px);box-shadow:0 14px 34px -10px rgba(10,108,255,.55),0 0 0 1px var(--blue);border-color:var(--blue)}
+.card .thumb{border-radius:0;margin-bottom:1rem}.card.feat .thumb{aspect-ratio:2/1}
+.card.feat{background:linear-gradient(150deg,color-mix(in srgb,var(--panel) 78%,var(--blue) 22%),var(--panel) 60%)}
+.card.feat h2{letter-spacing:-.02em}
+.card h2{letter-spacing:-.01em;line-height:1.2}
+.tag{border-radius:999px;padding:.12rem .6rem}
+.chip{border-radius:999px}
+.top a{border-radius:14px;border-top-width:1px;background:linear-gradient(150deg,color-mix(in srgb,var(--panel) 82%,var(--blue) 18%),var(--bg))}
+.top a:hover{transform:translateY(-4px);box-shadow:0 14px 34px -10px rgba(10,108,255,.55),0 0 0 1px var(--blue)}
+.top .rk{background:linear-gradient(180deg,var(--cyan),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{border-radius:10px;box-shadow:0 8px 22px -6px rgba(10,108,255,.7)}.btn:hover{transform:translateY(-2px);box-shadow:0 12px 28px -6px rgba(10,108,255,.85)}
+.hero{border-bottom-color:transparent}
 /* reacciones más visibles */
 .react button{padding:.65rem .95rem;font-size:.9rem;position:relative}
 .react button .e{font-size:1.35rem;transition:transform .15s}.react button:hover .e{transform:scale(1.2) rotate(-6deg)}
