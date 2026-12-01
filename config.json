@@ -78,5 +78,11 @@
   "newsletter_action": "",
   "affiliates": {"instant_gaming": "Languedok", "amazon_tag": "languedok0d-21"},
   "max_images": 2,
-  "per_page": 20
+  "per_page": 20,
+  "writer_v2": true,
+  "writer_v2_fallback": true,
+  "model_facts": "deepseek-flash",
+  "fulltext": true,
+  "fulltext_max_chars": 5000,
+  "fulltext_per_story": 3
 }

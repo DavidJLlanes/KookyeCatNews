@@ -54,6 +54,14 @@ Sin claves SSH ni secretos de GitHub: el VPS tira del repo cuando tú lo ordenas
 ## Duplicados
 Antes y después de redactar se compara cada historia con las publicadas en las últimas `dedupe_hours` (72 h) por palabras de titulares y de la noticia. Si coincide, el cluster queda como `duplicate` y no se publica (`run.py list` muestra con cuál coincide).
 
+## Redactor v2 («writer_v2», activado por defecto)
+`writer2.py` redacta con 3 llamadas a DeepSeek en lugar de 2: (1) **hechos** (`model_facts`, por defecto el del redactor): extrae hechos atómicos de las fuentes con una evidencia literal cada uno; los que no están en las fuentes o traen cifras ajenas se descartan; (2) **redacción** con la voz de la web, solo con esos hechos y con contexto propio (`gamectx.py`: IGDB, OpenCritic, ofertas de ITAD, noticias anteriores); la extensión (130-450 palabras) depende de cuántos hechos haya; (3) **verificación** de cada afirmación contra la lista de hechos.
+- `fulltext.py` descarga el texto completo de hasta `fulltext_per_story` fuentes (respeta robots.txt; solo como material interno; se guarda en `articles.full`). Si falla, se usa el resumen del RSS.
+- **«Lo que pensamos»** (`stories.opinion`): 2-3 frases en primera persona del plural, tono de gamer veterano con humor seco; critica precios solo si hay dato de precio. Reglas deterministas en `writer2.opinion_problems` (sin cifras nuevas, sin «lo hemos jugado», sin insultos). Si no pasa, la noticia se publica sin el bloque.
+- Si el v2 falla y `writer_v2_fallback` es true, se usa el redactor clásico (v1). `stories.wv` guarda con qué versión se escribió cada noticia y `stories.facts` la lista de hechos (auditoría).
+- Para volver al sistema antiguo: `"writer_v2": false` en `config.json`. `python3 stats.py` compara v1 y v2 (noticias, palabras medias, rechazos, coste por rol: `facts`, `writer`, `verifier`).
+- Pruebas sin red: `python3 tests/test_writer2.py`.
+
 ## Verificación
 Dos capas. (1) El verificador (LLM) lista las afirmaciones del texto y titular y da un veredicto por cada una (se admiten paráfrasis y traducción);
 las de atribución a medios y las de ausencia («no se detalla…», «las tres fuentes coinciden…») no se verifican. (2) Comprobaciones deterministas en código:

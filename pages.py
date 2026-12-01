@@ -58,10 +58,12 @@ Esto es lo que ocurre entre que un medio publica una noticia y aparece aquí:</p
 <li>Los textos se generan y publican <strong>sin revisión humana previa</strong>. Pueden contener errores.</li>
 <li>Los rumores se marcan con la etiqueta <span class="tag">Rumor</span> y se redactan en condicional.</li>
 <li>Los temas sensibles (fallecimientos, demandas, acoso, despidos…) no se publican automáticamente.</li>
+<li>Cada noticia termina, cuando procede, con un bloque <strong>«Lo que pensamos»</strong>: la opinión de la web, escrita también por la IA. Solo opina sobre lo que cuentan los hechos y las críticas a precios se apoyan en datos de precio de la propia noticia. Nunca decimos que hayamos probado un juego si no es cierto.</li>
 <li>Si ves un fallo, <a href="/correcciones/">dínoslo</a> y lo corregimos o retiramos.</li>
 </ul>
 <h2>Control de calidad y responsable editorial</h2>
 <p>El sitio lo dirige {E["titular"]}. Aunque la redacción es automática, el control no lo es: cada semana se revisa a mano una muestra aleatoria de noticias publicadas, se contrastan con sus fuentes y se corrigen o retiran las que fallan. Además, el sistema descarta por sí solo las noticias cuya verificación no supera los controles y las que tratan temas sensibles.</p>
+<p>El proceso: primero se extraen los hechos de las fuentes (cada uno con su evidencia), después se redacta la noticia solo con esos hechos y con datos propios ya comprobados, y por último un segundo modelo contrasta cada afirmación con los hechos. Si no la respalda, la noticia no se publica.</p>
 <p>Las páginas de lanzamientos, calendario y fichas usan datos de IGDB y de las tiendas; el resumen semanal se compone con las noticias más votadas por los lectores. Los enlaces de compra pueden ser de afiliado y se marcan como tales; contamos sus clics de forma anónima, sin cookies ni datos personales, solo para saber qué páginas son útiles.</p>
 <h2>Fuentes que vigilamos</h2>
 <ul class="cols">{lista}</ul>

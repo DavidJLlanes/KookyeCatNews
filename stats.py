@@ -1,7 +1,7 @@
 """Panel de contenido, coste y afiliación (complementa a deploy/stats.sh, que analiza el tráfico del servidor).
 
   python3 stats.py            informe general
-  python3 stats.py review [N] muestra aleatoria de N noticias publicadas (7 días) para revisar a mano
+  python3 stats.py review [N] muestra aleatoria de N noticias publicadas (7 días) para revisar a mano (indica si son v1 o v2)
 """
 import json, os, random, sqlite3, sys, time
 from db import load_config
@@ -39,10 +39,10 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1] == "review":
         n = int(sys.argv[2]) if len(sys.argv) > 2 else 5
         con = sqlite3.connect(cfg["db_path"]); con.row_factory = sqlite3.Row
-        rows = con.execute("select slug,title from stories where status='published' and published_at>? ", (time.time() - 7 * 86400,)).fetchall()
+        rows = con.execute("select slug,title,coalesce(wv,'v1') wv from stories where status='published' and published_at>? ", (time.time() - 7 * 86400,)).fetchall()
         print(f"Revisa estas {min(n, len(rows))} noticias (de {len(rows)} de la última semana) contra sus fuentes:\n")
         for r in random.sample(rows, min(n, len(rows))):
-            print(f"  {cfg['base_url'].rstrip('/')}/noticias/{r['slug']}/\n    {r['title']}")
+            print(f"  {cfg['base_url'].rstrip('/')}/noticias/{r['slug']}/\n    [{r['wv']}] {r['title']}")
         print("\nSi alguna falla: python3 run.py unpublish <slug>.")
         return
     con = sqlite3.connect(cfg["db_path"])
@@ -51,6 +51,19 @@ def main():
         n = con.execute("select count(*) from stories where status='published' and published_at>?", (time.time() - d * 86400,)).fetchone()[0]
         print(f"  publicadas {lbl}: {n}")
     print("  clusters (7 días):", ", ".join(f"{s}={n}" for s, n in con.execute("select status,count(*) from clusters group by status")))
+    print("\n== Redactor (7 días): v1 clásico / v2 nuevo ==")
+    for wv, n, words, op in con.execute("select coalesce(wv,'v1'),count(*),avg(length(body)-length(replace(body,' ',''))+1),sum(opinion is not null and opinion!='') "
+                                        "from stories where status='published' and published_at>? group by coalesce(wv,'v1')", (time.time() - 7 * 86400,)):
+        print(f"  {wv}: {n} noticias, media {words:.0f} palabras, con «Lo que pensamos»: {op}")
+    try:
+        rj = [json.loads(x) for x in open(os.path.join(os.path.dirname(cfg["db_path"]) or ".", "rejects.log"), encoding="utf-8")]
+        rj = [x for x in rj if x["t"] > time.time() - 7 * 86400]
+        v2 = [x for x in rj if str(x.get("reason", "")).startswith("v2:")]
+        print(f"  rechazos 7 días: {len(rj)} (de ellos fallos del v2: {len(v2)}; ahí la noticia cae al redactor clásico)")
+        for x in v2[-3:]:
+            print("    ·", x["reason"][:130])
+    except OSError:
+        pass
     print("\n== IA (30 días) ==")
     tot = 0.0
     for role, (n, i, o, c) in sorted(llm(cfg).items()):

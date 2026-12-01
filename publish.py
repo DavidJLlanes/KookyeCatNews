@@ -419,6 +419,7 @@ a,button,summary,[role=button]{cursor:pointer}
 .nf h1{font:800 clamp(1.5rem,4vw,2.2rem) var(--head);color:var(--hi);margin:.6rem 0 .5rem;text-wrap:balance}.nf p{color:var(--mut)}
 .nf-l{list-style:none;margin:1.8rem 0 0;padding:0;display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center}
 .nf-l a{display:inline-block;padding:.5rem .9rem;border:1px solid var(--line);border-radius:999px;color:var(--fg);text-decoration:none;font:700 .74rem var(--mono);letter-spacing:.06em;text-transform:uppercase;transition:all .25s var(--ease)}.nf-l a:hover{border-color:var(--cyan);color:var(--hi);transform:translateY(-2px)}
+.opin{margin:1.6rem 0 1.4rem;max-width:66ch;padding:1rem 1.2rem 1.05rem;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--cyan);border-radius:0 12px 12px 0}.opin h2{margin:0 0 .4rem;font:700 .74rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cyan)}.opin p{margin:0;font-size:1.04rem;line-height:1.65;color:var(--hi)}
 .doc .body blockquote{margin:1.4rem 0;padding:.3rem 0 .3rem 1.2rem;border-left:3px solid var(--blue);font-size:1.12em;color:var(--hi);font-style:italic}
 .doc .read .left{color:var(--cyan)}
 .toc{display:none}
@@ -1750,6 +1751,8 @@ def build(cfg):
         for k, p in enumerate(pics[1:], 1):
             paras.insert(min(2 + 2 * (k - 1), len(paras)) + (k - 1), fig(p, k))
         body = (fig(pics[0], 0, True) if pics else "") + "".join(paras)
+        op = (s.get("opinion") or "").strip()
+        opin = (f'<aside class="opin" aria-labelledby="opin-h"><h2 id="opin-h">Lo que pensamos</h2><p>{e(op)}</p></aside>' if op else "")
         rumor = rumor_tag(s)
         chips = "".join(f'<a class="chip p-{k}" href="/{k}/">{e(SECTIONS[k][0])}</a>' for k in s["secs"]) + "".join(
             f'<a class="chip" href="/juegos/{seo.slugify(g)}/">{e(game_ok[seo.slugify(g)]["name"])}</a>' for g in s["game_list"] if seo.slugify(g) in game_ok)
@@ -1768,10 +1771,10 @@ def build(cfg):
                    "".join(f'<li><a href="/noticias/{e(r["slug"])}/">{e(r["title"])}</a></li>' for r in rest) + "</ul></nav>") if rest else "")
         article = (f'<div id="progress" aria-hidden="true"></div><main id="main" class="doc"><p class="crumbs"><a href="/">Inicio</a></p>'
                    f'<article><div class="meta"><time datetime="{iso(s["published_at"])}">{fecha(s["published_at"])}</time><span class="read">{read_min(s)} min de lectura</span>{plats(s, True)}{rumor}</div>'
-                   f'<h1>{e(s["title"])}</h1><p class="dek">{e(s["dek"])}</p><div class="body">{body}</div>'
+                   f'<h1>{e(s["title"])}</h1><p class="dek">{e(s["dek"])}</p><div class="body">{body}</div>{opin}'
                    + (f'<p class="chips" style="margin-top:1.2rem">{chips}</p>' if chips else "") +
                    f'{buy_games(cfg, s)}{interact_html(cfg, s, url)}<aside class="srcbox"><h2>Fuentes</h2><ul>{lis}</ul></aside>'
-                   f'<p class="note">Texto redactado con ayuda de IA a partir de las fuentes enlazadas y verificado automáticamente, sin revisión humana previa. '
+                   f'<p class="note">Texto redactado con ayuda de IA a partir de las fuentes enlazadas y verificado automáticamente, sin revisión humana previa.{" «Lo que pensamos» recoge la línea editorial de la web y también lo redacta la IA." if op else ""} '
                    f'¿Ves un error? <a href="/correcciones/">Avísanos</a>. <a href="/sobre-el-sitio/">Cómo funciona</a>.</p></article>{related}</main>')
         first = pics[0] if pics else None
         pre = (f'<link rel="preload" as="image" href="/media/{first["file"]}" fetchpriority="high">' if first else "")

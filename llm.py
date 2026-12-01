@@ -1,13 +1,14 @@
 import json, os, re, time, urllib.request, urllib.error
 
-def complete(cfg, role, system, user, max_tokens=1500):
-    """role: 'writer' | 'verifier'. Proveedor según cfg['provider']: 'deepseek' | 'anthropic'."""
+def complete(cfg, role, system, user, max_tokens=1500, temperature=0.3):
+    """role: 'writer' | 'verifier' | 'facts' (este usa model_facts o, si falta, model_writer).
+    Proveedor según cfg['provider']: 'deepseek' | 'anthropic'."""
     if os.environ.get("GAMENEWS_MOCK") == "1":
         return _mock(system, user)
-    model = cfg["model_" + role]
+    model = cfg.get("model_" + role) or cfg["model_writer"]
     if cfg.get("provider", "deepseek") == "anthropic":
         return _anthropic(model, system, user, max_tokens, cfg, role)
-    return _deepseek(cfg, model, system, user, max_tokens, role)
+    return _deepseek(cfg, model, system, user, max_tokens, role, temperature)
 
 def _log_usage(cfg, role, model, inp, out, hit=0):
     """Una línea por llamada en data/llm_usage.jsonl (para stats.py). Nunca debe romper la generación."""
@@ -18,7 +19,7 @@ def _log_usage(cfg, role, model, inp, out, hit=0):
     except Exception:
         pass
 
-def _deepseek(cfg, model, system, user, max_tokens, role="writer"):
+def _deepseek(cfg, model, system, user, max_tokens, role="writer", temperature=0.3):
     key = os.environ["DEEPSEEK_API_KEY"]
     url = cfg.get("api_base", "https://api.deepseek.com").rstrip("/") + "/chat/completions"
     body = json.dumps({
@@ -26,7 +27,7 @@ def _deepseek(cfg, model, system, user, max_tokens, role="writer"):
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         "response_format": {"type": "json_object"},
         "thinking": {"type": "disabled"},   # el razonamiento viene activado por defecto y se factura como salida
-        "temperature": 0.3,
+        "temperature": temperature,
     }).encode()
     last = None
     for attempt in range(3):
@@ -66,6 +67,33 @@ def parse_json(text):
     return json.loads(m.group(0))
 
 def _mock(system, user):
+    if "EXTRACTOR DE HECHOS" in system:
+        import re as _re
+        facts = []
+        for t, r in _re.findall(r"Título: (.+)\nResumen: (.+)", user):
+            for txt in (t, r):
+                facts.append({"fact": txt.strip(), "kind": "hecho", "evidence": " ".join(txt.split()[:20])})
+        return json.dumps({"games": [], "rumor": False, "facts": facts})
+    if "redactor de Kookye Cat Games" in system:
+        p1 = ("La compañía ha confirmado una nueva entrega para su consola de próxima generación, con una ventana de lanzamiento situada en la primavera del año que viene, "
+              "según lo comunicado hasta ahora por el propio equipo responsable del proyecto y recogido en la información disponible sobre este anuncio.")
+        p2 = ("El anuncio llega después de varias semanas de rumores en la comunidad y se suma al calendario de lanzamientos que ya se perfilaba para esa consola, "
+              "donde los aficionados esperaban novedades de las sagas más queridas de la compañía desde hacía bastante tiempo.")
+        p3 = ("Queda ahora seguir de cerca los próximos comunicados del estudio, que irá desvelando poco a poco más detalles del proyecto, de su desarrollo y de las plataformas en las que podrá jugarse.")
+        return json.dumps({
+            "title": "Resumen de prueba generado en modo mock", "dek": "Texto de ejemplo para validar el flujo completo.",
+            "paragraphs": [p1, p2, p3],
+            "opinion": "Nos parece una noticia que conviene seguir con calma, y esperaremos a tener más datos antes de sacar conclusiones. Mientras tanto, nuestra lista de pendientes sigue creciendo, como siempre.",
+            "rumor": False,
+            "poll": {"question": "¿Te interesa esta novedad?", "options": ["Sí, me interesa", "No, paso"], "args": ["Es el tipo de novedad que merece la pena seguir de cerca.", "Hay otras cosas más importantes en el calendario ahora mismo."]},
+            "games": [], "seo_title": "Resumen de prueba en modo mock: nueva entrega confirmada",
+            "meta": "Resumen de prueba generado en modo mock para validar el flujo completo de redacción, verificación y publicación de noticias."})
+    if "VERIFICADOR" in system and "OPINIÓN" in system:
+        import re as _re
+        m = _re.search(r"HECHOS Y CONTEXTO:\nF1 \[\w+\] (.+)", user)
+        ev = m.group(1) if m else ""
+        return json.dumps({"claims": [{"claim": "afirmación de prueba", "supported": "INVENTADO" not in user, "evidence": ev}],
+                           "opinion": {"ok": "OPINION_MALA" not in user, "issues": ["opinión de prueba rechazada"]}})
     if "VERIFICADOR" in system:
         import re as _re
         m = _re.search(r"Título: (.+)", user)   # evidencia literal tomada de las fuentes

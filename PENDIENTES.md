@@ -3,6 +3,10 @@
 ## Hecho recientemente
 Steam sin IA (ofertas, más vendidos, próximos), estudios, imagen del podio, rankings (desarrolladoras, sagas, consolas), efemérides, afiliación (Instant Gaming y Amazon), voto único por IP en encuestas.
 
+## Redactor v2 (en observación)
+- [ ] Revisar las primeras noticias v2 (`python3 stats.py review 5`), ajustar la guía de estilo en `writer2.WRITER2_SYSTEM` y comparar coste/rechazos v1 vs v2 con `python3 stats.py`.
+- [ ] Decidir si se amplía `fulltext_per_story` o `fulltext_max_chars` según calidad y coste.
+
 ## Contenido (necesitan claves/cuentas o más trabajo)
 - [x] Calendario de lanzamientos y fichas de juego con IGDB (código hecho; requiere `IGDB_CLIENT_ID`/`IGDB_CLIENT_SECRET` en `/etc/gamenews.env`).
 - [ ] Portadas propias con FLUX desde el PC (prompts por DeepSeek; ilustraciones originales, sin juegos ni personajes reales; etiquetar «generada con IA»).

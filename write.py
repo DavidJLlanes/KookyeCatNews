@@ -77,7 +77,8 @@ def find_copy(body, articles, n):
     """Devuelve la primera secuencia de n palabras que el texto comparte con alguna fuente (o None)."""
     mine = shingles(body, n)
     for a in articles:
-        common = mine & shingles(a["title"] + " " + a["summary"], n)
+        full = a.get("full")
+        common = mine & shingles(a["title"] + " " + a["summary"] + (" " + full if full and full != "-" else ""), n)
         if common:
             return sorted(common)[0]
     return None
@@ -294,6 +295,26 @@ def backfill_images(cfg):
         print(f"[write] imágenes de {s['slug']}: {have} -> {max(have, len(pics))}")
     con.commit()
 
+def make_v1(cfg, arts):
+    """Redactor clásico (una llamada de redacción + una de verificación, hasta 3 intentos). Devuelve (art, body)."""
+    extra, last = "", "sin intentos"
+    for attempt in range(3):
+        art, body, hit = draft(cfg, arts, extra)
+        if hit:
+            last = f"coincidencia literal con una fuente: «{hit}»"
+            extra = (f"\n\nATENCIÓN: tu borrador anterior copiaba literalmente de las fuentes, por ejemplo: «{hit}». "
+                     "Reescribe la pieza entera con otra estructura y otro vocabulario, sin repetir secuencias de "
+                     "más de 5 palabras seguidas de las fuentes (nombres propios, cifras y fechas sí pueden coincidir).")
+            continue
+        problems = verify(cfg, arts, art, body)
+        if not problems:
+            return art, body
+        last = "verificación fallida: " + "; ".join(problems)[:1500]
+        extra = ("\n\nATENCIÓN: tu borrador anterior contenía afirmaciones SIN respaldo en las fuentes: "
+                 + "; ".join(problems)[:600] + ". Reescribe la pieza eliminándolas o suavizándolas "
+                 "hasta que digan exactamente lo que dicen las fuentes, y sin comillas ni intensificadores.")
+    raise ValueError(last)
+
 def run(cfg):
     backfill_images(cfg)
     if is_peak(cfg):
@@ -354,24 +375,22 @@ def run(cfg):
             continue  # sigue 'new': puede ganar artículos con imagen
         tried += 1
         try:
-            extra, last = "", "sin intentos"
-            for attempt in range(3):
-                art, body, hit = draft(cfg, arts, extra)
-                if hit:
-                    last = f"coincidencia literal con una fuente: «{hit}»"
-                    extra = (f"\n\nATENCIÓN: tu borrador anterior copiaba literalmente de las fuentes, por ejemplo: «{hit}». "
-                             "Reescribe la pieza entera con otra estructura y otro vocabulario, sin repetir secuencias de "
-                             "más de 5 palabras seguidas de las fuentes (nombres propios, cifras y fechas sí pueden coincidir).")
-                    continue
-                problems = verify(cfg, arts, art, body)
-                if not problems:
-                    break
-                last = "verificación fallida: " + "; ".join(problems)[:1500]
-                extra = ("\n\nATENCIÓN: tu borrador anterior contenía afirmaciones SIN respaldo en las fuentes: "
-                         + "; ".join(problems)[:600] + ". Reescribe la pieza eliminándolas o suavizándolas "
-                         "hasta que digan exactamente lo que dicen las fuentes, y sin comillas ni intensificadores.")
-            else:
-                raise ValueError(last)
+            art = body = None
+            opinion, wv, audit = "", "v1", None
+            if cfg.get("writer_v2"):
+                try:
+                    import writer2
+                    art, body, opinion, audit = writer2.make(cfg, con, arts)
+                    wv = "v2"
+                except Exception as e2:
+                    log_reject(cfg, cid, " | ".join(a["title"] for a in arts)[:200], "v2: " + str(e2))
+                    print(f"[write] cluster {cid}: writer_v2 falló ({str(e2)[:200]})", file=sys.stderr)
+                    if not cfg.get("writer_v2_fallback", True):
+                        raise
+                    art = body = None
+                    opinion, audit = "", None
+            if art is None:
+                art, body = make_v1(cfg, arts)
             dup = is_dup(tokset(art["title"], art.get("dek", "")), sets)
             if dup:
                 con.execute("UPDATE clusters SET status='duplicate', reason=? WHERE id=?", (f"similar a {dup}", cid))
@@ -389,12 +408,13 @@ def run(cfg):
         srcs = [{"name": a["source"], "url": a["url"], "title": a["title"]} for a in arts]
         t = now()
         con.execute(
-            "INSERT INTO stories(cluster_id,slug,title,dek,body,sources,rumor,status,created,published_at,images,poll,games,seo_title,meta)"
-            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO stories(cluster_id,slug,title,dek,body,sources,rumor,status,created,published_at,images,poll,games,seo_title,meta,opinion,wv,facts)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (cid, slug, art["title"], art.get("dek", ""), body, json.dumps(srcs, ensure_ascii=False),
              1 if art.get("rumor") else 0, "published", t, t, json.dumps(pics),
              json.dumps(PREDICTION if art.get("rumor") else art["poll"], ensure_ascii=False) if (art.get("rumor") or art.get("poll")) else None,
-             json.dumps(art.get("games") or [], ensure_ascii=False), art.get("seo_title"), art.get("meta")))
+             json.dumps(art.get("games") or [], ensure_ascii=False), art.get("seo_title"), art.get("meta"),
+             opinion or None, wv, audit))
         con.execute("UPDATE clusters SET status='done', reason=? WHERE id=?", (why, cid))
         sets.append((slug, tokset(art["title"], art.get("dek", ""), *[a["title"] for a in arts])))
         made += 1
