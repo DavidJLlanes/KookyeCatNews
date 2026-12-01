@@ -4,8 +4,8 @@
 Steam sin IA (ofertas, más vendidos, próximos), estudios, imagen del podio, rankings (desarrolladoras, sagas, consolas), efemérides, afiliación (Instant Gaming y Amazon), voto único por IP en encuestas.
 
 ## Contenido (necesitan claves/cuentas o más trabajo)
-- [ ] **Calendario de lanzamientos** por mes y plataforma (IGDB: cuenta de Twitch + client id/secret en `/etc/gamenews.env`).
-- [ ] **Fichas de juego** con datos de IGDB/RAWG (géneros, plataformas, fecha, estudio), enlazadas a las noticias.
+- [x] Calendario de lanzamientos y fichas de juego con IGDB (código hecho; requiere `IGDB_CLIENT_ID`/`IGDB_CLIENT_SECRET` en `/etc/gamenews.env`).
+- [ ] Portadas propias con FLUX desde el PC (prompts por DeepSeek; ilustraciones originales, sin juegos ni personajes reales; etiquetar «generada con IA»).
 - [ ] **Ofertas de otras tiendas** (CheapShark, API gratuita) para ampliar las páginas con afiliación.
 - [ ] **Duelos propios semanales** sin noticia (lista curada o IA; hay que desacoplar `polls()` de la API de las historias).
 - [ ] **Más rankings de lectores**: juegos del año, mejor juego por plataforma, peor lanzamiento (reutilizan `rankings.json`).

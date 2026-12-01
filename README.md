@@ -157,3 +157,6 @@ Votación de 1 a 10 a las 20 desarrolladoras de `devs.json`, accesible desde el 
 - `rankings.json`: rankings votables adicionales (sagas, consolas); el de desarrolladoras sale de `devs.json`. Cada uno genera `/<path>/` (p. ej. `/mejor-saga/`), su API `/api/rank/<id>` (votos en la misma tabla con clave `<id>:<slug>`) y su imagen de podio. Para crear otro: añadir un bloque a `rankings.json` (ids/slug únicos) y desplegar.
 - `efemerides.json` → `/hoy-en-la-historia/` (sin IA, el «hoy» se actualiza en cada publicación).
 - Backlog y pendientes: `PENDIENTES.md`.
+
+## IGDB (calendario y fichas)
+`igdb.py` usa `IGDB_CLIENT_ID` e `IGDB_CLIENT_SECRET` de `/etc/gamenews.env` (app «Confidencial» en dev.twitch.tv). Cada 12 h guarda en `data/igdb.json` los juegos con fecha en los próximos 75 días y expectación (`hypes ≥ 3`) → `/calendario-lanzamientos/`; y consulta (máx. 8 por ejecución, caché 30 días en `data/igdb_games.json`) la ficha de los juegos citados en las noticias → bloque de datos en `/juegos/<slug>/` (la página pasa a indexarse). Solo se usan datos factuales; sin portadas ni resúmenes de IGDB. Atribución «Datos de IGDB.com» en pantalla. Probar: `set -a; . /etc/gamenews.env; set +a; venv/bin/python -c "import igdb;from db import load_config;igdb.refresh(load_config(),force=True)"`.

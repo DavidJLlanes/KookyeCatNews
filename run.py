@@ -11,7 +11,7 @@
   python3 run.py resolve SLUG si|no   # marca un rumor como confirmado (si) o desmentido (no) y regenera el sitio
   python3 run.py unresolve SLUG  # quita la resolución de un rumor
 Pausa de emergencia: crea un archivo llamado PAUSE en esta carpeta."""
-import os, sys
+import json, os, sys
 from db import connect, load_config
 import ingest, cluster, write, publish
 
@@ -90,6 +90,15 @@ def main():
         import steam; steam.refresh(cfg)
     except Exception as ex:
         print("[steam]", ex)
+    try:
+        import igdb, sqlite3
+        igdb.refresh(cfg)
+        if igdb.creds():
+            con = sqlite3.connect(cfg["db_path"])
+            names = [g for (j,) in con.execute("SELECT games FROM stories WHERE status='published' ORDER BY published_at DESC LIMIT 200") for g in json.loads(j or "[]")]
+            con.close(); igdb.lookup(cfg, names)
+    except Exception as ex:
+        print("[igdb]", ex)
     publish.build(cfg)
 
 if __name__ == "__main__":
