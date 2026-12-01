@@ -970,7 +970,7 @@ def _deals(cfg):
     except Exception:
         return [], 0
 
-def eur(x):
+def eur_es(x):
     return f"{x:.2f}".replace(".", ",") + " €"
 
 def oc_url(x):
@@ -1066,9 +1066,9 @@ def free_page(cfg, base, css_v, foot_html, slug, avail):
     elif slug == "minimos-historicos":
         dl, stamp = _deals(cfg)
         dl = dl[:30]
-        intro = f'La mayor rebaja que está en su mínimo histórico es {dl[0]["title"]}, con un {dl[0]["cut"]} % de descuento ({eur(dl[0]["price"])}).' if dl else ""
+        intro = f'La mayor rebaja que está en su mínimo histórico es {dl[0]["title"]}, con un {dl[0]["cut"]} % de descuento ({eur_es(dl[0]["price"])}).' if dl else ""
         body = '<ol class="slist">' + "".join(li(i, e(x["title"]),
-                                              f'<b>{eur(x["price"])}</b> <small><s>{eur(x["regular"])}</s> · −{x["cut"]} %' + (f' · {e(x["shop"])}' if x["shop"] else "") + '</small>',
+                                              f'<b>{eur_es(x["price"])}</b> <small><s>{eur_es(x["regular"])}</s> · −{x["cut"]} %' + (f' · {e(x["shop"])}' if x["shop"] else "") + '</small>',
                                               (f'<a class="b" href="https://isthereanydeal.com/game/{e(x["slug"])}/info/" target="_blank" rel="nofollow noopener noreferrer">Ver precios</a>' if x["slug"] else "") + buy_links(cfg, x["title"])) for i, x in enumerate(dl, 1)) + "</ol>"
         note = ('Precios en euros según <a href="https://isthereanydeal.com/" target="_blank" rel="noopener">IsThereAnyDeal</a>, que compara tiendas de PC. «Mínimo histórico» significa que el precio actual no ha sido más bajo en esa tienda desde que hay registro. '
                 'Las ofertas cambian y pueden terminar sin aviso: confirma el precio en la tienda. ' + aff + 'Las marcas pertenecen a sus titulares.')
