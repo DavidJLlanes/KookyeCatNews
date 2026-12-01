@@ -189,3 +189,8 @@ Votación de 1 a 10 a las 20 desarrolladoras de `devs.json`, accesible desde el 
 - Páginas de estudio: próximos lanzamientos (IGDB) y nota media de la crítica (OpenCritic) de sus juegos.
 - Parches: feeds oficiales de Steam News de 6 juegos en `feeds.json` (fuente oficial → se publica con una sola fuente). Para quitar alguno, bórralo de `feeds.json`.
 - `healthcheck.sh` avisa si algún `data/*.json` lleva más de 48 h sin actualizarse.
+
+## Newsletter (MailerLite)
+- El formulario aparece en el pie de todas las páginas solo si `config.json → newsletter_action` contiene la URL de acción de un formulario incrustado de MailerLite (`https://assets.mailerlite.com/jsonp/<cuenta>/forms/<formulario>/subscribe`).
+- Tras suscribirse, MailerLite redirige a `/gracias-newsletter/` (noindex). La política de privacidad añade sola el apartado de newsletter cuando está activa.
+- La CSP de `deploy/nginx-api.conf` permite enviar formularios a `assets.mailerlite.com` (`update.sh` recarga Nginx al cambiar ese archivo).

@@ -32,6 +32,11 @@ def build_pages(cfg):
     mail = f'<a href="mailto:{E["email"]}">{E["email"]}</a>' if v["email"] else ""
     lugar = ", ".join(x for x in (v["domicilio"] or v["ciudad"], v["pais"]) if x)
     resp = E["titular"] + (f" (NIF {E['nif']})" if v["nif"] else "") + (f", con domicilio en {e(v['domicilio'])}" if v["domicilio"] else (f", con sede en {e(v['ciudad'])}" if v["ciudad"] else ""))
+    NL = bool(cfg.get("newsletter_action"))
+    NL_BASE = ("<li><strong>Newsletter:</strong> enviarte el resumen semanal de noticias. Base: tu consentimiento (art. 6.1.a RGPD), que das al marcar la casilla y que confirmas por correo (doble confirmación). "
+               "Conservamos tu correo hasta que te des de baja, algo que puedes hacer en cualquier momento con el enlace que incluye cada envío.</li>") if NL else ""
+    NL_DEST = ("<p>Para la newsletter usamos <strong>MailerLite</strong> (MailerLite Limited, Irlanda, y su matriz MailerLite Inc., EE. UU.) como encargado del tratamiento: guarda tu correo y envía los mensajes. "
+               "Solo se contacta con MailerLite al enviar el formulario.</p>") if NL else ""
     names = source_names()
     lista = "".join(f"<li>{e(n)}</li>" for n in names)
 
@@ -113,7 +118,7 @@ Esto es lo que ocurre entre que un medio publica una noticia y aparece aquí:</p
 <p>{resp}. Contacto: {mail}.</p>
 <h2>Qué datos tratamos</h2>
 <ul>
-<li><strong>No hay registro, formularios ni comentarios</strong> en este sitio y no pedimos datos personales.</li>
+<li>{"Solo hay un formulario: el de suscripción a la newsletter (tu correo electrónico). No hay registro de usuarios ni comentarios." if NL else "<strong>No hay registro, formularios ni comentarios</strong> en este sitio y no pedimos datos personales."}</li>
 <li>Como en cualquier servidor web, el servidor registra de forma automática datos técnicos de cada visita (dirección IP, fecha y hora, página solicitada, navegador).</li>
 <li>Si usas las <strong>reacciones o la encuesta</strong> de una noticia, guardamos solo los totales. Para evitar votos repetidos, el servidor calcula un código irreversible (hash) a partir de tu IP y tu navegador junto con una clave secreta que cambia cada día; ese código se borra a las 48 horas y no se vincula a ninguna identidad.</li>
 <li>Si <strong>votas en el ranking (desarrolladoras, sagas o consolas)</strong>, guardamos tu puntuación (de 1 a 10) junto con un código irreversible (HMAC con clave secreta) calculado solo a partir de tu IP, para permitir un único voto por IP y desarrolladora. Ese código se conserva mientras dure la votación, no se vincula a ninguna identidad y no se muestra públicamente.</li>
@@ -124,10 +129,10 @@ Esto es lo que ocurre entre que un medio publica una noticia y aparece aquí:</p
 <li><strong>Registros del servidor:</strong> seguridad y correcto funcionamiento del sitio. Base: interés legítimo (art. 6.1.f RGPD). Se conservan durante un periodo limitado, con rotación periódica, y se analizan de forma agregada (visitas por página, origen general) con la dirección IP anonimizada, sin cookies ni scripts de seguimiento.</li>
 <li><strong>Votación en rankings:</strong> garantizar un voto por IP y evitar manipulaciones. Base: interés legítimo (art. 6.1.f RGPD). Puedes pedir que se elimine tu código escribiendo a la dirección de contacto.</li>
 <li><strong>Reacciones y encuestas:</strong> impedir votos duplicados y abusos. Base: interés legítimo (art. 6.1.f RGPD). Los códigos se conservan 48 horas.</li>
-<li><strong>Correos que nos envíes:</strong> atender tu consulta. Base: tu consentimiento al escribirnos y el interés legítimo en responderte. Se conservan el tiempo necesario para atenderla.</li>
+{NL_BASE}<li><strong>Correos que nos envíes:</strong> atender tu consulta. Base: tu consentimiento al escribirnos y el interés legítimo en responderte. Se conservan el tiempo necesario para atenderla.</li>
 </ul>
 <h2>Destinatarios</h2>
-<p>No cedemos tus datos a terceros salvo obligación legal. El sitio se aloja en un servidor contratado por el titular y no carga recursos de terceros (tipografías, vídeo e imágenes se sirven desde el propio dominio).</p>
+{NL_DEST}<p>No cedemos tus datos a terceros salvo obligación legal. El sitio se aloja en un servidor contratado por el titular y no carga recursos de terceros (tipografías, vídeo e imágenes se sirven desde el propio dominio).</p>
 <h2>Tus derechos</h2>
 <p>Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a {mail}. Si consideras que no se han atendido, puedes reclamar ante la Agencia Española de Protección de Datos (<a href="https://www.aepd.es" rel="noopener">aepd.es</a>).</p>
 """)

@@ -455,6 +455,14 @@ a,button,summary,[role=button]{cursor:pointer}
 .deals .dact .buy{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;grid-column:auto}
 .btn.sm{padding:.42rem .75rem;font-size:.7rem;border-radius:8px}
 @media(max-width:620px){.slist.deals li{grid-template-columns:2rem 1fr;grid-template-areas:"n m" "p p" "a a"}.deals .dp{justify-content:flex-start;padding-left:2rem}}
+.newsbox{margin:3rem 0 0;border-top:1px solid var(--line);background:linear-gradient(180deg,color-mix(in srgb,var(--blue) 9%,transparent),transparent)}
+.nl{display:grid;grid-template-columns:1fr 1fr;gap:1.6rem 2.4rem;align-items:center;padding:2rem 0}
+.nl h2{margin:0 0 .35rem;font:800 1.3rem var(--head)}.nl p{margin:0;color:var(--mut)}
+.nlf{display:flex;flex-wrap:wrap;gap:.6rem}.nlf input[type=email]{flex:1 1 220px;min-width:0;padding:.75rem .9rem;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--hi);font:400 .95rem var(--body,inherit)}
+.nlf input[type=email]:focus{outline:2px solid var(--cyan);outline-offset:1px}.nlf button{border:0;cursor:pointer}
+.nlc{flex:1 0 100%;font-size:.78rem;color:var(--mut)}.nlc input{margin-right:.4rem}.nlc a{color:var(--cyan)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:720px){.nl{grid-template-columns:1fr}}
 /* reacciones más visibles */
 .react button{padding:.65rem .95rem;font-size:.9rem;position:relative}
 .react button .e{font-size:1.35rem;transition:transform .15s}.react button:hover .e{transform:scale(1.2) rotate(-6deg)}
@@ -535,10 +543,23 @@ def menu_html():
             + ("".join(f'<a href="/{k}/">{e(FREE_PAGES[k][3])}</a>' for k in FREE_PAGES if MENU_FREE.get(k))) +
             '<hr><a href="/sobre-el-sitio/">Cómo funciona</a><a href="/correcciones/">Correcciones</a><a href="/contacto/">Contacto</a></nav></details>')
 
+def news_form(cfg):
+    """Suscripción a la newsletter (MailerLite). Solo aparece si config.json → newsletter_action tiene la URL de acción del formulario."""
+    act = (cfg.get("newsletter_action") or "").strip()
+    if not act.startswith("https://assets.mailerlite.com/"):
+        return ""
+    return (f'<section class="newsbox" aria-labelledby="nl-t"><div class="wrap"><div class="nl"><div><h2 id="nl-t">Resumen semanal por email</h2>'
+            f'<p>Lo más importante de la semana en videojuegos, cada semana en tu correo. Sin spam y te das de baja cuando quieras.</p></div>'
+            f'<form class="nlf" action="{e(act)}" method="post"><label class="sr" for="nl-e">Tu correo electrónico</label>'
+            f'<input id="nl-e" type="email" name="fields[email]" placeholder="tu@correo.com" autocomplete="email" required>'
+            f'<input type="hidden" name="ml-submit" value="1"><input type="hidden" name="anticsrf" value="true">'
+            f'<button class="btn" type="submit">Suscribirme</button>'
+            f'<label class="nlc"><input type="checkbox" required> Acepto recibir la newsletter y la <a href="/privacidad/">política de privacidad</a>.</label></form></div></div></section>')
+
 def foot(cfg, secs=()):
     year = time.strftime("%Y")
     sec = "".join(f'<a href="/{k}/">{e(SECTIONS[k][0])}</a>' for k in secs)
-    return f"""<footer class="site-foot"><div class="wrap"><div class="foot">
+    return news_form(cfg) + f"""<footer class="site-foot"><div class="wrap"><div class="foot">
 <a href="/" aria-label="Inicio"><img src="/assets/img/logo.webp" srcset="/assets/img/logo.webp 1x,/assets/img/logo-2x.webp 2x" width="38" height="56" alt="Kookye Cat" loading="lazy"></a>
 <nav aria-label="Secciones">{sec}</nav>
 <nav aria-label="Pie"><a href="/sobre-el-sitio/">Cómo funciona</a><a href="/mejor-desarrolladora/">Rankings</a><a href="/hoy-en-la-historia/">Efemérides</a><a href="/ofertas-steam/">Ofertas Steam</a><a href="/correcciones/">Correcciones</a><a href="/contacto/">Contacto</a><a href="/aviso-legal/">Aviso legal</a><a href="/privacidad/">Privacidad</a><a href="/cookies/">Cookies</a><a href="/feed.xml">RSS</a></nav></div>
@@ -1624,7 +1645,7 @@ def build(cfg):
     base = cfg["base_url"].rstrip("/")
     per_page = min(cfg.get("per_page", 20), 20)   # tope duro: nunca más de 20 noticias por pantalla
     stories = [dict(r) for r in con.execute("SELECT * FROM stories WHERE status='published' ORDER BY published_at DESC").fetchall()]
-    for d in ("noticias", "archivo", "pagina", "juegos", "estudios") + tuple(SECTIONS) + tuple(STEAM_PAGES) + tuple(FREE_PAGES) + tuple(r["path"] for r in rank_sets()) + ("hoy-en-la-historia", "calendario-lanzamientos", "lanzamientos", "lanzamientos-esta-semana", "resumen-semanal", "mas-esperados"):
+    for d in ("noticias", "archivo", "pagina", "juegos", "estudios") + tuple(SECTIONS) + tuple(STEAM_PAGES) + tuple(FREE_PAGES) + tuple(r["path"] for r in rank_sets()) + ("hoy-en-la-historia", "calendario-lanzamientos", "lanzamientos", "lanzamientos-esta-semana", "resumen-semanal", "mas-esperados", "gracias-newsletter"):
         shutil.rmtree(os.path.join(out, d), ignore_errors=True)
     os.makedirs(os.path.join(out, "noticias"), exist_ok=True)
     css_v = asset_ver_of(CSS)
@@ -1882,6 +1903,10 @@ def build(cfg):
         esp_ok, esp_html = esperados_page(cfg, base, css_v, foot(cfg, live_secs), ig["cal"], ficha_slugs); write(out, "mas-esperados", esp_html)
     else:
         esp_ok = False
+    if cfg.get("newsletter_action"):
+        write(out, "gracias-newsletter", head(cfg, title_tag("Gracias por suscribirte", cfg["site_name"]), "Confirma tu suscripción desde el correo que te hemos enviado.", f"{base}/gracias-newsletter/", css_v=css_v, robots="noindex,follow")
+              + '<main id="main" class="doc"><p class="crumbs"><a href="/">Inicio</a></p><h1>¡Casi listo!</h1><div class="body"><p>Te hemos enviado un correo para confirmar tu suscripción. '
+                'Abre el mensaje y pulsa el botón de confirmar; si no lo ves, mira en la carpeta de spam.</p><p><a class="btn" href="/">Volver al inicio</a></p></div></main>' + foot(cfg, live_secs))
     wk_ok, wk_html = weekly_page(cfg, base, css_v, foot(cfg, live_secs), stories)
     write(out, "resumen-semanal", wk_html)
     cal_html = calendario_page(cfg, base, css_v, foot(cfg, live_secs), ig["cal"], ficha_slugs)
