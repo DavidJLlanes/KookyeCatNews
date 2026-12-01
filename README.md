@@ -175,3 +175,10 @@ Votación de 1 a 10 a las 20 desarrolladoras de `devs.json`, accesible desde el 
 ### OpenCritic (vía RapidAPI)
 - `opencritic.py` (clave en `/etc/gamenews.env` → `OPENCRITIC_RAPIDAPI_KEY`; opcional `OPENCRITIC_RAPIDAPI_HOST` y `OPENCRITIC_MAX_CALLS_DAY`, 20 por defecto). Guarda en `data/opencritic.json` las listas «populares» y «recién lanzados» (cada 12 h) y busca por nombre los juegos de las últimas noticias (máx. 3 por ejecución, caché de 30 días). Un 401/403/429 detiene las llamadas hasta el día siguiente.
 - Muestra la nota en las fichas (cuadro «Nota de la crítica») y en la página `/mejor-valorados-critica/`.
+
+## Lanzamientos, resumen semanal, clics y estadísticas
+- `/lanzamientos-esta-semana/` y `/lanzamientos/<mes>-<año>/`: se generan solos desde el calendario de IGDB; `data/cal_hist.json` conserva los meses pasados (archivo). Solo se indexan con ≥3 juegos.
+- Fichas de juego: botón «Añadir al calendario» (`/juegos/<slug>/lanzamiento.ics`).
+- `/resumen-semanal/`: noticias más votadas de 7 días (sin IA).
+- Clics de compra: `POST /api/c` guarda solo (día, página, tienda) en `interact.db` (tabla `aff`), sin datos del visitante.
+- `python3 stats.py`: noticias, coste de IA (`data/llm_usage.jsonl`), frescura de datos y clics. `python3 stats.py review 5`: muestra aleatoria para revisar a mano cada semana (anti «contenido a escala»).

@@ -38,3 +38,6 @@ Steam sin IA (ofertas, más vendidos, próximos), estudios, imagen del podio, ra
 
 ## Cada mes
 - Actualizar `prime.json` con los juegos de Prime Gaming del mes (Amazon Luna) y hacer commit + `deploy/update.sh`.
+
+## Revisión semanal (rutina tuya, 5 min)
+Ejecuta `python3 stats.py review 5`, abre esas noticias, compáralas con sus fuentes y, si alguna falla, `python3 run.py unpublish <slug>`. Ajusta `PRICES` en stats.py a tus tarifas reales.

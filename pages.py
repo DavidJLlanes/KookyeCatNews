@@ -55,6 +55,9 @@ Esto es lo que ocurre entre que un medio publica una noticia y aparece aquí:</p
 <li>Los temas sensibles (fallecimientos, demandas, acoso, despidos…) no se publican automáticamente.</li>
 <li>Si ves un fallo, <a href="/correcciones/">dínoslo</a> y lo corregimos o retiramos.</li>
 </ul>
+<h2>Control de calidad y responsable editorial</h2>
+<p>El sitio lo dirige {E["titular"]}. Aunque la redacción es automática, el control no lo es: cada semana se revisa a mano una muestra aleatoria de noticias publicadas, se contrastan con sus fuentes y se corrigen o retiran las que fallan. Además, el sistema descarta por sí solo las noticias cuya verificación no supera los controles y las que tratan temas sensibles.</p>
+<p>Las páginas de lanzamientos, calendario y fichas usan datos de IGDB y de las tiendas; el resumen semanal se compone con las noticias más votadas por los lectores. Los enlaces de compra pueden ser de afiliado y se marcan como tales; contamos sus clics de forma anónima, sin cookies ni datos personales, solo para saber qué páginas son útiles.</p>
 <h2>Fuentes que vigilamos</h2>
 <ul class="cols">{lista}</ul>
 <p class="mut">No estamos afiliados a ninguno de estos medios. Sus marcas y contenidos pertenecen a sus respectivos titulares.</p>

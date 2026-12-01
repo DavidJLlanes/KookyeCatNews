@@ -25,6 +25,7 @@ def idb():
     CREATE TABLE IF NOT EXISTS daily(day TEXT, slug TEXT, n INTEGER DEFAULT 0, PRIMARY KEY(day,slug));
     CREATE TABLE IF NOT EXISTS seen(h TEXT, slug TEXT, k TEXT, t INTEGER, PRIMARY KEY(h,slug,k));
     CREATE TABLE IF NOT EXISTS pvotes(h TEXT, slug TEXT, PRIMARY KEY(h,slug));
+    CREATE TABLE IF NOT EXISTS aff(day TEXT, path TEXT, store TEXT, n INTEGER DEFAULT 0, PRIMARY KEY(day,path,store));
     CREATE TABLE IF NOT EXISTS devvotes(h TEXT, dev TEXT, score INTEGER, t INTEGER, PRIMARY KEY(h,dev));""")
     return con
 
@@ -183,7 +184,32 @@ class H(BaseHTTPRequestHandler):
                 self.send(200, out)
             finally:
                 con.close()
+    def aff_click(self):
+        """Contador anónimo de clics en enlaces de compra: solo (día, página, tienda) → n. No se guarda IP, hash ni nada del visitante."""
+        org = self.headers.get("Origin")
+        if org and urlparse(org).netloc not in HOSTS:
+            return self.send(404, {"error": "no"})
+        if self.limited("c" + self.who()): return self.send(429, {"error": "demasiadas peticiones"})
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > 300: raise ValueError
+            body = json.loads(self.rfile.read(n) or b"{}")
+        except Exception:
+            return self.send(400, {"error": "petición no válida"})
+        path, store = str(body.get("p") or ""), str(body.get("s") or "")
+        if not re.match(r"^/[a-z0-9/_-]{0,150}$", path) or store not in ("ig", "am", "otro"):
+            return self.send(400, {"error": "no válido"})
+        with LOCK:
+            con = idb()
+            try:
+                con.execute("INSERT INTO aff VALUES(?,?,?,1) ON CONFLICT(day,path,store) DO UPDATE SET n=n+1", (time.strftime("%Y-%m-%d", time.gmtime()), path, store))
+                con.commit()
+            finally:
+                con.close()
+        self.send(200, {"ok": 1})
     def do_POST(self):
+        if urlparse(self.path).path.rstrip("/") == "/api/c":
+            return self.aff_click()
         rr = self.rank_route()
         if rr and rr[1]:
             return self.dev_vote(rr[0])

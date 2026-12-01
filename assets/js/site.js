@@ -83,6 +83,14 @@
     d.addEventListener('scroll', hide, { passive: true });
   })();
 
+
+  /* clics en enlaces de compra: contador anónimo por página y tienda (sin cookies ni identificadores) */
+  d.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[rel~="sponsored"]'); if (!a || !navigator.sendBeacon) return;
+    var s = a.classList.contains('ig') ? 'ig' : a.classList.contains('am') ? 'am' : 'otro';
+    try { navigator.sendBeacon('/api/c', new Blob([JSON.stringify({ p: location.pathname, s: s })], { type: 'application/json' })); } catch (x) {}
+  });
+
   /* menú hamburguesa: se cierra con Esc, al pulsar fuera o al elegir un enlace */
   var menu = $('#menu');
   if (menu) {
