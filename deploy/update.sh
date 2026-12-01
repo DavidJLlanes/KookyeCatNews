@@ -15,6 +15,7 @@ if [ "$OLD" != "$NEW" ]; then
   ( set -a; [ -f /etc/gamenews.env ] && . /etc/gamenews.env; set +a; venv/bin/python -c "import igdb;from db import load_config;igdb.refresh(load_config())" ) || true   # calendario IGDB si hay credenciales
   ( set -a; [ -f /etc/gamenews.env ] && . /etc/gamenews.env; set +a; venv/bin/python -c "import freeapis;from db import load_config;freeapis.refresh(load_config())" ) || true   # juegos gratis, free to play, Twitch y jugadores de Steam
   ( set -a; [ -f /etc/gamenews.env ] && . /etc/gamenews.env; set +a; venv/bin/python -c "import opencritic;from db import load_config;opencritic.refresh(load_config())" ) || true   # notas de OpenCritic (listas; respeta el tope diario)
+  ( set -a; [ -f /etc/gamenews.env ] && . /etc/gamenews.env; set +a; venv/bin/python -c "import itad;from db import load_config;itad.refresh(load_config())" ) || true   # mínimos históricos (IsThereAnyDeal, si hay clave)
   venv/bin/python publish.py
 fi
 # Si cambió la configuración de Nginx de la web, se valida y se recarga (sin tocar nada si nginx -t falla)

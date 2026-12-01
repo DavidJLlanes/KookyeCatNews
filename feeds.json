@@ -100,6 +100,36 @@
       "name": "Steam News",
       "url": "https://store.steampowered.com/feeds/news.xml",
       "official": true
+    },
+    {
+      "name": "Counter-Strike 2 (Steam)",
+      "url": "https://store.steampowered.com/feeds/news/app/730/",
+      "official": true
+    },
+    {
+      "name": "Dota 2 (Steam)",
+      "url": "https://store.steampowered.com/feeds/news/app/570/",
+      "official": true
+    },
+    {
+      "name": "Helldivers 2 (Steam)",
+      "url": "https://store.steampowered.com/feeds/news/app/553850/",
+      "official": true
+    },
+    {
+      "name": "Baldur's Gate 3 (Steam)",
+      "url": "https://store.steampowered.com/feeds/news/app/1086940/",
+      "official": true
+    },
+    {
+      "name": "Path of Exile 2 (Steam)",
+      "url": "https://store.steampowered.com/feeds/news/app/2694490/",
+      "official": true
+    },
+    {
+      "name": "Marvel Rivals (Steam)",
+      "url": "https://store.steampowered.com/feeds/news/app/2767030/",
+      "official": true
     }
   ]
 }

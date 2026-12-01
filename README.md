@@ -182,3 +182,10 @@ Votación de 1 a 10 a las 20 desarrolladoras de `devs.json`, accesible desde el 
 - `/resumen-semanal/`: noticias más votadas de 7 días (sin IA).
 - Clics de compra: `POST /api/c` guarda solo (día, página, tienda) en `interact.db` (tabla `aff`), sin datos del visitante.
 - `python3 stats.py`: noticias, coste de IA (`data/llm_usage.jsonl`), frescura de datos y clics. `python3 stats.py review 5`: muestra aleatoria para revisar a mano cada semana (anti «contenido a escala»).
+
+## Mínimos históricos, «Lo quiero», FAQ y parches
+- `/minimos-historicos/`: ofertas de PC que están en su mínimo histórico (IsThereAnyDeal). Necesita `ITAD_API_KEY` en `/etc/gamenews.env` (clave gratuita en isthereanydeal.com/apps). Se guarda en `data/deals.json`; si el formato cambiara: `venv/bin/python itad.py test`.
+- Fichas de juego: botón «Lo quiero» (un voto por persona, `POST /api/w/<slug>`), cuenta atrás en lenguaje natural y preguntas frecuentes (con FAQPage). `/mas-esperados/` ordena los próximos lanzamientos por votos (se indexa con ≥5 juegos votados).
+- Páginas de estudio: próximos lanzamientos (IGDB) y nota media de la crítica (OpenCritic) de sus juegos.
+- Parches: feeds oficiales de Steam News de 6 juegos en `feeds.json` (fuente oficial → se publica con una sola fuente). Para quitar alguno, bórralo de `feeds.json`.
+- `healthcheck.sh` avisa si algún `data/*.json` lleva más de 48 h sin actualizarse.

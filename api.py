@@ -25,6 +25,7 @@ def idb():
     CREATE TABLE IF NOT EXISTS daily(day TEXT, slug TEXT, n INTEGER DEFAULT 0, PRIMARY KEY(day,slug));
     CREATE TABLE IF NOT EXISTS seen(h TEXT, slug TEXT, k TEXT, t INTEGER, PRIMARY KEY(h,slug,k));
     CREATE TABLE IF NOT EXISTS pvotes(h TEXT, slug TEXT, PRIMARY KEY(h,slug));
+    CREATE TABLE IF NOT EXISTS want(slug TEXT, h TEXT, t INTEGER, PRIMARY KEY(slug,h));
     CREATE TABLE IF NOT EXISTS aff(day TEXT, path TEXT, store TEXT, n INTEGER DEFAULT 0, PRIMARY KEY(day,path,store));
     CREATE TABLE IF NOT EXISTS devvotes(h TEXT, dev TEXT, score INTEGER, t INTEGER, PRIMARY KEY(h,dev));""")
     return con
@@ -145,6 +146,8 @@ class H(BaseHTTPRequestHandler):
             return m.group(1), bool(m.group(2))
         return None
     def do_GET(self):
+        if urlparse(self.path).path.startswith("/api/w/"):
+            return self.want()
         rr = self.rank_route()
         if rr and not rr[1]:
             with LOCK:
@@ -184,6 +187,32 @@ class H(BaseHTTPRequestHandler):
                 self.send(200, out)
             finally:
                 con.close()
+    def want(self):
+        """«Lo quiero»: un voto por persona y juego (HMAC de la IP, sin guardar la IP). GET → {n, mine}; POST {on} → igual."""
+        m = re.match(r"^/api/w/([a-z0-9-]{1,80})/?$", urlparse(self.path).path)
+        if not m: return self.send(404, {"error": "no"})
+        org = self.headers.get("Origin")
+        if org and urlparse(org).netloc not in HOSTS: return self.send(404, {"error": "no"})
+        slug, h = m.group(1), self.dev_who()
+        if self.limited("w" + h): return self.send(429, {"error": "demasiadas peticiones"})
+        on = None
+        if self.command == "POST":
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                if n > 100: raise ValueError
+                on = bool(json.loads(self.rfile.read(n) or b"{}").get("on"))
+            except Exception:
+                return self.send(400, {"error": "petición no válida"})
+        with LOCK:
+            con = idb()
+            try:
+                if on is True: con.execute("INSERT OR IGNORE INTO want VALUES(?,?,?)", (slug, h, int(time.time())))
+                elif on is False: con.execute("DELETE FROM want WHERE slug=? AND h=?", (slug, h))
+                con.commit()
+                self.send(200, {"n": con.execute("SELECT COUNT(*) FROM want WHERE slug=?", (slug,)).fetchone()[0],
+                                "mine": bool(con.execute("SELECT 1 FROM want WHERE slug=? AND h=?", (slug, h)).fetchone())})
+            finally:
+                con.close()
     def aff_click(self):
         """Contador anónimo de clics en enlaces de compra: solo (día, página, tienda) → n. No se guarda IP, hash ni nada del visitante."""
         org = self.headers.get("Origin")
@@ -208,6 +237,8 @@ class H(BaseHTTPRequestHandler):
                 con.close()
         self.send(200, {"ok": 1})
     def do_POST(self):
+        if urlparse(self.path).path.startswith("/api/w/"):
+            return self.want()
         if urlparse(self.path).path.rstrip("/") == "/api/c":
             return self.aff_click()
         rr = self.rank_route()

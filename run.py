@@ -96,6 +96,11 @@ def main():
     except Exception as ex:
         print("[free]", ex)
     try:
+        import itad
+        itad.refresh(cfg)         # mínimos históricos de precio (solo si hay ITAD_API_KEY)
+    except Exception as ex:
+        print("[itad]", ex)
+    try:
         import opencritic, sqlite3 as _sq
         if opencritic.key():
             _c = _sq.connect(cfg["db_path"])

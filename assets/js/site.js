@@ -91,6 +91,20 @@
     try { navigator.sendBeacon('/api/c', new Blob([JSON.stringify({ p: location.pathname, s: s })], { type: 'application/json' })); } catch (x) {}
   });
 
+
+  /* «Lo quiero» en las fichas: un voto por persona, sin cookies */
+  (function () {
+    var b = d.querySelector('.want'); if (!b) return;
+    var u = '/api/w/' + encodeURIComponent(b.dataset.slug), n = b.querySelector('b');
+    function paint(r) { n.textContent = r.n; b.setAttribute('aria-pressed', r.mine ? 'true' : 'false'); b.hidden = false; }
+    function call(body) {
+      return fetch(u, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, credentials: 'omit' })
+        .then(function (r) { if (!r.ok) throw 0; return r.json(); });
+    }
+    b.addEventListener('click', function () { call({ on: b.getAttribute('aria-pressed') !== 'true' }).then(paint).catch(function () {}); });
+    call().then(paint).catch(function () {});
+  })();
+
   /* menú hamburguesa: se cierra con Esc, al pulsar fuera o al elegir un enlace */
   var menu = $('#menu');
   if (menu) {

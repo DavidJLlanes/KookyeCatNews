@@ -16,6 +16,12 @@ if [ -f "$SITE/data/gamenews.db" ]; then
   H=$(( ($(date +%s) - ${LAST:-0}) / 3600 ))
   [ "$H" -ge 12 ] && PROBLEMS+=("Llevan $H h sin publicarse noticias nuevas")
 fi
+# datos externos: si un archivo existe pero lleva más de 48 h sin actualizarse, la sección que lo usa se vaciará
+for F in steam.json igdb.json free.json opencritic.json deals.json; do
+  [ -f "$SITE/data/$F" ] || continue
+  A=$(( ($(date +%s) - $(stat -c %Y "$SITE/data/$F")) / 3600 ))
+  [ "$A" -ge 48 ] && PROBLEMS+=("data/$F lleva $A h sin actualizarse (revisa la clave de API o ejecuta deploy/update.sh)")
+done
 systemctl is-active --quiet gamenews-api || PROBLEMS+=("El servicio gamenews-api no está activo")
 CODE=$(curl -s -o /dev/null -m 10 -w '%{http_code}' https://kookyecat.es/ || echo 000)
 [ "$CODE" = "200" ] || PROBLEMS+=("https://kookyecat.es/ responde HTTP $CODE")

@@ -445,6 +445,7 @@ a,button,summary,[role=button]{cursor:pointer}
 .calist.rel li{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem 1rem}.calist.rel li a{font:700 1rem var(--head);color:var(--hi);text-decoration:none}.calist.rel li a:hover{color:var(--cyan)}.calist.rel li span{color:var(--mut);font:400 .8rem var(--mono)}
 .btn.ghost{background:transparent;color:var(--hi);border:1px solid var(--line);box-shadow:none;border-radius:10px}.btn.ghost:hover{border-color:var(--cyan);box-shadow:none;transform:translateY(-2px)}
 .icsrow{margin:.6rem 0 1rem}
+.faq{margin:1.6rem 0}.faq h2{font-size:1.15rem;margin:0 0 .6rem}.faq h3{font-size:.98rem;margin:1rem 0 .2rem}.faq p{margin:0;color:var(--mut)}
 /* reacciones más visibles */
 .react button{padding:.65rem .95rem;font-size:.9rem;position:relative}
 .react button .e{font-size:1.35rem;transition:transform .15s}.react button:hover .e{transform:scale(1.2) rotate(-6deg)}
@@ -914,6 +915,8 @@ FREE_PAGES = {
                                 "Los juegos populares y recién lanzados con mejor nota media de la crítica especializada, según OpenCritic.", "Mejor valorados"),
     "mejor-valorados-mes": ("Mejores juegos del mes según la crítica: lanzamientos recientes mejor valorados", "Mejor valorados <span>del mes</span>",
                             "Los juegos lanzados recientemente con mejor nota media de la crítica especializada, según OpenCritic.", "Mejores del mes"),
+    "minimos-historicos": ("Juegos en su precio más bajo de la historia: ofertas ahora mismo", "Juegos en su <span>mínimo histórico</span>",
+                           "Juegos de PC que ahora mismo están a su precio más bajo de siempre, con el descuento y la tienda donde se encuentran.", "Mínimos históricos"),
     "jugadores-steam-ahora": ("Jugadores en Steam ahora mismo: los juegos más jugados", "Jugadores en <span>Steam</span> ahora",
                               "Cuánta gente está jugando ahora mismo a los juegos destacados de Steam, ordenados de más a menos jugadores.", "Jugadores en Steam"),
 }
@@ -959,6 +962,17 @@ def _oc_best(cfg, only=None):
     except Exception:
         return [], 0
 
+def _deals(cfg):
+    try:
+        import itad
+        d = itad.load(cfg)
+        return d.get("v") or [], d.get("t", 0)
+    except Exception:
+        return [], 0
+
+def eur(x):
+    return f"{x:.2f}".replace(".", ",") + " €"
+
 def oc_url(x):
     return f'https://opencritic.com/game/{x["id"]}/{seo.slugify(x["name"])}'
 
@@ -986,6 +1000,7 @@ def free_avail(cfg):
             "twitch-mas-vistos": len((v["twitch"] or {}).get("games", [])) >= 5,
             "mejor-valorados-critica": len(_oc_best(cfg)[0]) >= 5,
             "mejor-valorados-mes": len(_oc_best(cfg, "recent")[0]) >= 5,
+            "minimos-historicos": len(_deals(cfg)[0]) >= 5,
             "jugadores-steam-ahora": len(v["players"] or []) >= 5}
 
 def free_page(cfg, base, css_v, foot_html, slug, avail):
@@ -1048,6 +1063,16 @@ def free_page(cfg, base, css_v, foot_html, slug, avail):
         note = ('Notas medias de la crítica especializada según <a href="https://opencritic.com/" target="_blank" rel="noopener">OpenCritic</a>, sobre los juegos ' + ('recién lanzados' if mes else 'populares y recién lanzados') + '. '
                 'La nota va de 0 a 100. ' + aff + 'OpenCritic y los nombres de los juegos son marcas de sus titulares.')
         names = [x["name"] for x in top]
+    elif slug == "minimos-historicos":
+        dl, stamp = _deals(cfg)
+        dl = dl[:30]
+        intro = f'La mayor rebaja que está en su mínimo histórico es {dl[0]["title"]}, con un {dl[0]["cut"]} % de descuento ({eur(dl[0]["price"])}).' if dl else ""
+        body = '<ol class="slist">' + "".join(li(i, e(x["title"]),
+                                              f'<b>{eur(x["price"])}</b> <small><s>{eur(x["regular"])}</s> · −{x["cut"]} %' + (f' · {e(x["shop"])}' if x["shop"] else "") + '</small>',
+                                              (f'<a class="b" href="https://isthereanydeal.com/game/{e(x["slug"])}/info/" target="_blank" rel="nofollow noopener noreferrer">Ver precios</a>' if x["slug"] else "") + buy_links(cfg, x["title"])) for i, x in enumerate(dl, 1)) + "</ol>"
+        note = ('Precios en euros según <a href="https://isthereanydeal.com/" target="_blank" rel="noopener">IsThereAnyDeal</a>, que compara tiendas de PC. «Mínimo histórico» significa que el precio actual no ha sido más bajo en esa tienda desde que hay registro. '
+                'Las ofertas cambian y pueden terminar sin aviso: confirma el precio en la tienda. ' + aff + 'Las marcas pertenecen a sus titulares.')
+        names = [x["title"] for x in dl]
     else:
         pl = v["players"] or []; stamp = ts.get("players")
         intro = f'{pl[0]["name"]} lidera ahora mismo los juegos destacados de Steam, con {miles(pl[0]["players"])} jugadores conectados.' if pl else ""
@@ -1121,8 +1146,33 @@ def efemerides_page(cfg, base, css_v, foot_html):
 IGDB_NOTE = "Datos de IGDB.com. Las fechas pueden cambiar; confirma siempre en la fuente oficial."
 
 def ics_btn(slug, ts):
-    return (f'<p class="icsrow"><a class="btn ghost" href="/juegos/{e(slug)}/lanzamiento.ics" download>📅 Añadir al calendario</a></p>'
+    want = (f'<button type="button" class="btn ghost want" data-slug="{e(slug)}" aria-pressed="false" hidden>⭐ Lo quiero <b>0</b></button> '
             if slug and ts and ts >= time.time() - 86400 else "")
+    return want + (f'<p class="icsrow"><a class="btn ghost" href="/juegos/{e(slug)}/lanzamiento.ics" download>📅 Añadir al calendario</a></p>'
+            if slug and ts and ts >= time.time() - 86400 else "")
+
+def want_counts(cfg):
+    import sqlite3
+    path = os.path.join(os.path.dirname(cfg["db_path"]) or ".", "interact.db")
+    if not os.path.exists(path): return {}
+    try:
+        c = sqlite3.connect(path); r = dict(c.execute("SELECT slug,COUNT(*) FROM want GROUP BY slug").fetchall()); c.close(); return r
+    except Exception:
+        return {}
+
+def esperados_page(cfg, base, css_v, foot_html, cal, slugs):
+    """Ranking de lanzamientos próximos por votos «Lo quiero» de los lectores."""
+    w = want_counts(cfg)
+    items = sorted(((w[seo.slugify(g["name"])], g) for g in cal_items(cal) if w.get(seo.slugify(g["name"]))), key=lambda x: (-x[0], x[1]["ts"]))[:15]
+    ok = len(items) >= 5; url = f"{base}/mas-esperados/"
+    rows = "".join(f'<li><span class="rk">{i}</span><span class="cn"><a href="/juegos/{seo.slugify(g["name"])}/">{e(g["name"])}</a><small>{e(fecha_larga(g["ts"])[0])}</small></span><b>{n} <small>votos</small></b></li>'
+                   for i, (n, g) in enumerate(items, 1))
+    lead = "Los próximos lanzamientos que más esperan los lectores, ordenados por votos. Vota en la ficha de cada juego."
+    body = (f'<main id="main" class="steampage"><section class="dhero"><div class="wrap"><span class="eyebrow">Votación de los lectores</span><h1>Los juegos más <span>esperados</span></h1><p class="dlead">{e(lead)}</p></div></section>'
+            f'<div class="wrap">' + (f'<ol class="slist">{rows}</ol>' if ok else '<p class="note">Todavía hay pocos votos. Entra en la ficha de un juego que aún no ha salido y pulsa «Lo quiero».</p>')
+            + '<nav class="stnav" aria-label="Más"><a href="/calendario-lanzamientos/">Calendario de lanzamientos</a><a href="/lanzamientos-esta-semana/">Esta semana</a></nav></div></main>')
+    return ok, head(cfg, title_tag("Los juegos más esperados: ranking de los lectores", cfg["site_name"]), lead, url, css_v=css_v,
+                    robots=(ROBOTS_OK if ok else "noindex,follow")) + body + foot_html
 
 def ics_text(g, url, base):
     """Evento de día completo con la fecha de lanzamiento (.ics, RFC 5545)."""
@@ -1156,7 +1206,24 @@ def ficha_html(info, ics_slug=None):
     if info.get("dev"): rows.append(("Estudio", ", ".join(info["dev"])))
     if info.get("pub"): rows.append(("Editora", ", ".join(info["pub"])))
     if len(rows) < 2: return ""
-    return ('<dl class="ficha">' + "".join(f"<div><dt>{k}</dt><dd>{e(v)}</dd></div>" for k, v in rows) + f'</dl><p class="note">{e(IGDB_NOTE)}</p>' + ics_btn(ics_slug, info.get("ts")))
+    nm = info.get("name") or ""; faq = []
+    if nm and info.get("ts"):
+        days = int((info["ts"] - time.time()) // 86400) + 1
+        when = f"{d.day} de {MESES[d.month - 1]} de {d.year}"
+        if days > 1: ans = f"{nm} sale el {when}, dentro de {days} días."
+        elif days == 1: ans = f"{nm} sale mañana, {when}."
+        elif info["ts"] >= time.time() - 86400: ans = f"{nm} sale hoy, {when}."
+        else: ans = f"{nm} salió el {when}."
+        faq.append((f"¿Cuándo sale {nm}?" if info["ts"] >= time.time() - 86400 else f"¿Cuándo salió {nm}?", ans))
+    if nm and info.get("plats"): faq.append((f"¿En qué plataformas está {nm}?", f"{nm} está disponible en {', '.join(info['plats'][:8])}."))
+    if nm and info.get("dev"): faq.append((f"¿Quién desarrolla {nm}?", f"{nm} lo desarrolla {', '.join(info['dev'])}" + (f" y lo publica {', '.join(info['pub'])}." if info.get("pub") else ".")))
+    if nm and info.get("genres"): faq.append((f"¿De qué género es {nm}?", f"{nm} es un juego de {', '.join(info['genres'][:3]).lower()}."))
+    faq_html = ""
+    if len(faq) >= 2:
+        faq_html = ('<section class="faq"><h2>Preguntas frecuentes</h2>' + "".join(f"<h3>{e(q)}</h3><p>{e(a)}</p>" for q, a in faq) + "</section>"
+                    + seo.ld({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+                        {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}))
+    return ('<dl class="ficha">' + "".join(f"<div><dt>{k}</dt><dd>{e(v)}</dd></div>" for k, v in rows) + f'</dl><p class="note">{e(IGDB_NOTE)}</p>' + ics_btn(ics_slug, info.get("ts")) + faq_html)
 
 def cal_items(cal):
     return sorted((g for g in cal if g.get("ts") and g["ts"] >= time.time() - 86400), key=lambda g: g["ts"])
@@ -1342,7 +1409,7 @@ def lanz_pages(cfg, base, css_v, foot_html, out, hist, slugs):
     nm = ", ".join(g["name"] for g in wk[:3])
     ok, html_ = lanz_page(cfg, base, css_v, foot_html, "lanzamientos-esta-semana", f"Juegos que salen esta semana: lanzamientos del {rango}",
                           "Juegos que salen <span>esta semana</span>", f"Los lanzamientos de videojuegos del {rango}, con fecha y plataformas.", f"Semana del {rango}", wk, slugs,
-                          [cal_link] + [(f"{MESES[m - 1].capitalize()} {y}", f"/lanzamientos/{month_slug(y, m)}/") for (y, m) in months[-3:]],
+                          [cal_link, ("Más esperados por los lectores", "/mas-esperados/")] + [(f"{MESES[m - 1].capitalize()} {y}", f"/lanzamientos/{month_slug(y, m)}/") for (y, m) in months[-3:]],
                           desc=(f"{len(wk)} juegos salen del {rango}: {nm}" + (" y más." if len(wk) > 3 else ".") + " Fechas y plataformas.") if wk else None)
     write(out, "lanzamientos-esta-semana", html_)
     if ok: paths.append("lanzamientos-esta-semana")
@@ -1380,14 +1447,36 @@ def dev_stories(d, stories):
     pats = [re.compile(r"(?<![\w])" + re.escape(n) + r"(?![\w])", re.I) for n in names]
     return [s for s in stories if any(p.search(s["title"] + " " + s["dek"]) for p in pats)]
 
-def studio_page(cfg, base, css_v, foot_html, d, found):
+def studio_extra(cfg, d, found, cal):
+    """Resumen del estudio: próximos lanzamientos (IGDB) y nota media de la crítica de sus juegos con noticias (OpenCritic)."""
+    from datetime import datetime, timezone
+    names = [d["name"].lower()] + [k.lower() for k in d.get("known") or []]
+    up = [g for g in cal if g.get("ts") and g["ts"] >= time.time() - 86400 and any(x.lower() in names for x in g.get("dev", []) + g.get("pub", []))][:6]
+    scored, seen = [], set()
+    for st in found:
+        for gname in st.get("game_list", []):
+            k = seo.slugify(gname)
+            if k in seen: continue
+            seen.add(k); en = oc_entry(cfg, gname)
+            if en: scored.append((gname, en))
+    out = ""
+    if up:
+        out += '<h2 class="sec-t">Próximos lanzamientos</h2><ul class="calist">' + "".join(
+            f'<li><span class="cd">{datetime.fromtimestamp(g["ts"], timezone.utc).day} {MESES[datetime.fromtimestamp(g["ts"], timezone.utc).month - 1][:3]}</span><span class="cn">{e(g["name"])}<small>{e(", ".join(g.get("plats", [])[:4]))}</small></span></li>' for g in up) + "</ul>"
+    if scored:
+        avg = round(sum(en["score"] for _, en in scored) / len(scored))
+        out += (f'<h2 class="sec-t">Nota de la crítica</h2><p class="sintro">Nota media de sus juegos de los que hemos hablado: <b>{avg}</b> sobre 100 ({len(scored)} juegos, según OpenCritic).</p><ul class="calist">'
+                + "".join(f'<li><span class="cd">{en["score"]}</span><span class="cn"><a href="{e(oc_url(en))}" target="_blank" rel="nofollow noopener noreferrer">{e(n)}</a><small>{tier_es(en["tier"]) if en.get("tier") else ""}</small></span></li>' for n, en in scored[:8]) + "</ul>")
+    return f'<div class="wrap">{out}</div>' if out else ""
+
+def studio_page(cfg, base, css_v, foot_html, d, found, cal=()):
     url = f"{base}/estudios/{d['slug']}/"
     cards = "".join(card(s, i, s["pics"], eager=(i < 2)) for i, s in enumerate(found[:12]))
     desc = (f"Noticias de videojuegos sobre {d['name']} ({d['country']}): {', '.join(d['known'][:3])}. Lo último y la votación de los lectores.")
     body = (f'<main id="main" class="devpage"><section class="dhero" style="--h:{d["hue"]}"><div class="wrap">{dev_emblem(d)}'
             f'<h1>{e(d["name"])}</h1><p class="dlead">{d["flag"]} {e(d["country"])} · {e(" · ".join(d["known"]))}</p>'
             f'<p><a class="dpromo-lnk" href="/mejor-desarrolladora/#d-{d["slug"]}">Puntúa a {e(d["name"])} en el ranking →</a></p></div></section>'
-            f'<div class="wrap"><h2 class="sec-t">Últimas noticias sobre {e(d["name"])}</h2><div class="grid">{cards}</div></div></main>')
+            f'<div class="wrap"><h2 class="sec-t">Últimas noticias sobre {e(d["name"])}</h2><div class="grid">{cards}</div></div>{studio_extra(cfg, d, found, cal)}</main>')
     return head(cfg, title_tag(f"{d['name']}: noticias y valoración de los lectores", cfg["site_name"]), desc, url,
                 css_v=css_v, robots=ROBOTS_OK) + body + foot_html
 
@@ -1522,7 +1611,7 @@ def build(cfg):
     base = cfg["base_url"].rstrip("/")
     per_page = min(cfg.get("per_page", 20), 20)   # tope duro: nunca más de 20 noticias por pantalla
     stories = [dict(r) for r in con.execute("SELECT * FROM stories WHERE status='published' ORDER BY published_at DESC").fetchall()]
-    for d in ("noticias", "archivo", "pagina", "juegos", "estudios") + tuple(SECTIONS) + tuple(STEAM_PAGES) + tuple(FREE_PAGES) + tuple(r["path"] for r in rank_sets()) + ("hoy-en-la-historia", "calendario-lanzamientos", "lanzamientos", "lanzamientos-esta-semana", "resumen-semanal"):
+    for d in ("noticias", "archivo", "pagina", "juegos", "estudios") + tuple(SECTIONS) + tuple(STEAM_PAGES) + tuple(FREE_PAGES) + tuple(r["path"] for r in rank_sets()) + ("hoy-en-la-historia", "calendario-lanzamientos", "lanzamientos", "lanzamientos-esta-semana", "resumen-semanal", "mas-esperados"):
         shutil.rmtree(os.path.join(out, d), ignore_errors=True)
     os.makedirs(os.path.join(out, "noticias"), exist_ok=True)
     css_v = asset_ver_of(CSS)
@@ -1776,6 +1865,10 @@ def build(cfg):
     for g in cal_items(ig["cal"]):
         write_ics(out, base, seo.slugify(g["name"]), g)
     lanz_ok = lanz_pages(cfg, base, css_v, foot(cfg, live_secs), out, cal_hist(cfg, ig["cal"]), ficha_slugs) if MENU_CAL else []
+    if MENU_CAL:
+        esp_ok, esp_html = esperados_page(cfg, base, css_v, foot(cfg, live_secs), ig["cal"], ficha_slugs); write(out, "mas-esperados", esp_html)
+    else:
+        esp_ok = False
     wk_ok, wk_html = weekly_page(cfg, base, css_v, foot(cfg, live_secs), stories)
     write(out, "resumen-semanal", wk_html)
     cal_html = calendario_page(cfg, base, css_v, foot(cfg, live_secs), ig["cal"], ficha_slugs)
@@ -1799,7 +1892,7 @@ def build(cfg):
     for d in devs_all:
         found = dev_stories(d, stories)
         if found:
-            write(out, f"estudios/{d['slug']}", studio_page(cfg, base, css_v, foot(cfg, live_secs), d, found)); studio_ok.append(d["slug"])
+            write(out, f"estudios/{d['slug']}", studio_page(cfg, base, css_v, foot(cfg, live_secs), d, found, ig["cal"])); studio_ok.append(d["slug"])
     with open(os.path.join(out, "404.html"), "w", encoding="utf-8") as f:
         f.write(head(cfg, f"Página no encontrada | {cfg['site_name']}", "La página que buscas no existe o ha sido retirada.", base + "/404.html",
                      robots="noindex,follow", css_v=css_v)
@@ -1835,7 +1928,7 @@ def build(cfg):
     ent += [(f"{base}/juegos/{k}/", time.strftime("%Y-%m-%d", time.localtime(v["stories"][0]["published_at"])), []) for k, v in game_ok.items()]
     ent += [(f"{base}/{sl}/", None, []) for sl in pages] + [(f"{base}/{rs['path']}/", None, []) for rs in rsets_] + ([(f"{base}/hoy-en-la-historia/", None, [])] if efe else []) + ([(f"{base}/calendario-lanzamientos/", None, [])] if cal_html else [])
     ent += [(f"{base}/{sl}/", None, []) for sl in steam_ok + free_ok] + [(f"{base}/estudios/{sl}/", None, []) for sl in studio_ok]
-    ent += [(f"{base}/{p}/", None, []) for p in lanz_ok] + ([(f"{base}/resumen-semanal/", None, [])] if wk_ok else [])
+    ent += [(f"{base}/{p}/", None, []) for p in lanz_ok] + ([(f"{base}/resumen-semanal/", None, [])] if wk_ok else []) + ([(f"{base}/mas-esperados/", None, [])] if esp_ok else [])
     ent += [(f"{base}/noticias/{s['slug']}/", time.strftime("%Y-%m-%d", time.localtime(s["published_at"])),
              [f"{base}/media/{p['file']}" for p in s["pics"]]) for s in stories]
     with open(os.path.join(out, "sitemap.xml"), "w", encoding="utf-8") as f:
