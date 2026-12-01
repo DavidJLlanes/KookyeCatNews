@@ -35,3 +35,6 @@ Steam sin IA (ofertas, más vendidos, próximos), estudios, imagen del podio, ra
 
 ## Recordar al usuario
 - Repasar con David qué otras APIs gratuitas podemos aprovechar (CheapShark, Twitch top streams, YouTube trailers, etc.).
+
+## Cada mes
+- Actualizar `prime.json` con los juegos de Prime Gaming del mes (Amazon Luna) y hacer commit + `deploy/update.sh`.

@@ -930,10 +930,21 @@ def free_data(cfg):
     d = freeapis.load(cfg)
     return {k: (d.get(k) or {}).get("v") for k in ("epic", "gamerpower", "ftg", "twitch", "players")}, {k: (d.get(k) or {}).get("t") for k in d}
 
+def prime_games():
+    """Juegos de Prime Gaming vigentes (lista manual en prime.json; los caducados se ocultan)."""
+    from datetime import date
+    try:
+        d = json.load(open("prime.json", encoding="utf-8"))
+    except (OSError, ValueError):
+        return [], ""
+    hoy = date.today().isoformat()
+    g = sorted((x for x in d.get("games", []) if x.get("name") and str(x.get("end", "")) >= hoy), key=lambda x: x["end"])
+    return g, d.get("claim_url") or ""
+
 def free_avail(cfg):
     v, _ = free_data(cfg)
     ep = v["epic"] or {}
-    return {"juegos-gratis": bool(ep.get("now")) or len(v["gamerpower"] or []) >= 3,
+    return {"juegos-gratis": bool(ep.get("now")) or len(v["gamerpower"] or []) >= 3 or bool(prime_games()[0]),
             "juegos-free-to-play": len(v["ftg"] or []) >= 5,
             "twitch-mas-vistos": len((v["twitch"] or {}).get("games", [])) >= 5,
             "jugadores-steam-ahora": len(v["players"] or []) >= 5}
@@ -957,12 +968,18 @@ def free_page(cfg, base, css_v, foot_html, slug, avail):
             body += f'<h2 class="efe-m">Gratis ahora en Epic Games Store</h2><ul class="slist nonum">{"".join(erow(x) for x in ep["now"])}</ul>'
         if ep.get("next"):
             body += f'<h2 class="efe-m">Próximamente gratis en Epic</h2><ul class="slist nonum">{"".join(erow(x, True) for x in ep["next"])}</ul>'
+        pg, claim = prime_games()
+        if pg:
+            rows = "".join(li("🎮", (f'<a class="gname" href="{e(claim)}" target="_blank" rel="nofollow noopener noreferrer">{e(x["name"])}</a>' if claim else f'<span class="gname">{e(x["name"])}</span>'),
+                              (f'<small>se canjea en {e(x["store"])}</small>' if x.get("store") else "") + f'<b>hasta el {e(fecha_iso(x["end"]))}</b>') for x in pg)
+            body += f'<h2 class="efe-m">Gratis con Amazon Prime (Prime Gaming)</h2><p class="note">Necesitas una suscripción activa a Amazon Prime. Una vez reclamados, los juegos son tuyos para siempre.</p><ul class="slist nonum">{rows}</ul>'
+            names += [x["name"] for x in pg]
         if gp:
             rows = "".join(li("🎁", f'<a class="gname" href="{e(x["url"])}" target="_blank" rel="nofollow noopener noreferrer">{e(x["name"])}</a>',
                               (f'<s>{e(x["worth"])}</s>' if x["worth"] else "") + f'<b>{e(x["platforms"])}</b>' + (f'<small>hasta el {e(fecha_iso(x["end"]))}</small>' if x["end"] and fecha_iso(x["end"]) else "")) for x in gp[:20])
             body += f'<h2 class="efe-m">Más regalos de juegos</h2><ul class="slist nonum">{rows}</ul>'
         note = ('Datos públicos de la Epic Games Store y de <a href="https://www.gamerpower.com/" target="_blank" rel="noopener">GamerPower</a>. '
-                'Las promociones pueden terminar antes o variar por país; confirma siempre en la tienda. Los precios tachados son los habituales del juego.')
+                'Las promociones pueden terminar antes o variar por país; confirma siempre en la tienda. Los precios tachados son los habituales del juego. La lista de Prime Gaming se actualiza manualmente cada mes.')
     elif slug == "juegos-free-to-play":
         g = v["ftg"] or []; stamp = ts.get("ftg")
         intro = f'El juego free to play más popular ahora mismo es {g[0]["name"]}, seguido de {g[1]["name"]}.' if len(g) > 1 else ""

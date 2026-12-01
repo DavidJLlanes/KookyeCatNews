@@ -1,0 +1,8 @@
+{
+  "_instrucciones": "Juegos gratis de Amazon Prime Gaming (ahora vía Amazon Luna). Se actualiza a mano una vez al mes: añade {name, store, end:'AAAA-MM-DD'}. Los que ya han caducado se ocultan solos. Si no queda ninguno vigente, la sección desaparece.",
+  "claim_url": "https://gaming.amazon.com/",
+  "games": [
+    {"name": "WRC Generations", "store": "Epic Games Store", "end": "2026-12-09"},
+    {"name": "Squirrel with a Gun", "store": "Amazon Games App", "end": "2026-12-09"}
+  ]
+}

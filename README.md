@@ -170,3 +170,4 @@ Votación de 1 a 10 a las 20 desarrolladoras de `devs.json`, accesible desde el 
 - `freeapis.py` guarda todo en `data/free.json`; cada fuente se refresca por separado y conserva su último dato bueno: Epic Games Store (3 h), GamerPower (3 h), FreeToGame (24 h), Twitch Helix (25 min, usa `IGDB_CLIENT_ID/SECRET`) y jugadores en Steam (1 h, `GetNumberOfCurrentPlayers`, sobre los juegos de `steam.json`).
 - Páginas: `/juegos-gratis/`, `/juegos-free-to-play/`, `/twitch-mas-vistos/`, `/jugadores-steam-ahora/`. Solo aparecen en el menú y el sitemap si hay datos suficientes; si no, `noindex`.
 - Atribución: enlace a GamerPower y FreeToGame en sus páginas; marcas de Twitch y Valve en las notas.
+- **Prime Gaming:** Amazon no tiene API pública del catálogo y GamerPower no lo cubre. La lista va a mano en `prime.json` (nombre, tienda de canje, fecha de fin); los caducados se ocultan solos. Hay que actualizarla una vez al mes.
