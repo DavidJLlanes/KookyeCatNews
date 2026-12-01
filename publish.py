@@ -1,4 +1,4 @@
-import html, json, os, shutil, time
+import html, json, os, shutil, sys, time
 from email.utils import formatdate
 from db import connect, load_config
 from pages import build_pages
@@ -307,6 +307,21 @@ a.chip.p-nintendo{border-left-color:#c9363e}a.chip.p-playstation{border-left-col
 .dmeth{margin:1.2rem 0 3rem}
 @media(max-width:620px){.podium{grid-template-columns:1fr 1fr 1fr}.pod{padding:1.2rem .4rem .9rem}.pod small{display:none}}
 @media(prefers-reduced-motion:reduce){.dev.flash{animation:none}.mpanel{animation:none}}
+/* Steam y estudios */
+.sintro{font:400 1.05rem/1.6 var(--body);color:var(--dek);margin:1.8rem 0 1rem;max-width:46rem}
+.slist{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+.slist li{display:grid;grid-template-columns:2.6rem 1fr auto;align-items:center;gap:.9rem;padding:.8rem 1rem;background:var(--panel);border:1px solid var(--line);transition:border-color .12s,transform .12s}
+.slist li:hover{border-color:var(--blue);transform:translateX(3px)}
+.slist .n{font:800 1.3rem var(--head);color:var(--mut)}.slist li:nth-child(-n+3) .n{color:var(--warn)}
+.slist .gname{font:700 1rem/1.3 var(--head);color:var(--hi);text-decoration:none}.slist .gname:hover{color:var(--cyan)}
+.slist .pr{display:flex;align-items:center;gap:.6rem;font:400 .85rem var(--mono);white-space:nowrap}.slist .pr s{color:var(--mut)}.slist .pr b{color:var(--hi);font-size:1rem}
+.slist .pct{background:var(--ok,#1f9d55);color:#fff;font:800 .85rem var(--mono);padding:.15rem .45rem}
+.stnav{display:flex;gap:.5rem;flex-wrap:wrap;margin:1.6rem 0 3rem}.stnav a{border:1px solid var(--line);padding:.5rem .9rem;color:var(--mut);text-decoration:none;font:700 .74rem var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.stnav a:hover,.stnav a[aria-current]{border-color:var(--blue);color:var(--hi)}
+@media(max-width:520px){.slist li{grid-template-columns:2rem 1fr}.slist .pr{grid-column:2;flex-wrap:wrap}}
+.dpromo-lnk{display:inline-block;margin-top:.8rem;font:800 .85rem var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--cyan);text-decoration:none}
+.dhero .emb{margin:0 auto 1rem;width:84px;height:84px}
+.sharebtn{margin-top:1rem;background:transparent;border:1px solid var(--blue);color:var(--hi);padding:.55rem 1rem;font:800 .75rem var(--mono);text-transform:uppercase;letter-spacing:.06em;cursor:pointer}.sharebtn:hover{background:var(--blue);color:#fff}
 /* reacciones más visibles */
 .react button{padding:.65rem .95rem;font-size:.9rem;position:relative}
 .react button .e{font-size:1.35rem;transition:transform .15s}.react button:hover .e{transform:scale(1.2) rotate(-6deg)}
@@ -379,6 +394,7 @@ def menu_html():
     return ('<details class="menu" id="menu"><summary aria-label="Abrir menú"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span></summary>'
             '<nav class="mpanel" aria-label="Menú"><a href="/">Noticias</a><a href="/buscar/">Buscar</a>'
             '<a class="hot" href="/mejor-desarrolladora/">Mejor desarrolladora <em>Nuevo</em></a>' + secs + games +
+            '<hr><a href="/ofertas-steam/">Ofertas de Steam</a><a href="/mas-vendidos-steam/">Más vendidos en Steam</a><a href="/proximos-lanzamientos-steam/">Próximos lanzamientos</a>'
             '<hr><a href="/sobre-el-sitio/">Cómo funciona</a><a href="/correcciones/">Correcciones</a><a href="/contacto/">Contacto</a></nav></details>')
 
 def foot(cfg, secs=()):
@@ -387,7 +403,7 @@ def foot(cfg, secs=()):
     return f"""<footer class="site-foot"><div class="wrap"><div class="foot">
 <a href="/" aria-label="Inicio"><img src="/assets/img/logo.webp" srcset="/assets/img/logo.webp 1x,/assets/img/logo-2x.webp 2x" width="38" height="56" alt="Kookye Cat" loading="lazy"></a>
 <nav aria-label="Secciones">{sec}</nav>
-<nav aria-label="Pie"><a href="/sobre-el-sitio/">Cómo funciona</a><a href="/mejor-desarrolladora/">Desarrolladoras</a><a href="/correcciones/">Correcciones</a><a href="/contacto/">Contacto</a><a href="/aviso-legal/">Aviso legal</a><a href="/privacidad/">Privacidad</a><a href="/cookies/">Cookies</a><a href="/feed.xml">RSS</a></nav></div>
+<nav aria-label="Pie"><a href="/sobre-el-sitio/">Cómo funciona</a><a href="/mejor-desarrolladora/">Desarrolladoras</a><a href="/ofertas-steam/">Ofertas Steam</a><a href="/correcciones/">Correcciones</a><a href="/contacto/">Contacto</a><a href="/aviso-legal/">Aviso legal</a><a href="/privacidad/">Privacidad</a><a href="/cookies/">Cookies</a><a href="/feed.xml">RSS</a></nav></div>
 <p class="copy-line">© {year} {e(cfg['site_name'])}. Textos redactados con ayuda de IA a partir de fuentes enlazadas y sin revisión humana previa. Marcas y contenidos de terceros pertenecen a sus titulares.</p>
 </div></footer><script src="/assets/js/site.js?v={SITE_JS_V}" defer></script></body></html>"""
 
@@ -629,7 +645,7 @@ def dev_emblem(d):
             return (f'<span class="emb logo"><img src="/assets/devs/{d["slug"]}.{ext}" alt="Logo de {e(d["name"])}" width="64" height="64" loading="lazy" decoding="async"></span>')
     return f'<span class="emb mono" aria-hidden="true"><b>{e(d["mono"])}</b></span>'
 
-def devs_page(cfg, base, css_v, foot_html):
+def devs_page(cfg, base, css_v, foot_html, pod_img=None):
     devs = json.load(open("devs.json", encoding="utf-8"))["devs"]
     cards = []
     for i, d in enumerate(devs):
@@ -652,6 +668,7 @@ def devs_page(cfg, base, css_v, foot_html):
             f'<h1>La mejor <span>desarrolladora</span></h1>'
             f'<p class="dlead">Puntúa del 1 al 10 a las {len(devs)} grandes de los videojuegos. Un voto por IP y desarrolladora, sin registro.</p>'
             f'<div class="meter" aria-live="polite"><span>Has votado <b id="vcount">0</b> de {len(devs)}</span><span class="mbar"><i id="vbar"></i></span></div>'
+            f'<button type="button" class="sharebtn" id="sharerank">Compartir el ranking</button>'
             f'<p class="dfin" id="dfin" hidden>¡Completado! Has puntuado a las {len(devs)}. <a id="dshare" target="_blank" rel="noopener noreferrer" href="#">Compartir en WhatsApp</a></p></div></section>'
             f'<div class="wrap dwide"><section id="podium" class="podium" aria-label="Podio" hidden></section>'
             f'<div class="dtools" role="tablist" aria-label="Ordenar"><button type="button" data-sort="rank" aria-pressed="true">Ranking</button>'
@@ -663,8 +680,187 @@ def devs_page(cfg, base, css_v, foot_html):
             f'Consulta la <a href="/privacidad/">política de privacidad</a>. Las marcas y logotipos pertenecen a sus titulares.</p></div></main>')
     return (head(cfg, title_tag("Mejor desarrolladora de videojuegos: vota a las 20 grandes", cfg["site_name"]),
                  "Vota del 1 al 10 a las 20 desarrolladoras de videojuegos más importantes y consulta el ranking de los lectores de Kookye Cat Games.",
-                 url, extra=ld, css_v=css_v)
+                 url, extra=ld, css_v=css_v, image=pod_img, img_wh=((1200, 630) if pod_img else None))
             + body + foot_html.replace("</body>", f'<script src="/assets/js/devs.js?v={DEVS_JS_V}" defer></script></body>'))
+
+def eur(c, cur="EUR"):
+    if c is None: return ""
+    return (f"{c / 100:.2f}".replace(".", ",") + (" €" if cur == "EUR" else f" {cur}"))
+
+STEAM_PAGES = {
+    "ofertas-steam": ("ofertas", "Ofertas de Steam hoy: los juegos con más descuento", "Ofertas de Steam <span>hoy</span>",
+                      "Juegos destacados con descuento en Steam, ordenados de mayor a menor rebaja. Precios en euros de Steam España."),
+    "mas-vendidos-steam": ("vendidos", "Los juegos más vendidos de Steam ahora mismo", "Más vendidos en <span>Steam</span>",
+                           "Ranking actual de los juegos más vendidos en Steam, con su precio en euros."),
+    "proximos-lanzamientos-steam": ("proximos", "Próximos lanzamientos en Steam: fechas y precios", "Próximos <span>lanzamientos</span>",
+                                    "Juegos que se acercan a Steam, con su fecha de lanzamiento anunciada."),
+}
+
+def steam_intro(key, items):
+    if key == "ofertas":
+        top = max(items, key=lambda x: x["pct"])
+        return (f"Steam destaca hoy {len(items)} juegos con descuento. La mayor rebaja es la de {top['name']}, con un {top['pct']} % de descuento"
+                + (f" (queda en {eur(top['final'], top['cur'])})" if top["final"] is not None else "") + ".")
+    if key == "vendidos":
+        return f"El primer puesto de los más vendidos de Steam es para {items[0]['name']}, seguido de {items[1]['name']}." if len(items) > 1 else ""
+    d = [x for x in items if x.get("date")]
+    return f"El próximo en llegar a la lista de Steam es {d[0]['name']} ({d[0]['date']})." if d else ""
+
+def steam_page(cfg, base, css_v, foot_html, slug, data):
+    key, title, h1, lead = STEAM_PAGES[slug]
+    items = list((data or {}).get(key) or [])
+    if key == "ofertas":
+        items = [x for x in items if x["pct"] > 0]; items.sort(key=lambda x: -x["pct"])
+    ok = len(items) >= 3
+    url = f"{base}/{slug}/"
+    rows = []
+    for i, x in enumerate(items, 1):
+        link = f'https://store.steampowered.com/app/{x["id"]}/'
+        if key == "ofertas":
+            price = f'<span class="pct">-{x["pct"]}%</span><s>{eur(x["orig"], x["cur"])}</s><b>{eur(x["final"], x["cur"])}</b>'
+        elif key == "vendidos":
+            price = (f'<span class="pct">-{x["pct"]}%</span><s>{eur(x["orig"], x["cur"])}</s><b>{eur(x["final"], x["cur"])}</b>' if x["pct"] else f'<b>{eur(x["final"], x["cur"]) or "—"}</b>')
+        else:
+            price = f'<b>{e(x.get("date") or "Próximamente")}</b>'
+        rows.append(f'<li><span class="n">{i}</span><a class="gname" href="{link}" target="_blank" rel="nofollow noopener noreferrer">{e(x["name"])}</a><span class="pr">{price}</span></li>')
+    upd = fecha((data or {}).get("t") or time.time())
+    ld = seo.ld({"@context": "https://schema.org", "@type": "ItemList", "name": title, "url": url, "numberOfItems": len(items),
+                 "itemListElement": [{"@type": "ListItem", "position": i, "name": x["name"], "url": f'https://store.steampowered.com/app/{x["id"]}/'} for i, x in enumerate(items, 1)]}) if ok else ""
+    body = (f'<main id="main" class="steampage"><section class="dhero"><div class="wrap"><span class="eyebrow">Steam · actualizado {e(upd)}</span><h1>{h1}</h1>'
+            f'<p class="dlead">{e(lead)}</p></div></section><div class="wrap">'
+            + (f'<p class="sintro">{e(steam_intro(key, items))}</p><ol class="slist">{"".join(rows)}</ol>' if ok
+               else '<p class="note">Los datos de Steam no están disponibles ahora mismo. Vuelve en unas horas.</p>')
+            + '<p class="note dmeth">Datos públicos de Steam, actualizados automáticamente cada pocas horas. Los precios y descuentos pueden cambiar o variar según el país; '
+              'confirma siempre el precio final en la tienda. No somos afiliados de Steam ni de ninguna tienda. '
+              'Steam y los nombres de los juegos son marcas de sus titulares.</p>'
+            + '<nav class="stnav" aria-label="Más de Steam">' + "".join(f'<a href="/{k}/"{" aria-current=\"page\"" if k == slug else ""}>{e(v[1].split(":")[0])}</a>' for k, v in STEAM_PAGES.items()) + '</nav></div></main>')
+    return ok, (head(cfg, title_tag(title, cfg["site_name"]), lead, url, extra=ld, css_v=css_v,
+                     robots=(ROBOTS_OK if ok else "noindex,follow")) + body + foot_html)
+
+def dev_stories(d, stories):
+    names = [d["name"]] + list(d.get("known") or [])
+    pats = [re.compile(r"(?<![\w])" + re.escape(n) + r"(?![\w])", re.I) for n in names]
+    return [s for s in stories if any(p.search(s["title"] + " " + s["dek"]) for p in pats)]
+
+def studio_page(cfg, base, css_v, foot_html, d, found):
+    url = f"{base}/estudios/{d['slug']}/"
+    cards = "".join(card(s, i, s["pics"], eager=(i < 2)) for i, s in enumerate(found[:12]))
+    desc = (f"Noticias de videojuegos sobre {d['name']} ({d['country']}): {', '.join(d['known'][:3])}. Lo último y la votación de los lectores.")
+    body = (f'<main id="main" class="devpage"><section class="dhero" style="--h:{d["hue"]}"><div class="wrap">{dev_emblem(d)}'
+            f'<h1>{e(d["name"])}</h1><p class="dlead">{d["flag"]} {e(d["country"])} · {e(" · ".join(d["known"]))}</p>'
+            f'<p><a class="dpromo-lnk" href="/mejor-desarrolladora/#d-{d["slug"]}">Puntúa a {e(d["name"])} en el ranking →</a></p></div></section>'
+            f'<div class="wrap"><h2 class="sec-t">Últimas noticias sobre {e(d["name"])}</h2><div class="grid">{cards}</div></div></main>')
+    return head(cfg, title_tag(f"{d['name']}: noticias y valoración de los lectores", cfg["site_name"]), desc, url,
+                css_v=css_v, robots=ROBOTS_OK) + body + foot_html
+
+def ranking_rows(cfg, devs):
+    """[(dev, media ponderada, n)] con los votos de data/interact.db (misma fórmula bayesiana que devs.js)."""
+    import sqlite3
+    path = os.path.join(os.path.dirname(cfg["db_path"]) or ".", "interact.db")
+    if not os.path.exists(path): return []
+    try:
+        c = sqlite3.connect(path); st = {d: (n, t) for d, n, t in c.execute("SELECT dev,COUNT(*),SUM(score) FROM devvotes GROUP BY dev")}; c.close()
+    except Exception:
+        return []
+    N = sum(v[0] for v in st.values())
+    if not N: return []
+    C = sum(v[1] for v in st.values()) / N
+    rows = [(d, (st[d["slug"]][1] + 5 * C) / (st[d["slug"]][0] + 5), st[d["slug"]][0]) for d in devs if d["slug"] in st]
+    return sorted(rows, key=lambda r: -r[1])
+
+def make_podium_og(rows, dst):
+    Image = _pil()
+    if not Image or len(rows) < 3: return False
+    from PIL import ImageDraw, ImageFont, ImageFilter
+    W, H = 1200, 630
+    try:
+        bg = Image.new("RGB", (W, H), (4, 6, 12)); gl = Image.new("RGB", (W, H), (0, 0, 0)); ImageDraw.Draw(gl).ellipse((250, -350, 950, 250), fill=(10, 90, 220))
+        bg = Image.blend(bg, gl.filter(ImageFilter.GaussianBlur(120)), 0.8); d = ImageDraw.Draw(bg)
+        ttf = os.path.join("assets", "src", "archivo-800.ttf")
+        if not os.path.exists(ttf): ttf = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+        F = lambda n: ImageFont.truetype(ttf, n)
+        d.text((60, 44), "LA MEJOR DESARROLLADORA", font=F(54), fill=(255, 255, 255))
+        d.text((60, 112), "Ranking de los lectores · kookyecat.es", font=F(28), fill=(150, 175, 220))
+        cols = [(1, (201, 209, 224), 270), (0, (255, 210, 74), 190), (2, (217, 138, 78), 320)]
+        for k, (i, col, top) in enumerate(cols):
+            dev, avg, n = rows[i]; x = 90 + k * 360
+            d.rectangle((x, top, x + 320, 600), fill=(14, 20, 36), outline=col, width=3)
+            d.text((x + 22, top + 14), f"{i + 1}º", font=F(48), fill=col)
+            nm = dev["name"]; sz = 44
+            while d.textlength(nm, font=F(sz)) > 276 and sz > 22: sz -= 2
+            d.text((x + 22, top + 72), nm, font=F(sz), fill=(255, 255, 255))
+            d.text((x + 22, top + 128), f"{avg:.1f}", font=F(74), fill=col)
+            d.text((x + 22, top + 222), f"{n} voto" + ("s" if n != 1 else ""), font=F(24), fill=(150, 175, 220))
+        bg.save(dst, "JPEG", quality=82, optimize=True)
+        return True
+    except Exception as ex:
+        print(f"[publish] og: {ex}")
+        return False
+
+def read_min(s):
+    return max(1, round(len((s["body"] or "").split()) / 200))
+
+def plats(s, link=False):
+    return "".join((f'<a class="plat p-{k}" href="/{k}/">{e(SECTIONS[k][0])}</a>' if link else f'<span class="plat p-{k}">{e(SECTIONS[k][0])}</span>')
+                   for k in s.get("secs", []) if k != "rumores")
+
+def pic_tag(p, eager=False, sizes="100vw", cls=""):
+    src = f'/media/{e(p["t"])}' if p.get("t") else f'/media/{e(p["file"])}'
+    ss = f' srcset="/media/{e(p["t"])} 640w, /media/{e(p["file"])} {p["w"]}w" sizes="{sizes}"' if p.get("t") else ""
+    return (f'<img src="{src}"{ss} width="{p["w"]}" height="{p["h"]}" alt="" loading="{"eager" if eager else "lazy"}"'
+            f'{" fetchpriority=\"high\"" if eager else ""} decoding="async">')
+
+def thumb_style(p):
+    return f' style="background:#{e(p["c"])}"' if p.get("c") else ""
+
+def rumor_tag(s):
+    if not s["rumor"]:
+        return ""
+    o = s.get("outcome")
+    return (' <span class="tag ok">Rumor confirmado</span>' if o == "si" else ' <span class="tag no">Rumor desmentido</span>' if o == "no"
+            else ' <span class="tag">Rumor</span>')
+
+def scoreboard(cfg, stories):
+    """Puntos por plataforma: cada reacción y voto de una noticia suma a las plataformas de esa noticia. Lee data/interact.db."""
+    path = os.path.join(os.path.dirname(cfg["db_path"]) or ".", "interact.db")
+    pts = {k: 0 for k in SECTIONS if k != "rumores"}
+    if not os.path.exists(path):
+        return pts
+    import sqlite3
+    try:
+        c = sqlite3.connect(path)
+        votes = dict(c.execute("SELECT slug, SUM(n) FROM daily GROUP BY slug").fetchall())
+        c.close()
+    except sqlite3.Error:
+        return pts
+    for s in stories:
+        for k in s["secs"]:
+            if k in pts:
+                pts[k] += int(votes.get(s["slug"], 0) or 0)
+    return pts
+
+def has_duel(s):
+    try:
+        return bool(s.get("poll") and json.loads(s["poll"]).get("args"))
+    except Exception:
+        return False
+
+def duel_tag(s):
+    return ' <span class="duel-tag">Duelo</span>' if has_duel(s) else ""
+
+def card(s, i, pics, big=False, eager=False):
+    srcs = json.loads(s["sources"]); n = len(srcs)
+    rumor = rumor_tag(s)
+    url = f'/noticias/{e(s["slug"])}/'
+    thumb = (f'<a class="thumb" href="{url}" tabindex="-1" aria-hidden="true"{thumb_style(pics[0])}>'
+             f'{pic_tag(pics[0], eager, "(min-width:1160px) 1080px, 100vw" if big else "(min-width:760px) 540px, 100vw")}</a>') if pics else ""
+    meta = (f'<div class="meta"><time datetime="{iso(s["published_at"])}" title="{fecha(s["published_at"])}">{fecha(s["published_at"])}</time>'
+            f'<span class="read">{read_min(s)} min lectura</span><span>{n} fuente{"s" if n != 1 else ""}</span>{plats(s)}{rumor}{duel_tag(s)}</div>')
+    text = f'{meta}<h2><a href="{url}">{e(s["title"])}</a></h2><p>{e(s["dek"])}</p>'
+    secs = " ".join(s.get("secs", []))
+    if big and pics:
+        return f'<article class="card feat has" data-secs="{secs}">{thumb}<div class="fb">{text}</div></article>'
+    return f'<article class="card{" feat" if big else ""}" data-secs="{secs}">{thumb}{text}</article>'
 
 def pager_html(pg, n, prev, nxt):
     if n <= 1:
@@ -685,7 +881,7 @@ def build(cfg):
     base = cfg["base_url"].rstrip("/")
     per_page = min(cfg.get("per_page", 20), 20)   # tope duro: nunca más de 20 noticias por pantalla
     stories = [dict(r) for r in con.execute("SELECT * FROM stories WHERE status='published' ORDER BY published_at DESC").fetchall()]
-    for d in ("noticias", "archivo", "pagina", "juegos", "mejor-desarrolladora") + tuple(SECTIONS):
+    for d in ("noticias", "archivo", "pagina", "juegos", "mejor-desarrolladora", "estudios") + tuple(SECTIONS) + tuple(STEAM_PAGES):
         shutil.rmtree(os.path.join(out, d), ignore_errors=True)
     os.makedirs(os.path.join(out, "noticias"), exist_ok=True)
     css_v = asset_ver_of(CSS)
@@ -724,6 +920,13 @@ def build(cfg):
         fn = f"{s['slug'][:60]}-{asset_ver_of(s['title'] + (s['pics'][0]['file'] if s['pics'] else ''))[:6]}.jpg"; dst = os.path.join(og_dir, fn)
         if os.path.exists(dst) or make_og(s, media_dst, dst):
             s["og"] = fn; og_keep.add(fn)
+    devs_all = json.load(open("devs.json", encoding="utf-8"))["devs"]
+    rk = ranking_rows(cfg, devs_all)
+    pod_img = None
+    if len(rk) >= 3:
+        pod_fn = "ranking-" + asset_ver_of("|".join(f"{r[0]['slug']}{r[1]:.1f}{r[2]}" for r in rk[:3]))[:6] + ".jpg"
+        if os.path.exists(os.path.join(og_dir, pod_fn)) or make_podium_og(rk, os.path.join(og_dir, pod_fn)):
+            pod_img = f"{base}/og/{pod_fn}"; og_keep.add(pod_fn)
     for fn in os.listdir(og_dir):
         if fn not in og_keep:
             os.remove(os.path.join(og_dir, fn))
@@ -910,7 +1113,18 @@ def build(cfg):
         write(out, slug, head(cfg, title_tag(title, cfg["site_name"]), cut(re.sub(r"<[^>]+>", " ", content), 155), f"{base}/{slug}/", css_v=css_v)
               + f'<main id="main" class="doc"><p class="crumbs"><a href="/">Inicio</a></p><h1>{e(title)}</h1><div class="body">{content}</div></main>'
               + foot(cfg, live_secs))
-    write(out, "mejor-desarrolladora", devs_page(cfg, base, css_v, foot(cfg, live_secs)))
+    write(out, "mejor-desarrolladora", devs_page(cfg, base, css_v, foot(cfg, live_secs), pod_img))
+    import steam as _steam
+    sdata = _steam.load(cfg); steam_ok = []
+    for sl in STEAM_PAGES:
+        ok, html_ = steam_page(cfg, base, css_v, foot(cfg, live_secs), sl, sdata)
+        write(out, sl, html_)
+        if ok: steam_ok.append(sl)
+    studio_ok = []
+    for d in devs_all:
+        found = dev_stories(d, stories)
+        if found:
+            write(out, f"estudios/{d['slug']}", studio_page(cfg, base, css_v, foot(cfg, live_secs), d, found)); studio_ok.append(d["slug"])
     with open(os.path.join(out, "404.html"), "w", encoding="utf-8") as f:
         f.write(head(cfg, f"Página no encontrada | {cfg['site_name']}", "La página que buscas no existe o ha sido retirada.", base + "/404.html",
                      robots="noindex,follow", css_v=css_v)
@@ -941,6 +1155,7 @@ def build(cfg):
     ent += [(f"{base}/juegos/", None, [])] if game_ok else []
     ent += [(f"{base}/juegos/{k}/", time.strftime("%Y-%m-%d", time.localtime(v["stories"][0]["published_at"])), []) for k, v in game_ok.items()]
     ent += [(f"{base}/{sl}/", None, []) for sl in pages] + [(f"{base}/mejor-desarrolladora/", None, [])]
+    ent += [(f"{base}/{sl}/", None, []) for sl in steam_ok] + [(f"{base}/estudios/{sl}/", None, []) for sl in studio_ok]
     ent += [(f"{base}/noticias/{s['slug']}/", time.strftime("%Y-%m-%d", time.localtime(s["published_at"])),
              [f"{base}/media/{p['file']}" for p in s["pics"]]) for s in stories]
     with open(os.path.join(out, "sitemap.xml"), "w", encoding="utf-8") as f:

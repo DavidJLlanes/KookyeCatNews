@@ -2,6 +2,7 @@
 """API mínima de interacción (reacciones y encuestas). Solo stdlib. Escucha en 127.0.0.1:8787 detrás de Nginx (/api/).
 Sin cookies ni cuentas. Para evitar votos repetidos se guarda un hash de IP+navegador con una sal que rota cada día;
 esos hashes se borran a las 48 h. Los totales se guardan en data/interact.db.
+Encuestas y duelos: un voto por IP y encuesta, permanente (mismo HMAC que abajo).
 Votación de desarrolladoras (devs.json): un voto de 1 a 10 por IP y desarrolladora; se guarda HMAC-SHA256(IP) con clave secreta propia, sin cookies."""
 import hashlib, hmac, json, os, re, secrets, sqlite3, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -23,6 +24,7 @@ def idb():
     CREATE TABLE IF NOT EXISTS counts(slug TEXT, k TEXT, n INTEGER DEFAULT 0, PRIMARY KEY(slug,k));
     CREATE TABLE IF NOT EXISTS daily(day TEXT, slug TEXT, n INTEGER DEFAULT 0, PRIMARY KEY(day,slug));
     CREATE TABLE IF NOT EXISTS seen(h TEXT, slug TEXT, k TEXT, t INTEGER, PRIMARY KEY(h,slug,k));
+    CREATE TABLE IF NOT EXISTS pvotes(h TEXT, slug TEXT, PRIMARY KEY(h,slug));
     CREATE TABLE IF NOT EXISTS devvotes(h TEXT, dev TEXT, score INTEGER, t INTEGER, PRIMARY KEY(h,dev));""")
     return con
 
@@ -192,8 +194,8 @@ class H(BaseHTTPRequestHandler):
                     opt = body.get("option"); total = polls().get(slug) or 0
                     if not isinstance(opt, int) or isinstance(opt, bool) or not 0 <= opt < total:
                         return self.send(400, {"error": "opción no válida"})
-                    if not con.execute("SELECT 1 FROM seen WHERE h=? AND slug=? AND k='vote'", (h, slug)).fetchone():
-                        con.execute("INSERT INTO seen VALUES(?,?,'vote',?)", (h, slug, int(time.time())))
+                    # un voto por IP y encuesta/duelo, de forma permanente (HMAC de la IP, sin guardar la IP)
+                    if con.execute("INSERT OR IGNORE INTO pvotes VALUES(?,?)", (self.dev_who(), slug)).rowcount:
                         con.execute("INSERT INTO counts VALUES(?,?,1) ON CONFLICT(slug,k) DO UPDATE SET n=n+1", (slug, f"p:{opt}"))
                         bump(con, slug, 1)
                 con.commit()

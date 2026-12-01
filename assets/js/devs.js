@@ -117,6 +117,12 @@
       render();
     });
   });
+  var sb = $('#sharerank');
+  if (sb) sb.addEventListener('click', function () {
+    var data = { title: 'La mejor desarrolladora de videojuegos', text: 'Vota y mira el ranking de los lectores', url: location.origin + location.pathname };
+    if (navigator.share) navigator.share(data).catch(function () {});
+    else window.open('https://wa.me/?text=' + encodeURIComponent(data.text + ' ' + data.url), '_blank', 'noopener');
+  });
   fetch('/api/devs', { credentials: 'omit', cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
     .then(function (j) { state = { stats: j.stats || {}, mine: j.mine || {} }; api = true; render(); })
     .catch(function () { $('#devnote').hidden = false; });

@@ -143,3 +143,9 @@ Votación de 1 a 10 a las 20 desarrolladoras de `devs.json`, accesible desde el 
 - **Logos**: por defecto son emblemas con monograma generados por CSS. Para usar el logo oficial, copia `assets/devs/<slug>.svg|webp|png|jpg` (slug = el de `devs.json`) y vuelve a publicar; se detecta solo.
 - Añadir/quitar desarrolladoras: editar `devs.json` (la API lo relee sola) y `deploy/update.sh`.
 - Endpoints: `GET /api/devs`, `POST /api/devs/vote {"dev","score"}`.
+
+## Secciones automáticas sin IA
+- **Steam** (`steam.py`): `run.py` descarga cada ≤3 h `featuredcategories` de Steam (sin clave) a `data/steam.json` y `publish.py` genera `/ofertas-steam/`, `/mas-vendidos-steam/` y `/proximos-lanzamientos-steam/` con plantilla de texto + tabla (solo texto, sin imágenes de Steam). Si Steam no responde se conserva el último dato; con menos de 3 elementos la página sale `noindex`. Comprobación: `python3 -c "import steam,json;from db import load_config;steam.refresh(load_config(),force=True)"`.
+- **Estudios** (`/estudios/<slug>/`): una página por desarrolladora de `devs.json` que tenga noticias (busca su nombre o sus juegos en titular/entradilla); sin noticias no se crea ni entra en el sitemap.
+- **Imagen del podio**: `/og/ranking-<hash>.jpg` se regenera al publicar con el top 3 real (media ponderada, `data/interact.db`) y es la imagen social de `/mejor-desarrolladora/`; botón «Compartir el ranking».
+- **Encuestas y duelos**: ahora un voto por IP y encuesta, permanente (HMAC de la IP en la tabla `pvotes`; las reacciones siguen siendo alternables).

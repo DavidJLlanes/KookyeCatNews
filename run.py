@@ -86,6 +86,10 @@ def main():
     ingest.ingest(cfg, feeds)
     cluster.cluster(cfg)
     write.run(cfg)
+    try:
+        import steam; steam.refresh(cfg)
+    except Exception as ex:
+        print("[steam]", ex)
     publish.build(cfg)
 
 if __name__ == "__main__":
