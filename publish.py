@@ -341,6 +341,10 @@ a.chip.p-nintendo{border-left-color:#c9363e}a.chip.p-playstation{border-left-col
 .calist li:hover{border-color:var(--blue)}.calist .cd{font:800 .9rem var(--head);color:var(--cyan);text-transform:uppercase}
 .calist .cn{font:700 1rem/1.3 var(--head);color:var(--hi)}.calist .cn a{color:inherit;text-decoration:none}.calist .cn a:hover{color:var(--cyan)}
 .calist .cn small{display:block;font:400 .75rem var(--mono);color:var(--mut);margin-top:.15rem}.calist li .buy{grid-column:2}
+.efe .share{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.55rem}
+.efe .share a,.efe .share button{font:700 .66rem var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:.3rem .6rem;border:1px solid var(--line);background:transparent;color:var(--mut);text-decoration:none;cursor:pointer;transition:color .12s,border-color .12s}
+.efe .share a:hover,.efe .share button:hover{color:var(--hi);border-color:var(--blue)}.efe .share button[hidden]{display:none}
+.efe li:target{border-color:var(--blue);box-shadow:0 0 0 3px rgba(10,108,255,.3)}
 /* reacciones más visibles */
 .react button{padding:.65rem .95rem;font-size:.9rem;position:relative}
 .react button .e{font-size:1.35rem;transition:transform .15s}.react button:hover .e{transform:scale(1.2) rotate(-6deg)}
@@ -406,6 +410,7 @@ SITE_JS_V = "0"
 DEVS_JS_V = "0"
 MENU_SECS = []
 MENU_GAMES = False
+MENU_CAL = False
 
 def menu_html():
     secs = "".join(f'<a href="/{k}/">{e(SECTIONS[k][0])}</a>' for k in MENU_SECS)
@@ -413,7 +418,7 @@ def menu_html():
     return ('<details class="menu" id="menu"><summary aria-label="Abrir menú"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span></summary>'
             '<nav class="mpanel" aria-label="Menú"><a href="/">Noticias</a><a href="/buscar/">Buscar</a>'
             '<a class="hot" href="/mejor-desarrolladora/">Mejor desarrolladora <em>Votar</em></a>'
-            '<a href="/mejor-saga/">Mejor saga</a><a href="/mejor-consola/">Mejor consola</a><a href="/hoy-en-la-historia/">Hoy en la historia</a><a href="/calendario-lanzamientos/">Calendario de lanzamientos</a>' + secs + games +
+            '<a href="/mejor-saga/">Mejor saga</a><a href="/mejor-consola/">Mejor consola</a><a href="/hoy-en-la-historia/">Hoy en la historia</a>' + ('<a href="/calendario-lanzamientos/">Calendario de lanzamientos</a>' if MENU_CAL else "") + secs + games +
             '<hr><a href="/ofertas-steam/">Ofertas de Steam</a><a href="/mas-vendidos-steam/">Más vendidos en Steam</a><a href="/proximos-lanzamientos-steam/">Próximos lanzamientos</a>'
             '<hr><a href="/sobre-el-sitio/">Cómo funciona</a><a href="/correcciones/">Correcciones</a><a href="/contacto/">Contacto</a></nav></details>')
 
@@ -795,6 +800,21 @@ def steam_page(cfg, base, css_v, foot_html, slug, data):
 
 MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
 
+def efe_share(x, page_url):
+    """Botones de compartir de una efeméride: enlaces directos (sin scripts de terceros) + compartir nativo y copiar enlace (site.js)."""
+    from urllib.parse import quote
+    eid = f'e-{x["y"]}-{x["m"]:02d}-{x["d"]:02d}-{seo.slugify(x["t"])[:24]}'
+    url = f"{page_url}#{eid}"
+    txt = f'El {x["d"]} de {MESES[x["m"] - 1]} de {x["y"]}: {x["t"]} Hoy en la historia de los videojuegos.'
+    q, u = quote(txt), quote(url)
+    links = (f'<a href="https://wa.me/?text={q}%20{u}" target="_blank" rel="noopener noreferrer">WhatsApp</a>'
+             f'<a href="https://twitter.com/intent/tweet?text={q}&amp;url={u}" target="_blank" rel="noopener noreferrer">X</a>'
+             f'<a href="https://www.facebook.com/sharer/sharer.php?u={u}" target="_blank" rel="noopener noreferrer">Facebook</a>'
+             f'<a href="https://t.me/share/url?url={u}&amp;text={q}" target="_blank" rel="noopener noreferrer">Telegram</a>'
+             f'<button type="button" class="sh-native" data-text="{e(txt)}" data-url="{e(url)}" hidden>Compartir…</button>'
+             f'<button type="button" class="sh-copy" data-url="{e(url)}">Copiar enlace</button>')
+    return eid, f'<span class="share" role="group" aria-label="Compartir esta efeméride">{links}</span>'
+
 def efemerides_page(cfg, base, css_v, foot_html):
     """Efemérides sin IA: lista curada en efemerides.json; la página se regenera con cada publicación (el «hoy» sigue a la fecha de Madrid)."""
     try:
@@ -809,18 +829,18 @@ def efemerides_page(cfg, base, css_v, foot_html):
         now = datetime.now()
     today = [x for x in ev if x["d"] == now.day and x["m"] == now.month]
     if today:
-        hoy = "".join(f'<li><b>Hace {now.year - x["y"]} años</b> <span>({x["y"]})</span> {e(x["t"])}</li>' for x in sorted(today, key=lambda x: x["y"]))
+        hoy = "".join(f'<li id="{efe_share(x, base + "/hoy-en-la-historia/")[0]}"><b>Hace {now.year - x["y"]} años</b> <span>({x["y"]})</span> {e(x["t"])}{efe_share(x, base + "/hoy-en-la-historia/")[1]}</li>' for x in sorted(today, key=lambda x: x["y"]))
         hoy = f'<h2 class="sec-title">Hoy, {now.day} de {MESES[now.month - 1]}</h2><ul class="efe today">{hoy}</ul>'
     else:
         nxt = sorted(ev, key=lambda x: ((x["m"], x["d"]) < (now.month, now.day), x["m"], x["d"]))[:4]
         hoy = ('<h2 class="sec-title">Próximas efemérides</h2><ul class="efe today">' + "".join(
-            f'<li><b>{x["d"]} de {MESES[x["m"] - 1]}</b> <span>({x["y"]})</span> {e(x["t"])}</li>' for x in nxt) + '</ul>')
+            f'<li id="{efe_share(x, base + "/hoy-en-la-historia/")[0]}-n"><b>{x["d"]} de {MESES[x["m"] - 1]}</b> <span>({x["y"]})</span> {e(x["t"])}{efe_share(x, base + "/hoy-en-la-historia/")[1]}</li>' for x in nxt) + '</ul>')
     cal = ""
     for m in range(1, 13):
         rows = sorted((x for x in ev if x["m"] == m), key=lambda x: (x["d"], x["y"]))
         if rows:
             cal += (f'<h3 class="efe-m">{MESES[m - 1].capitalize()}</h3><ul class="efe">' + "".join(
-                f'<li><b>{x["d"]}</b> <span>({x["y"]})</span> {e(x["t"])}</li>' for x in rows) + '</ul>')
+                f'<li id="{efe_share(x, base + "/hoy-en-la-historia/")[0]}"><b>{x["d"]}</b> <span>({x["y"]})</span> {e(x["t"])}{efe_share(x, base + "/hoy-en-la-historia/")[1]}</li>' for x in rows) + '</ul>')
     url = f"{base}/hoy-en-la-historia/"
     body = (f'<main id="main" class="steampage"><section class="dhero"><div class="wrap"><span class="eyebrow">Efemérides</span>'
             f'<h1>Hoy en la <span>historia</span></h1><p class="dlead">Lanzamientos y consolas que marcaron los videojuegos, día a día.</p></div></section>'
@@ -1087,8 +1107,10 @@ def build(cfg):
     game_ok = {k: v for k, v in game_map.items() if len(v["stories"]) >= seo.MIN_INDEX_GAME or v["ficha"]}
     by_sec = {k: [s for s in stories if k in s["secs"]] for k in SECTIONS}
     live_secs = [k for k in SECTIONS if by_sec[k]]
-    global MENU_SECS, MENU_GAMES, DEVS_JS_V
+    global MENU_SECS, MENU_GAMES, MENU_CAL, DEVS_JS_V
+    import igdb as _ig0
     MENU_SECS, MENU_GAMES = list(live_secs), bool(game_ok)
+    MENU_CAL = sum(1 for g in _ig0.load(cfg)["cal"] if g.get("ts") and g["ts"] >= time.time() - 86400) >= 5
     DEVS_JS_V = seo.asset_ver("assets/js/devs.js")
 
     # --- noticias

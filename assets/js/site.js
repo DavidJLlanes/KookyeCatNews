@@ -17,6 +17,17 @@
   var th = store('kc:theme'), m0 = $('meta[name=theme-color]');
   if (th === 'light' && m0) m0.content = '#f3f5fa';
 
+  /* compartir efemérides: botón nativo (solo si el navegador lo soporta) y copiar enlace */
+  var nat = d.querySelectorAll('.sh-native');
+  if (navigator.share) [].forEach.call(nat, function (b) { b.hidden = false; });
+  d.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('.sh-native, .sh-copy'); if (!b) return;
+    if (b.classList.contains('sh-native')) { navigator.share({ text: b.dataset.text, url: b.dataset.url }).catch(function () {}); return; }
+    var done = function () { var t = b.textContent; b.textContent = '¡Copiado!'; setTimeout(function () { b.textContent = t; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(b.dataset.url).then(done, function () {});
+    else { var i = d.createElement('input'); i.value = b.dataset.url; d.body.appendChild(i); i.select(); try { d.execCommand('copy'); done(); } catch (x) {} i.remove(); }
+  });
+
   /* menú hamburguesa: se cierra con Esc, al pulsar fuera o al elegir un enlace */
   var menu = $('#menu');
   if (menu) {
