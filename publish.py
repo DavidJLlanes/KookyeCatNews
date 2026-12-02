@@ -2,7 +2,7 @@ import html, json, os, shutil, sys, time
 from email.utils import formatdate
 from db import connect, load_config
 from pages import build_pages
-import seo, indexnow
+import seo, indexnow, comments as comm
 from seo import SECTIONS, sections_of, cut, title_tag, asset_ver, ld_home, ld_article, ld_list, iso, iso_colon
 
 CSS = r"""
@@ -121,6 +121,7 @@ figure.pic figcaption a{color:var(--mut)}
 .cols{columns:2;column-gap:2rem;padding-left:1.2rem}@media(max-width:520px){.cols{columns:1}}
 .crumbs{font:700 .74rem var(--mono);text-transform:uppercase;letter-spacing:.08em}.crumbs a{color:var(--mut);text-decoration:none}.crumbs a:hover{color:var(--hi)}
 .srcbox{margin:2.2rem 0 1rem;border:1px solid var(--line);border-left:4px solid var(--blue);background:var(--panel);padding:1rem 1.2rem}
+.comments{margin:2.4rem 0 1rem;padding-top:1.4rem;border-top:1px solid var(--line)}.comments h2{margin:0 0 .6rem;font:700 .78rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}.comments .note{margin:.2rem 0 1rem}#remark42{min-height:6rem}
 .srcbox h2{margin:0 0 .5rem;font:700 .78rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
 .srcbox ul{margin:0;padding-left:1.1rem}
 .note{font:400 .82rem/1.6 var(--mono);color:var(--mut)}
@@ -571,6 +572,18 @@ def foot(cfg, secs=()):
 
 REACTS = (("like", "👍", "Me gusta"), ("hype", "🔥", "Hype"), ("wow", "😮", "Sorpresa"), ("meh", "😐", "Meh"), ("angry", "😡", "Enfado"))
 
+def comments_html(cfg, url):
+    """Sección de comentarios (Remark42 propio). Vacía si no están activados."""
+    c = comm.conf(cfg)
+    if not c:
+        return ""
+    return (f'<section id="comentarios" class="comments" aria-labelledby="com-h"><h2 id="com-h">Comentarios</h2>'
+            f'<p class="note">Para comentar inicias sesión con Google o Discord; no vemos tu contraseña. Seguimos las <a href="/aviso-legal/#comentarios">normas de los comentarios</a> '
+            f'y tratamos tus datos según la <a href="/privacidad/">política de privacidad</a>.</p>'
+            f'<div id="remark42" data-host="{e(c["host"])}" data-site="{e(c["site_id"])}" data-url="{e(url)}"></div>'
+            f'<noscript><p class="note">Activa JavaScript para ver y escribir comentarios.</p></noscript></section>'
+            f'<script src="/assets/js/comments.js?v={seo.asset_ver("assets/js/comments.js")}" defer></script>')
+
 def interact_html(cfg, s, url):
     base = cfg["base_url"].rstrip("/")
     rx = "".join(f'<button type="button" data-kind="{k}" aria-pressed="false" aria-label="{e(n)}"><span class="e" aria-hidden="true">{em}</span>{e(n)} <b>0</b></button>'
@@ -587,8 +600,8 @@ def interact_html(cfg, s, url):
         duel = (f'<div class="duel poll" role="group" aria-label="El Duelo del Gato"><div class="dh"><img src="/assets/img/logo.webp" width="20" height="29" alt="">'
                 f'<span>El Duelo del Gato</span><small>Elige bando. El gato no se moja.</small></div>'
                 f'<div class="dq">{e(p["question"])}</div><div class="opts">{sides}</div><p class="total"></p>'
-                f'<div class="dc">Retar a un amigo: <a href="https://wa.me/?text={ch}%20{cu}" target="_blank" rel="noopener noreferrer">WhatsApp</a>'
-                f'<a href="https://twitter.com/intent/tweet?text={ch}&url={cu}" target="_blank" rel="noopener noreferrer">X</a></div></div>')
+                f'<div class="dc">Retar a un amigo: <a href="https://wa.me/?text={ch}%20{cu}" target="_blank" rel="nofollow noopener noreferrer">WhatsApp</a>'
+                f'<a href="https://twitter.com/intent/tweet?text={ch}&url={cu}" target="_blank" rel="nofollow noopener noreferrer">X</a></div></div>')
     elif s["poll"] and json.loads(s["poll"]).get("kind") == "prediction":
         p = json.loads(s["poll"]); o = s.get("outcome")
         opts = "".join(f'<button type="button" data-opt="{i}"><span class="bar"></span><span class="lab">{e(x)}</span><span class="pct"></span></button>'
@@ -607,10 +620,10 @@ def interact_html(cfg, s, url):
     u, t = quote(url, safe=""), quote(s["title"] + " — " + cfg["site_name"], safe="")
     share = (f'<div class="share"><span class="mut" style="font:400 .74rem var(--mono)">Compartir:</span>'
              f'<button type="button" class="native" data-native hidden>Compartir…</button>'
-             f'<a href="https://wa.me/?text={t}%20{u}" target="_blank" rel="noopener noreferrer">WhatsApp</a>'
-             f'<a href="https://twitter.com/intent/tweet?text={t}&url={u}" target="_blank" rel="noopener noreferrer">X</a>'
-             f'<a href="https://t.me/share/url?url={u}&text={t}" target="_blank" rel="noopener noreferrer">Telegram</a>'
-             f'<a href="https://bsky.app/intent/compose?text={t}%20{u}" target="_blank" rel="noopener noreferrer">Bluesky</a>'
+             f'<a href="https://wa.me/?text={t}%20{u}" target="_blank" rel="nofollow noopener noreferrer">WhatsApp</a>'
+             f'<a href="https://twitter.com/intent/tweet?text={t}&url={u}" target="_blank" rel="nofollow noopener noreferrer">X</a>'
+             f'<a href="https://t.me/share/url?url={u}&text={t}" target="_blank" rel="nofollow noopener noreferrer">Telegram</a>'
+             f'<a href="https://bsky.app/intent/compose?text={t}%20{u}" target="_blank" rel="nofollow noopener noreferrer">Bluesky</a>'
              f'<button type="button" data-copy>Copiar enlace</button></div>')
     return (f'<section class="interact" id="interact" data-slug="{e(s["slug"])}" aria-label="Interacción">'
             f'<div id="live" hidden>{duel}<h2>¿Qué te ha parecido?</h2><div class="react">{rx}</div>{poll}</div>{share}</section>')
@@ -847,7 +860,7 @@ def rank_page(cfg, base, css_v, foot_html, rs, pod_img=None):
             f'<p class="dlead">{e(rs["lead"].format(n=n))} Un voto por IP y por elemento, sin registro.</p>'
             f'<div class="meter" aria-live="polite"><span>Has votado <b id="vcount">0</b> de {n}</span><span class="mbar"><i id="vbar"></i></span></div>'
             f'<button type="button" class="sharebtn" id="sharerank">Compartir el ranking</button>'
-            f'<p class="dfin" id="dfin" hidden>¡Completado! Has puntuado {art} {n}. <a id="dshare" target="_blank" rel="noopener noreferrer" href="#">Compartir en WhatsApp</a></p></div></section>'
+            f'<p class="dfin" id="dfin" hidden>¡Completado! Has puntuado {art} {n}. <a id="dshare" target="_blank" rel="nofollow noopener noreferrer" href="#">Compartir en WhatsApp</a></p></div></section>'
             f'<div class="wrap dwide"><section id="podium" class="podium" aria-label="Podio" hidden></section>'
             f'<div class="dtools" role="tablist" aria-label="Ordenar"><button type="button" data-sort="rank" aria-pressed="true">Ranking</button>'
             f'<button type="button" data-sort="az" aria-pressed="false">A–Z</button><button type="button" data-sort="todo" aria-pressed="false">Por votar</button></div>'
@@ -1065,14 +1078,14 @@ def free_page(cfg, base, css_v, foot_html, slug, avail):
             rows = "".join(li("🎁", f'<a class="gname" href="{e(x["url"])}" target="_blank" rel="nofollow noopener noreferrer">{e(x["name"])}</a>',
                               (f'<s>{e(x["worth"])}</s>' if x["worth"] else "") + f'<b>{e(x["platforms"])}</b>' + (f'<small>hasta el {e(fecha_iso(x["end"]))}</small>' if x["end"] and fecha_iso(x["end"]) else "")) for x in gp[:20])
             body += f'<h2 class="efe-m">Más regalos de juegos</h2><ul class="slist nonum">{rows}</ul>'
-        note = ('Datos públicos de la Epic Games Store y de <a href="https://www.gamerpower.com/" target="_blank" rel="noopener">GamerPower</a>. '
+        note = ('Datos públicos de la Epic Games Store y de <a href="https://www.gamerpower.com/" target="_blank" rel="nofollow noopener">GamerPower</a>. '
                 'Las promociones pueden terminar antes o variar por país; confirma siempre en la tienda. Los precios tachados son los habituales del juego. La lista de Prime Gaming se actualiza manualmente cada mes.')
     elif slug == "juegos-free-to-play":
         g = v["ftg"] or []; stamp = ts.get("ftg")
         intro = f'El juego free to play más popular ahora mismo es {g[0]["name"]}, seguido de {g[1]["name"]}.' if len(g) > 1 else ""
         body = '<ol class="slist">' + "".join(li(i, f'<a class="gname" href="{e(x["url"])}" target="_blank" rel="nofollow noopener noreferrer">{e(x["name"])}</a>',
                                               f'<b>{e(x["genre"])}</b> <small>{e(x["platform"])}</small>') for i, x in enumerate(g, 1)) + "</ol>"
-        note = 'Datos de <a href="https://www.freetogame.com/" target="_blank" rel="noopener">FreeToGame.com</a>. Los juegos gratuitos pueden incluir compras dentro del juego.'
+        note = 'Datos de <a href="https://www.freetogame.com/" target="_blank" rel="nofollow noopener">FreeToGame.com</a>. Los juegos gratuitos pueden incluir compras dentro del juego.'
         names = [x["name"] for x in g]
     elif slug == "twitch-mas-vistos":
         tw = v["twitch"] or {}; stamp = ts.get("twitch"); gm = tw.get("games", []); es = tw.get("es", [])
@@ -1093,7 +1106,7 @@ def free_page(cfg, base, css_v, foot_html, slug, avail):
         body = '<ol class="slist">' + "".join(li(i, f'<a class="gname" href="{e(oc_url(x))}" target="_blank" rel="nofollow noopener noreferrer">{e(x["name"])}</a>',
                                               f'<b>{x["score"]}</b> <small>{tier_es(x["tier"])}' + (f' · {x["rec"]} % lo recomienda' if x.get("rec") is not None else "") + '</small>',
                                               buy_links(cfg, x["name"])) for i, x in enumerate(top, 1)) + "</ol>"
-        note = ('Notas medias de la crítica especializada según <a href="https://opencritic.com/" target="_blank" rel="noopener">OpenCritic</a>, sobre los juegos ' + ('recién lanzados' if mes else 'populares y recién lanzados') + '. '
+        note = ('Notas medias de la crítica especializada según <a href="https://opencritic.com/" target="_blank" rel="nofollow noopener">OpenCritic</a>, sobre los juegos ' + ('recién lanzados' if mes else 'populares y recién lanzados') + '. '
                 'La nota va de 0 a 100. ' + aff + 'OpenCritic y los nombres de los juegos son marcas de sus titulares.')
         names = [x["name"] for x in top]
     elif slug == "minimos-historicos":
@@ -1107,7 +1120,7 @@ def free_page(cfg, base, css_v, foot_html, slug, avail):
                     + f'</div><div class="dp"><span class="pct">−{x["cut"]} %</span><b>{eur_es(x["price"])}</b><s>{eur_es(x["regular"])}</s></div>'
                     f'<div class="dact">{info}{buy_links(cfg, x["title"])}</div></li>')
         body = '<ol class="slist deals">' + "".join(drow(i, x) for i, x in enumerate(dl, 1)) + "</ol>"
-        note = ('Precios en euros según <a href="https://isthereanydeal.com/" target="_blank" rel="noopener">IsThereAnyDeal</a>, que compara tiendas de PC. «Mínimo histórico» significa que el precio actual no ha sido más bajo en esa tienda desde que hay registro. '
+        note = ('Precios en euros según <a href="https://isthereanydeal.com/" target="_blank" rel="nofollow noopener">IsThereAnyDeal</a>, que compara tiendas de PC. «Mínimo histórico» significa que el precio actual no ha sido más bajo en esa tienda desde que hay registro. '
                 'Las ofertas cambian y pueden terminar sin aviso: confirma el precio en la tienda. ' + aff + 'Las marcas pertenecen a sus titulares.')
         names = [x["title"] for x in dl]
     else:
@@ -1136,11 +1149,11 @@ def efe_share(x, page_url):
     url = f"{page_url}#{eid}"
     txt = f'El {x["d"]} de {MESES[x["m"] - 1]} de {x["y"]}: {x["t"]}'
     q, u = quote(txt), quote(url)
-    links = (f'<a href="https://wa.me/?text={q}%20{u}" target="_blank" rel="noopener noreferrer">WhatsApp</a>'
-             f'<a href="https://twitter.com/intent/tweet?text={q}&amp;url={u}" target="_blank" rel="noopener noreferrer">X</a>'
-             f'<a href="https://www.threads.net/intent/post?text={q}%0A%0A{u}" target="_blank" rel="noopener noreferrer">Threads</a>'
-             f'<a href="https://www.facebook.com/sharer/sharer.php?u={u}" target="_blank" rel="noopener noreferrer">Facebook</a>'
-             f'<a href="https://t.me/share/url?url={u}&amp;text={q}" target="_blank" rel="noopener noreferrer">Telegram</a>'
+    links = (f'<a href="https://wa.me/?text={q}%20{u}" target="_blank" rel="nofollow noopener noreferrer">WhatsApp</a>'
+             f'<a href="https://twitter.com/intent/tweet?text={q}&amp;url={u}" target="_blank" rel="nofollow noopener noreferrer">X</a>'
+             f'<a href="https://www.threads.net/intent/post?text={q}%0A%0A{u}" target="_blank" rel="nofollow noopener noreferrer">Threads</a>'
+             f'<a href="https://www.facebook.com/sharer/sharer.php?u={u}" target="_blank" rel="nofollow noopener noreferrer">Facebook</a>'
+             f'<a href="https://t.me/share/url?url={u}&amp;text={q}" target="_blank" rel="nofollow noopener noreferrer">Telegram</a>'
              f'<button type="button" class="sh-native" data-text="{e(txt)}" data-url="{e(url)}" hidden>Compartir…</button>'
              f'<button type="button" class="sh-copy" data-text="{e(txt)}" data-url="{e(url)}">Copiar texto y enlace</button>')
     return eid, f'<span class="share" role="group" aria-label="Compartir esta efeméride">{links}</span>'
@@ -1775,7 +1788,7 @@ def build(cfg):
                    + (f'<p class="chips" style="margin-top:1.2rem">{chips}</p>' if chips else "") +
                    f'{buy_games(cfg, s)}{interact_html(cfg, s, url)}<aside class="srcbox"><h2>Fuentes</h2><ul>{lis}</ul></aside>'
                    f'<p class="note">Texto redactado con ayuda de IA a partir de las fuentes enlazadas y verificado automáticamente, sin revisión humana previa.{" «Lo que pensamos» recoge la línea editorial de la web y también lo redacta la IA." if op else ""} '
-                   f'¿Ves un error? <a href="/correcciones/">Avísanos</a>. <a href="/sobre-el-sitio/">Cómo funciona</a>.</p></article>{related}</main>')
+                   f'¿Ves un error? <a href="/correcciones/">Avísanos</a>. <a href="/sobre-el-sitio/">Cómo funciona</a>.</p></article>{comments_html(cfg, url)}{related}</main>')
         first = pics[0] if pics else None
         pre = (f'<link rel="preload" as="image" href="/media/{first["file"]}" fetchpriority="high">' if first else "")
         write(out, f"noticias/{s['slug']}",

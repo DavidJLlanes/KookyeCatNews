@@ -8,6 +8,7 @@
   python3 run.py requeue         # devuelve a la cola los clusters rechazados
   python3 run.py unpublish SLUG  # retira una noticia y regenera el sitio
   python3 run.py settext SLUG FICHERO.json  # sustituye título, entradilla y texto de una noticia por los de un JSON (ver fixes/) y regenera
+  python3 run.py comments on|off|status  # activa o desactiva los comentarios (Remark42) y regenera el sitio
   python3 run.py thin            # noticias publicadas «finas» (muy cortas o con relleno sobre lo que las fuentes no dicen)
   python3 run.py thin redo       # las retira y las devuelve a la cola: se reescriben con las reglas actuales o se descartan
   python3 run.py rumores         # rumores publicados y su estado (pendiente / confirmado / desmentido)
@@ -16,7 +17,7 @@
 Pausa de emergencia: crea un archivo llamado PAUSE en esta carpeta."""
 import json, os, sys
 from db import connect, load_config
-import ingest, cluster, write, publish
+import ingest, cluster, write, publish, comments
 
 def main():
     cfg = load_config(os.environ.get("GAMENEWS_CONFIG", "config.json"))
@@ -95,6 +96,14 @@ def main():
         else:
             print(f"\n{len(bad)} noticias finas (menos de {minw} palabras o con relleno). Para retirarlas y reescribirlas: python3 run.py thin redo")
         return
+    if args[:1] == ["comments"] and len(args) == 2 and args[1] in ("on", "off", "status"):
+        fp = comments.flag_path(cfg)
+        if args[1] == "on":
+            open(fp, "w").close(); publish.build(cfg)
+        elif args[1] == "off":
+            os.path.exists(fp) and os.remove(fp); publish.build(cfg)
+        c = comments.conf(cfg)
+        print("comentarios:", f"ACTIVOS ({c['host']})" if c else "desactivados"); return
     if args[:1] == ["settext"] and len(args) == 3:
         rows = con.execute("SELECT slug FROM stories WHERE status='published' AND slug LIKE ?", (args[1] + "%",)).fetchall()
         if len(rows) != 1:
