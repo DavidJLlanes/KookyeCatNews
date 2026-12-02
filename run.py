@@ -7,6 +7,7 @@
   python3 run.py seo             # avisos SEO por noticia (title/description, imágenes, longitud)
   python3 run.py requeue         # devuelve a la cola los clusters rechazados
   python3 run.py unpublish SLUG  # retira una noticia y regenera el sitio
+  python3 run.py settext SLUG FICHERO.json  # sustituye título, entradilla y texto de una noticia por los de un JSON (ver fixes/) y regenera
   python3 run.py thin            # noticias publicadas «finas» (muy cortas o con relleno sobre lo que las fuentes no dicen)
   python3 run.py thin redo       # las retira y las devuelve a la cola: se reescriben con las reglas actuales o se descartan
   python3 run.py rumores         # rumores publicados y su estado (pendiente / confirmado / desmentido)
@@ -94,6 +95,18 @@ def main():
         else:
             print(f"\n{len(bad)} noticias finas (menos de {minw} palabras o con relleno). Para retirarlas y reescribirlas: python3 run.py thin redo")
         return
+    if args[:1] == ["settext"] and len(args) == 3:
+        rows = con.execute("SELECT slug FROM stories WHERE status='published' AND slug LIKE ?", (args[1] + "%",)).fetchall()
+        if len(rows) != 1:
+            print("coincidencias:", [r["slug"] for r in rows] or "ninguna", "- indica un slug que coincida con una sola"); return
+        with open(args[2], encoding="utf-8") as f:
+            d = json.load(f)
+        if not all(str(d.get(k, "")).strip() for k in ("title", "dek", "body")):
+            print("el JSON necesita title, dek y body"); return
+        con.execute("UPDATE stories SET title=?, dek=?, body=?, seo_title=?, meta=?, opinion=NULL, wv='manual' WHERE slug=?",
+                    (d["title"].strip(), d["dek"].strip(), d["body"].strip(), d.get("seo_title"), d.get("meta"), rows[0]["slug"]))
+        con.commit(); publish.build(cfg)
+        print("texto sustituido en", rows[0]["slug"]); return
     if args[:1] == ["unpublish"] and len(args) == 2:
         rows = con.execute("SELECT slug FROM stories WHERE status='published' AND slug LIKE ?", (args[1] + "%",)).fetchall()
         if len(rows) != 1:
