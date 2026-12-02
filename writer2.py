@@ -199,6 +199,9 @@ def det_problems(arts, art, body, facts, ctx):
             out.append(f"cita literal no encontrada en las fuentes: «{q[:80]}»")
     if NARRATE.search(body):
         out.append("el texto narra qué publica cada medio o habla de «las fuentes» en abstracto")
+    m = W.FILLER_META.search(body)
+    if m:
+        out.append(f"frase de relleno sobre lo que las fuentes no dicen: «{m.group(0)}». Elimínala y concreta lo que sí consta")
     return out
 
 def verify(cfg, arts, art, body, op, facts, ctx):

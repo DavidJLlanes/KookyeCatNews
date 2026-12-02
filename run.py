@@ -7,6 +7,8 @@
   python3 run.py seo             # avisos SEO por noticia (title/description, imágenes, longitud)
   python3 run.py requeue         # devuelve a la cola los clusters rechazados
   python3 run.py unpublish SLUG  # retira una noticia y regenera el sitio
+  python3 run.py thin            # noticias publicadas «finas» (muy cortas o con relleno sobre lo que las fuentes no dicen)
+  python3 run.py thin redo       # las retira y las devuelve a la cola: se reescriben con las reglas actuales o se descartan
   python3 run.py rumores         # rumores publicados y su estado (pendiente / confirmado / desmentido)
   python3 run.py resolve SLUG si|no   # marca un rumor como confirmado (si) o desmentido (no) y regenera el sitio
   python3 run.py unresolve SLUG  # quita la resolución de un rumor
@@ -71,6 +73,27 @@ def main():
             con.execute("UPDATE clusters SET status='new', reason=NULL WHERE id=?", (r["cluster_id"],))
         con.commit(); publish.build(cfg)
         print(f"{len(rows)} noticias retiradas; se volverán a redactar en las próximas ejecuciones"); return
+    if args[:1] == ["thin"]:
+        minw = int(cfg.get("thin_min_words", 110))
+        bad = []
+        for r_ in con.execute("SELECT slug,title,body,cluster_id,COALESCE(wv,'v1') wv FROM stories WHERE status='published' ORDER BY published_at DESC").fetchall():
+            wc = len(r_["body"].split())
+            m = write.FILLER_META.search(r_["body"])
+            if wc < minw or m:
+                bad.append((r_, wc, m.group(0) if m else ""))
+        if not bad:
+            print("ninguna noticia publicada es fina"); return
+        for r_, wc, m in bad:
+            print(f"{wc:4d} palabras [{r_['wv']}] {r_['slug'][:58]}" + (f"  · relleno: «{m}»" if m else ""))
+        if args[1:] == ["redo"]:
+            for r_, _, _ in bad:
+                con.execute("DELETE FROM stories WHERE slug=?", (r_["slug"],))
+                con.execute("UPDATE clusters SET status='new', reason=NULL WHERE id=?", (r_["cluster_id"],))
+            con.commit(); publish.build(cfg)
+            print(f"\n{len(bad)} noticias retiradas y devueltas a la cola: se reescribirán con las reglas actuales o se descartarán")
+        else:
+            print(f"\n{len(bad)} noticias finas (menos de {minw} palabras o con relleno). Para retirarlas y reescribirlas: python3 run.py thin redo")
+        return
     if args[:1] == ["unpublish"] and len(args) == 2:
         rows = con.execute("SELECT slug FROM stories WHERE status='published' AND slug LIKE ?", (args[1] + "%",)).fetchall()
         if len(rows) != 1:

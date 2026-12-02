@@ -148,6 +148,12 @@ META = re.compile(
     r"|\b(?:las|los) (?:dos|tres|cuatro|ambas?|ambos|distintas?|diversas?) (?:fuentes|medios|publicaciones|informaciones)\b"
     r"|\bcoinciden\b|\bfuentes (?:consultadas|disponibles)\b", re.I)
 
+# Frases de relleno sobre lo que las fuentes NO dicen («las guías no detallan el proceso…», «habrá que esperar…»): no aportan nada al lector.
+FILLER_META = re.compile(
+    r"\bno (?:se )?(?:ha |han )?(?:detall|concret|especific|precis|aclar)\w*|\bsin (?:detallar|concretar|especificar|precisar)\b"
+    r"|\bqueda por (?:conocer|concretar|aclarar)\b|\bhabrá que esperar\b|\bno hay (?:confirmaci|informaci|datos|detalles)\w*"
+    r"|\bpor (?:ahora|el momento)[^.]*\bno\b|\bno (?:ha|han) (?:comentado|respondido)\b", re.I)
+
 INTENS = {"notable", "historico", "masivo", "espectacular", "impresionante", "enorme", "brutal", "increible",
           "polemico", "rotundo", "apabullante", "demoledor", "fulgurante", "imparable", "mitico", "devastador",
           "sorprendente", "escandaloso", "monumental", "titanico"}
@@ -244,6 +250,8 @@ def recent_sets(con, hours):
 
 def low_value(arts, cfg):
     """Palabra clave de poco valor (guías evergreen, Wordle…) en al menos un tercio de los titulares del grupo."""
+    if any(a.get("official") for a in arts):      # lo que publica el propio estudio nunca es «guía de terceros»
+        return None
     kws = [k.lower() for k in cfg.get("skip_keywords", [])]
     hits = [next((k for k in kws if k in a["title"].lower()), None) for a in arts]
     n = sum(1 for h in hits if h)
@@ -307,6 +315,12 @@ def make_v1(cfg, arts):
             extra = (f"\n\nATENCIÓN: tu borrador anterior copiaba literalmente de las fuentes, por ejemplo: «{hit}». "
                      "Reescribe la pieza entera con otra estructura y otro vocabulario, sin repetir secuencias de "
                      "más de 5 palabras seguidas de las fuentes (nombres propios, cifras y fechas sí pueden coincidir).")
+            continue
+        m = FILLER_META.search(body)
+        if m:                  # relleno sobre lo que falta: se reescribe antes de pagar la verificación
+            last = f"frase sobre lo que las fuentes no dicen: «{m.group(0)}»"
+            extra = (f"\n\nATENCIÓN: tu borrador anterior incluía frases sobre lo que las fuentes NO dicen o no detallan (por ejemplo «{m.group(0)}»). "
+                     "Elimínalas: cuenta solo lo que las fuentes sí dicen, con la mayor concreción posible, sin rellenar con lo que falta.")
             continue
         problems = verify(cfg, arts, art, body)
         if not problems:

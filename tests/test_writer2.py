@@ -68,6 +68,12 @@ assert writer2.det_problems(ARTS, good, "El juego sale en primavera de 2027 y cu
 bad = writer2.det_problems(ARTS, good, "Un lanzamiento histórico que costará 90 euros. Ambos medios coinciden en la fecha.", F, [])
 assert any("intensificadores" in p for p in bad) and any("cifras" in p for p in bad) and any("narra" in p for p in bad), bad
 assert any("cita" in p for p in writer2.det_problems(ARTS, good, "Dijo que «esto es una frase inventada que no consta» ayer.", F, []))
+assert any("relleno" in p for p in writer2.det_problems(ARTS, good, "El juego sale en 2027. Las guías no detallan el proceso completo ni los requisitos.", F, []))
+assert any("relleno" in p for p in writer2.det_problems(ARTS, good, "Por ahora el estudio todavía no ha dicho nada más sobre el juego.", F, []))
+import write as _W
+assert _W.low_value([{"title": "Cómo conseguir el coche de John Wick en GTA 6", "official": 0}, {"title": "Cómo convertirte en John Wick en GTA VI", "official": 0}], json.load(open("config.json")))
+assert not _W.low_value([{"title": "Cómo conseguir el coche de John Wick en GTA 6", "official": 1}], json.load(open("config.json")))
+assert not _W.low_value([{"title": "Nintendo confirma un nuevo Zelda", "official": 0}], json.load(open("config.json")))
 assert isinstance(writer2.NoMaterial("x"), ValueError)
 
 # 7) un borrador que falla las comprobaciones previas NO llega al verificador (ahorro) y el siguiente sí
