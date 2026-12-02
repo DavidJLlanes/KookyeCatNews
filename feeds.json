@@ -170,6 +170,11 @@
    "name": "IGN",
    "url": "https://www.ign.com/rss/v2/articles/feed",
    "official": false
+  },
+  {
+   "name": "3DJuegos",
+   "url": "https://www.3djuegos.com/index.xml",
+   "official": false
   }
  ]
 }
