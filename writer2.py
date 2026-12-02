@@ -22,6 +22,7 @@ def _w():
 FACTS_SYSTEM = """Eres el EXTRACTOR DE HECHOS de un medio de videojuegos. Recibes varias FUENTES sobre la MISMA noticia (titular, resumen y, si se pudo, texto), en español o inglés.
 Extrae SOLO hechos que las fuentes digan, como frases sueltas en español de España:
 - Cada hecho es UNA afirmación atómica (quién, qué, cuándo, plataforma, cifra, precio con su moneda, atribución). Conserva exactos nombres, fechas, cifras y atribuciones.
+- REFORMULA cada hecho con tus propias palabras y otra estructura de frase: NO copies frases ni secuencias de más de 4 palabras seguidas de las fuentes (aunque estén en español). Solo «evidence» es literal.
 - «evidence»: copia SIN retocar, en el idioma original, un fragmento de 4 a 25 palabras de las fuentes que respalda el hecho.
 - «kind»: «hecho» (lo confirma la fuente), «rumor» (filtración o rumor), «opinion» (estimación u opinión de una persona o medio: el hecho debe empezar atribuyéndola, p. ej. «Según X, …») o «cita» (declaración: parafraséala sin comillas y atribúyela).
 - Prioriza lo que dicen las fuentes oficiales. Si dos fuentes se contradicen en un dato, deja ese dato fuera.
@@ -35,7 +36,7 @@ WRITER2_SYSTEM = """Eres el redactor de Kookye Cat Games, un medio de videojuego
 
 REGLAS DEL TEXTO DE HECHOS (estrictas):
 - Usa SOLO lo que dicen los HECHOS y el CONTEXTO. No inventes datos, fechas, cifras, plataformas, citas ni atribuciones. Sin comillas.
-- Redacta con tus palabras y estructura propias: no sigas el orden de los hechos si cuenta mejor otro.
+- Redacta con tus palabras y estructura propias: no sigas el orden de los hechos si cuenta mejor otro. Los hechos pueden estar muy cerca de la redacción original de las fuentes: NUNCA copies de un hecho una secuencia de más de 5 palabras seguidas (salvo nombres propios, cifras y fechas); cambia la estructura de la frase y el vocabulario.
 - Si es un rumor, filtración o estimación, dilo claramente («según X», «habría», «se rumorea»), marca rumor=true y no uses verbos de hecho consumado (retrasar, cancelar, mover, descartar).
 - Cuenta qué ha pasado, quién, cuándo y por qué importa. NO narres lo que publica cada medio («X recoge que…», «ambos medios coinciden…»): atribuye a un medio o persona solo los rumores, las citas y los datos que vengan de una única fuente.
 - El CONTEXTO (estudio, nota de la crítica, precio, noticias anteriores de esta web) puede ir en un párrafo propio si ayuda a situar la noticia. No lo uses para afirmar más de lo que dice.
@@ -253,8 +254,12 @@ def make(cfg, con, arts):
         hit = W.find_copy(body, arts, cfg["max_shared_ngram"])
         if hit:
             last = f"coincidencia literal con una fuente: «{hit}»"
-            extra = (f"\n\nATENCIÓN: tu borrador anterior copiaba literalmente de las fuentes, por ejemplo: «{hit}». Reescribe la pieza entera con otra "
-                     "estructura y otro vocabulario, sin repetir secuencias de más de 5 palabras seguidas (nombres propios, cifras y fechas sí pueden coincidir).")
+            norm_hit = " ".join(norm(hit))
+            src = [f"F{f['id']}" for f in facts if norm_hit in " ".join(norm(f["fact"]))]
+            extra = (f"\n\nATENCIÓN: tu borrador anterior copiaba literalmente de las fuentes, por ejemplo: «{hit}»"
+                     + (f" (esa secuencia está casi igual en {', '.join(src[:4])})" if src else "")
+                     + ". Reescribe la pieza entera con otra estructura de frase y otro vocabulario, sin repetir secuencias de más de 5 palabras seguidas "
+                     "(nombres propios, cifras y fechas sí pueden coincidir); empieza las frases por otro elemento y junta o separa los hechos de otra forma.")
             continue
         oprob = opinion_problems(op, ref)       # la opinión que ya incumple las reglas se descarta sin pagar su verificación
         if op and oprob:

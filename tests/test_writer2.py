@@ -107,4 +107,20 @@ order = [r["id"] for r in write.rank_candidates({}, con, t0 - 48 * 3600)]
 assert order[:2] == [103, 102] or order[:2] == [102, 103], order
 assert order[-1] == 101, order
 assert [r["id"] for r in write.rank_candidates({"rank_candidates": False}, con, t0 - 48 * 3600)][0] == 101
+
+# 9) coincidencia literal: el reintento indica de qué hecho procede la secuencia copiada
+cfg3 = {"db_path": os.path.join(tempfile.mkdtemp(), "t.db"), "max_shared_ngram": 10, "model_writer": "m", "model_verifier": "v"}
+con3 = connect(cfg3)
+seen = []
+def copier(cfg, role, system, user, max_tokens=1500, temperature=0.3):
+    if role == "writer":
+        seen.append(user)
+        if len(seen) == 1:
+            d = json.loads(real_mock(system, user))
+            d["paragraphs"][0] = "Nintendo ha confirmado un nuevo Zelda para Switch 2 en primavera de 2027 y así lo cuenta. " + d["paragraphs"][0]
+            return json.dumps(d)
+    return real_mock(system, user)
+writer2.complete = copier
+art, body, op, audit = writer2.make(cfg3, con3, [dict(a) for a in ARTS])
+assert len(seen) == 2 and "F1" in seen[1] and "casi igual en" in seen[1], seen[-1][-400:]
 print("test_writer2: OK")
