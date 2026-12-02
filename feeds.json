@@ -152,23 +152,23 @@
    "official": false
   },
   {
-   "name": "Destructoid",
-   "url": "https://www.destructoid.com/feed/",
-   "official": false
-  },
-  {
-   "name": "3DJuegos",
-   "url": "https://www.3djuegos.com/feeds/noticias.rss",
-   "official": false
-  },
-  {
-   "name": "MeriStation",
-   "url": "https://as.com/meristation/rss/",
-   "official": false
-  },
-  {
    "name": "Gamereactor España",
    "url": "https://www.gamereactor.es/rss/rss.php?texttype=1",
+   "official": false
+  },
+  {
+   "name": "Polygon",
+   "url": "https://www.polygon.com/feed/gaming/",
+   "official": false
+  },
+  {
+   "name": "Kotaku",
+   "url": "https://kotaku.com/feed",
+   "official": false
+  },
+  {
+   "name": "IGN",
+   "url": "https://www.ign.com/rss/v2/articles/feed",
    "official": false
   }
  ]
