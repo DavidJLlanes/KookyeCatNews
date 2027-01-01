@@ -1,4 +1,4 @@
-"""Panel de contenido, coste y afiliación (complementa a deploy/stats.sh, que analiza el tráfico del servidor).
+"""Panel de contenido, coste y afiliación.
 
   python3 stats.py            informe general
   python3 stats.py review [N] muestra aleatoria de N noticias publicadas (7 días) para revisar a mano (indica si son v1 o v2)
